@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>브리딩 스킬북</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 친절한 안내판. 40~60대 사장님이 한눈에 읽는 큰 글씨, 짧은 말.
+   IDEA: 지하철 노선도. 주제 = 노선, 순위 = 역. 매주 역이 바뀌는 살아있는 노선도.
+   PICTURE: 홈은 4개 노선이 한 환승역(이번 주 지수)으로 모이는 노선도, 주제 화면은 세로 노선 위의 역 10개.
+   COLOUR AND TYPE: 흰 바탕, 노선색 빨강·파랑·주황·초록, 먹색. Figtree 숫자 + Noto Sans KR.
+   LAYOUT: 390px 세로 화면 한 줄 흐름, 넓은 화면에선 가운데 760px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#f2f4f7);--sub:light-dark(#4a5260,#b5bcc8);--line:light-dark(#d9dde3,#2a3140);--soft:light-dark(#f4f6f8,#171c25);--red:#e6261f;--blue:#0a5cff;--amber:#e09a00;--green:#00a05a;--ok:light-dark(#0a7a45,#4bd18c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip}
+.num{font-family:Figtree,"Noto Sans KR",sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+a{color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+.pilot{background:var(--ink);color:var(--bg);font-size:14px;text-align:center;padding:8px 14px}
+.badge{}header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--ink)}
+.bar{display:flex;align-items:center;gap:10px;height:60px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px;text-decoration:none}
+.logo svg{flex:none}
+.bar .sp{flex:1}
+.ibtn{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-size:18px;font-weight:900;cursor:pointer;text-decoration:none}
+.btn.line{background:var(--bg);color:var(--ink);border:2px solid var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.15;margin:22px 0 10px;text-wrap:balance;font-weight:900}
+h2{font-size:24px;line-height:1.3;margin:32px 0 12px;font-weight:900}
+h3{font-size:19px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px}
+.lead{font-size:19px;color:var(--sub)}
+.fig{margin:8px -18px 0;background:var(--soft);border-block:2px solid var(--ink)}
+.fig svg{display:block;width:100%;height:auto}
+.topics{display:grid;gap:12px;margin:16px 0}
+.tcard{display:grid;grid-template-columns:14px 1fr auto;gap:14px;align-items:center;padding:16px;border:2px solid var(--ink);border-radius:14px;text-decoration:none}
+.tcard .dot{width:14px;align-self:stretch;border-radius:7px}
+.tcard b{font-size:20px;display:block}
+.tcard small{color:var(--sub);font-size:15px}
+.tcard .go{font-size:26px;font-weight:900}
+.notice{border-left:6px solid var(--ink);background:var(--soft);padding:14px 16px;border-radius:0 12px 12px 0;margin:16px 0}
+.price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price .num{font-size:44px;line-height:1}
+.stations{list-style:none;margin:8px 0 0;padding:0;position:relative}
+.stations::before{content:"";position:absolute;left:23px;top:24px;bottom:24px;width:10px;border-radius:5px;background:var(--c)}
+.st{position:relative;display:grid;grid-template-columns:56px 1fr;gap:12px;padding:12px 0}
+.st .stop{width:56px;height:56px;border-radius:50%;background:var(--bg);border:5px solid var(--c);display:grid;place-items:center;font-size:22px;z-index:1}
+.st a.card{display:block;text-decoration:none;padding:4px 0}
+.st .nm{font-family:Figtree,sans-serif;font-weight:800;font-size:19px;overflow-wrap:anywhere}
+.st .ko{font-size:16px;color:var(--ink);margin:2px 0 6px}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;font-weight:700;border:1.5px solid var(--line);border-radius:20px;padding:2px 10px;white-space:nowrap;color:var(--sub)}
+.chip.new{border-color:var(--ok);color:var(--ok)}
+.chip.app{border-color:var(--ink);color:var(--ink)}
+.lock{text-align:center;padding:26px 18px;border:2px dashed var(--ink);border-radius:14px;margin:18px 0}
+.lock .lk{font-size:26px;font-weight:900;margin-bottom:6px}
+.hero{border-top:10px solid var(--c);padding-top:6px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.fact{background:var(--soft);border-radius:12px;padding:12px}
+.fact small{display:block;color:var(--sub);font-size:14px}
+.fact .num{font-size:24px}
+.fact .t{font-size:16px;font-weight:700}
+.ex{border:2px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 12px}
+.ex .in,.ex .out{padding:12px 14px}
+.ex .in{background:var(--soft)}
+.ex .lab{font-size:13px;font-weight:900;color:var(--sub);display:block;margin-bottom:2px}
+.ex .arrow{text-align:center;font-weight:900;font-size:20px;line-height:1;padding:4px;border-block:1px solid var(--line)}
+.video{aspect-ratio:16/9;border-radius:14px;background:var(--ink);color:var(--bg);display:grid;place-items:center;text-align:center;padding:16px}
+.video .play{width:64px;height:64px;border-radius:50%;border:4px solid var(--bg);display:grid;place-items:center;margin:0 auto 10px}
+.prompt{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 10px 10px 14px;margin-bottom:10px}
+ul.plain{margin:0 0 12px;padding-left:22px}ul.plain li{margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th{white-space:nowrap;padding-right:14px}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r{text-align:right;white-space:nowrap}
+form{display:grid;gap:12px;margin:16px 0}
+label.f{display:grid;gap:6px;font-weight:700}
+input[type=tel],input[type=text],input[type=search]{font:inherit;font-size:18px;min-height:54px;padding:0 14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+.check{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;font-size:16px}
+.check input{width:26px;height:26px;margin:2px 0 0}
+.msg{font-weight:700;color:var(--ok);min-height:1.6em}
+.err{color:var(--red)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+.tabs a{flex:none}
+.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
+.plans{display:grid;gap:14px;margin:16px 0}
+@media(min-width:700px){.plans{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.plan{position:relative;border:2px solid var(--line);border-radius:16px;padding:20px 16px 16px;display:flex;flex-direction:column;gap:6px}
+.plan h3{font-size:22px;font-weight:900}.plan h3 small{font-size:15px;font-weight:700;color:var(--sub);margin-left:4px}
+.plan .price .num{font-size:38px}
+.plan .key{font-weight:900;font-size:17px;margin:6px 0 4px;padding:6px 10px;border-radius:8px;background:var(--soft);align-self:flex-start}
+.plan .ticks{list-style:none;padding:0;margin:0 0 12px;flex:1}
+.plan .ticks li{padding:6px 0 6px 28px;position:relative;border-top:1px solid var(--line)}
+.plan .ticks li::before{content:"✓";position:absolute;left:4px;font-weight:900;color:var(--ok)}
+.plan.best{border:3px solid var(--ink);box-shadow:0 8px 0 var(--ink)}
+.plan.pro{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.plan.pro h3 small,.plan.pro .key{color:var(--bg)}.plan.pro .key{background:rgba(127,127,127,.25)}
+.plan.pro .ticks li{border-color:rgba(127,127,127,.4)}.plan.pro .ticks li::before{color:#4bd18c}
+.plan.pro .btn.line{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.plan .badge{position:absolute;top:-14px;left:14px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:900;padding:3px 10px;border-radius:20px}
+.cmp th,.cmp td{font-size:15px}.cmp thead th{font-size:16px}.cmp tbody th{white-space:normal;min-width:6.5em}
+.scroll{overflow-x:auto}
+.tabs button[aria-current]{background:var(--ink);color:var(--bg)}
+.bundle h2{margin-top:36px}
+.cyc{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}.cyc button[aria-current]{background:var(--ink);color:var(--bg)}.cyc .save{margin-left:6px;color:var(--ok)}.cyc button[aria-current] .save{color:#4bd18c}
+.plan .note{margin:0;font-size:15px;font-weight:700;color:var(--ok)}.plan.pro .note{color:#4bd18c}.plan .note s{color:var(--sub);font-weight:400}
+footer{margin-top:56px;border-top:2px solid var(--ink);padding:20px 0 40px;font-size:14px;color:var(--sub)}
+@media (prefers-reduced-motion:no-preference){.pulse{animation:br 3.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}@keyframes br{50%{transform:scale(1.12)}}}
+</style>
+</head>
+<body>
+<div class="pilot">시범판이에요. 가입·결제는 화면만 있고 실제로 돈이 나가지 않아요.</div>
+<header><div class="wrap bar">
+  <a class="logo" href="#home" aria-label="브리딩 스킬북 처음으로">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="4"/><circle class="pulse" cx="15" cy="15" r="5" fill="#00a05a"/></svg>
+    브리딩 스킬북</a>
+  <span class="sp"></span>
+  <a class="ibtn" href="#idx">지수</a>
+  <a class="ibtn" href="#wh">창고</a>
+  <a class="ibtn" href="#search">검색</a>
+  <a class="ibtn" id="acct" href="#join">무료 시작</a>
+</div></header>
+<main class="wrap" id="view" style="padding-bottom:24px"></main>
+<footer class="wrap" id="foot"></footer>
+
+<script>
+{
+const AS_OF='2026년 12월 3일';
+const TOPICS=[
+ {id:'webapp',name:'웹앱 개발',c:'var(--blue)',hex:'#0a5cff',sub:'코딩을 몰라도 Claude로 웹사이트·앱 만들기'},
+ {id:'shop',name:'쇼핑몰 운영',c:'var(--red)',hex:'#e6261f',sub:'상품 고르기, 상세페이지, 해외 판매'},
+ {id:'mkt',name:'마케팅·디자인',c:'var(--amber)',hex:'#e09a00',sub:'광고 문구, 검색 노출, 보기 좋은 화면'},
+ {id:'res',name:'리서치',c:'var(--green)',hex:'#00a05a',sub:'고객·경쟁사·시장 조사를 출처와 함께'}
+];
+const APP={app:'Claude 앱에 기본 탑재',upload:'Claude 앱에 올려서 사용',code:'Claude Code 권장'};
+// [주제, 순위, 이름, 저장소, 설치 수, 별 수, 라이선스, 사용 환경, 한 줄 설명]
+const RAW=[
+['webapp',1,'prototype','mattpocock/skills','110만','33.5만','MIT','code','정식으로 만들기 전에 "버리는 시험판"부터 빨리 만들어, 화면과 동작을 미리 확인하게 해줘요.'],
+['webapp',2,'frontend-design','anthropics/skills','110만','19.6만','Apache 2.0','app','AI가 만든 티 나는 뻔한 화면 대신, 색·글꼴·배치에 의도가 담긴 화면을 만들어요.'],
+['webapp',3,'implement','mattpocock/skills','91.8만','33.5만','MIT','code','기획서나 할 일 목록을 받아, 테스트하면서 실제 기능을 차근차근 만들어요.'],
+['webapp',4,'redesign-existing-projects','leonxlnx/taste-skill','45.9만','11.7만','MIT','code','이미 있는 사이트의 디자인 문제를 찾아, 지금 쓰는 틀 안에서 고쳐줘요.'],
+['webapp',5,'image-to-code','leonxlnx/taste-skill','38.6만','11만','MIT','code','먼저 디자인 그림을 만들고 자세히 분석한 뒤, 그대로 화면 코드로 옮겨요.'],
+['webapp',6,'design-an-interface','mattpocock/skills','20.9만','33.5만','MIT','code','기능 하나를 여러 가지 방식으로 동시에 설계해 보고, 비교해서 고르게 해줘요.'],
+['webapp',7,'shadcn','shadcn-ui/ui','13.6만','12.7만','MIT','code','많이 쓰는 화면 부품 모음(shadcn/ui)을 찾아 규칙에 맞게 붙여줘요.'],
+['webapp',8,'web-artifacts-builder','anthropics/skills','11.6만','19.6만','Apache 2.0','code','여러 파일로 된 웹 화면을 공유하기 쉬운 HTML 파일 하나로 묶어줘요.'],
+['webapp',9,'source-driven-development','addyosmani/agent-skills','7.8만','12.1만','MIT','code','기억에 기대지 않고 공식 문서를 먼저 찾아본 뒤, 출처를 달아 코드를 써요.'],
+['webapp',10,'frontend-ui-engineering','addyosmani/agent-skills','7.5만','11.3만','MIT','code','누구나 쓰기 쉽고 휴대폰에도 맞는 화면 부품을 만들어요.'],
+['shop',1,'amazon-product-research','nexscope-ai/amazon-skills','7.9만','806','MIT','upload','아마존에 팔 상품을 고르기 전에 수요·경쟁·마진·진입 장벽을 점수로 매겨줘요.'],
+['shop',2,'cross-border-ecommerce','nexscope-ai/ecommerce-skills','6.3만','1,300','MIT','upload','해외 판매할 나라를 점수로 비교하고, 나라별 세금·결제·현지화 준비물을 정리해줘요.'],
+['shop',3,'firecrawl-shop','firecrawl/firecrawl-workflows','3.1만','208','ISC','code','여러 쇼핑몰과 후기 사이트를 돌며 상품을 비교한 뒤 하나를 추천해줘요.'],
+['shop',4,'dropshipping-product-research','nexscope-ai/ecommerce-skills','2,300','1,300','MIT','upload','재고 없이 파는 위탁판매(드롭쉬핑)에 맞는 상품을 찾아줘요.'],
+['shop',5,'product-description-generator','nexscope-ai/ecommerce-skills','2,000','1,300','MIT','upload','상품 정보를 주면 상세페이지에 쓸 설명 글을 써줘요.'],
+['shop',6,'amazon-listing-optimization','nexscope-ai/amazon-skills','1,900','806','MIT','upload','아마존 상품 등록 글(제목·특징·설명)을 검색에 잘 걸리게 다듬어요.'],
+['shop',7,'ecommerce-landing-page','nexscope-ai/ecommerce-skills','1,800','1,300','MIT','upload','판매용 첫 화면(랜딩페이지)의 구성과 문구를 잡아줘요.'],
+['shop',8,'ecommerce-competitor-analysis','nexscope-ai/ecommerce-skills','1,800','1,300','MIT','upload','경쟁 쇼핑몰의 가격·상품·강점을 비교해 정리해줘요.'],
+['shop',9,'ecommerce-keyword-research','nexscope-ai/ecommerce-skills','1,700','1,300','MIT','upload','손님이 검색할 만한 키워드를 찾아 상품명·태그에 쓰게 해줘요.'],
+['shop',10,'product-review-analysis','nexscope-ai/ecommerce-skills','1,600','1,300','MIT','upload','상품 후기를 모아 칭찬과 불만을 나눠 정리해줘요.'],
+['mkt',1,'design-taste-frontend','leonxlnx/taste-skill','78.8만','11.7만','MIT','code','회사·가게 홈페이지를 만들 때 업종을 먼저 파악하고, 그에 맞는 색·글꼴·첫 화면을 정해 만들어요.'],
+['mkt',2,'ui-ux-pro-max','nextlevelbuilder/ui-ux-pro-max-skill','45.5만','15만','MIT','code','화면 스타일·색 조합·글꼴 짝·차트 종류를 모아둔 디자인 사전에서 골라 써요.'],
+['mkt',3,'impeccable','pbakaus/impeccable','41.1만','11.1만','Apache 2.0','code','디자인 감독처럼 방향을 먼저 정하고, 다듬기·비평 명령으로 "AI 티"를 걸러내요.'],
+['mkt',4,'brandkit','leonxlnx/taste-skill','37.4만','9.7만','MIT','code','로고·색·글꼴·사용 예시를 한 장에 담은 브랜드 보드를 만들어요.'],
+['mkt',5,'seo-audit','coreyhaines31/marketingskills','27.3만','6.4만','MIT','upload','내 사이트가 검색에 잘 잡히는지, 고칠 곳을 중요한 순서로 짚어줘요.'],
+['mkt',6,'copywriting','coreyhaines31/marketingskills','26.4만','6.4만','MIT','upload','홈페이지·상품·가격 안내 문구를 분명하고 구체적으로 써주고 고쳐줘요.'],
+['mkt',7,'content-strategy','coreyhaines31/marketingskills','18.4만','6.4만','MIT','upload','글·영상 주제 후보를 나눠 3~5개 큰 줄기로 묶고, 무엇부터 만들지 정해줘요.'],
+['mkt',8,'marketing-psychology','coreyhaines31/marketingskills','18.4만','6.4만','MIT','upload','사람이 왜 사는지 심리 원리로 풀어, 마음을 움직이는 방법을 제안해요.'],
+['mkt',9,'ai-seo','coreyhaines31/marketingskills','18만','6.4만','MIT','upload','ChatGPT·구글 AI 답변 같은 곳에 내 글이 인용되도록 다듬어요.'],
+['mkt',10,'ad-creative','coreyhaines31/marketingskills','15.3만','6.4만','MIT','upload','실제 고객 말투를 바탕으로 광고 제목·설명·문구를 만들어요.'],
+['res',1,'research','mattpocock/skills','65.2만','33.5만','MIT','code','질문을 주면 믿을 만한 1차 자료를 찾아보고, 출처가 달린 정리 파일로 남겨요.'],
+['res',2,'customer-research','coreyhaines31/marketingskills','10.8만','6.4만','MIT','upload','후기·설문·상담 기록에서 고객이 실제로 한 말을 뽑아 정리해줘요.'],
+['res',3,'competitor-profiling','coreyhaines31/marketingskills','8.8만','6.4만','MIT','upload','경쟁사 사이트 주소 목록을 주면, 한눈에 보는 경쟁사 분석표로 만들어줘요.'],
+['res',4,'last30days','mvanhorn/last30days-skill','4.7만','6.4만','MIT','upload','최근 30일 동안 온라인에서 오간 이야기를 모아, 출처가 달린 보고서로 써줘요.'],
+['res',5,'firecrawl-deep-research','firecrawl/firecrawl-workflows','3.5만','192','ISC','code','웹을 깊게 검색·수집해 출처가 달린 보고서를 만들어요.'],
+['res',6,'firecrawl-research-papers','firecrawl/firecrawl-workflows','3.3만','192','ISC','code','논문을 찾아 관련 논문까지 넓혀 읽고, 출처가 달린 문헌 정리를 써요.'],
+['res',7,'firecrawl-market-research','firecrawl/firecrawl-workflows','3.2만','192','ISC','code','시장·재무 자료를 모아 비교 보고서 하나로 정리해요.'],
+['res',8,'firecrawl-competitive-intel','firecrawl/firecrawl-workflows','3.1만','192','ISC','code','경쟁사의 가격·기능 변화를 꾸준히 지켜보도록 설계됐어요.'],
+['res',9,'persona-researcher','googleworkspace/cli','3.1만','3.2만','Apache 2.0','code','구글 드라이브·시트·문서에 조사 자료와 메모를 정리하고 공유해요.']
+];
+const DETAIL={
+prototype:{who:['앱 아이디어는 있는데 어떤 모양이 좋을지 모를 때','화면 시안 여러 개를 놓고 고르고 싶을 때'],
+ ex:[['할 일 앱 첫 화면을 세 가지 다른 모양으로 시험판 만들어줘','버튼 하나로 바꿔 볼 수 있는 화면 시안 3개가 생겨요'],['예약 버튼을 누르면 어떤 순서로 진행되는지 확인할 시험판 만들어줘','눌러 볼 수 있는 HTML 파일 하나가 만들어져요'],['주문서 입력칸 배치를 두 가지로 비교하게 해줘','두 배치를 나란히 눌러 보며 고를 수 있어요']],
+ pr:['이 아이디어로 버리는 시험판부터 만들어줘','첫 화면을 서로 다른 모양으로 3개 만들어 비교하게 해줘','이 동작이 맞는지만 확인하는 시험판 만들어줘'],
+ warn:['시험판은 확인용이라 그대로 서비스에 쓰면 안 돼요.','Claude Code(개발용 Claude)에서 쓰는 걸 권장해요.'],
+ cmp:'정식 기능을 만들 땐 3위 implement로 넘어가세요.'},
+'frontend-design':{who:['가게·회사 소개 페이지를 처음 만들 때','지금 화면이 "AI가 만든 것 같다"는 말을 들을 때'],
+ ex:[['동네 꽃집 소개 페이지를 따뜻한 느낌으로 만들어줘','색·글꼴 방향을 먼저 정하고 완성된 페이지를 보여줘요'],['이 랜딩페이지가 너무 뻔해, 다시 디자인해줘','배치와 글꼴을 바꾼 새 버전을 만들어요'],['카페 메뉴판을 휴대폰 화면용 웹페이지로 만들어줘','휴대폰에서 보기 좋은 메뉴 페이지가 나와요']],
+ pr:['우리 가게 소개 페이지를 만들어줘. 분위기는 ○○하게','이 화면을 덜 뻔하게 다시 디자인해줘','휴대폰에서 보기 좋은 한 페이지로 만들어줘'],
+ warn:['원하는 분위기를 한두 단어라도 알려주면 결과가 훨씬 좋아져요.','글·사진 같은 실제 내용은 직접 넣어야 해요.'],
+ cmp:'이미 있는 사이트를 고치는 거라면 4위 redesign-existing-projects가 더 맞아요.'},
+implement:{who:['만들 기능이 기획서나 목록으로 정리돼 있을 때','실수 없이 차근차근 만들고 싶을 때'],
+ ex:[['이 기획서대로 회원가입 기능 만들어줘','테스트를 먼저 정하고, 기능을 만들고, 검토 후 저장해요'],['할 일 목록 1~3번만 먼저 구현해줘','항목마다 만든 결과와 확인 결과를 알려줘요'],['로또 번호 생성 기능에 중복 방지 규칙 추가해줘','규칙을 테스트로 확인한 뒤 기능에 반영해요']],
+ pr:['이 기획서대로 구현해줘. 테스트도 같이','목록 1번부터 순서대로 만들어줘','다 만들면 검토하고 저장(커밋)까지 해줘'],
+ warn:['Claude Code와 Git(작업 기록 도구)이 필요해요.','기획서가 구체적일수록 결과가 좋아요.'],
+ cmp:'무엇을 만들지 아직 모르겠다면 1위 prototype으로 먼저 시험해 보세요.'},
+'amazon-product-research':{who:['해외 아마존 판매를 준비하는 사장님','상품을 사입하기 전에 될 상품인지 확인하고 싶을 때'],
+ ex:[['캠핑용 접이식 의자, 아마존 미국에서 팔 만한지 점수 매겨줘','수요·경쟁·마진·진입 장벽 점수표와 결론이 나와요'],['이 세 상품 중 어떤 걸 먼저 들여올지 비교해줘','상품별 점수를 나란히 놓고 순서를 추천해요'],['FBA로 보내면 남는 돈이 얼마인지 따져줘','비용 항목을 나눠 대략적인 마진을 계산해요']],
+ pr:['이 상품을 아마존에서 팔 만한지 점수로 평가해줘','후보 상품 3개를 비교해서 순서를 정해줘','이 상품의 진입 장벽이 뭔지 알려줘'],
+ warn:['스킬만으로는 실시간 판매 데이터를 볼 수 없어요. 판매량은 직접 확인해 넣어야 정확해요.','아마존 기준이라 국내 스마트스토어에는 그대로 맞지 않을 수 있어요.'],
+ cmp:'다른 나라 판매까지 넓히려면 2위 cross-border-ecommerce를 함께 쓰세요.'},
+'cross-border-ecommerce':{who:['국내 상품을 해외에도 팔고 싶은 사장님','어느 나라부터 시작할지 정하지 못했을 때'],
+ ex:[['우리 화장품을 일본·미국·동남아 중 어디부터 팔지 비교해줘','나라별 점수표와 추천 순서가 나와요'],['일본으로 보낼 때 배송 방식별 장단점 정리해줘','방식별 비용·기간·손이 가는 정도를 비교해요'],['유럽에 팔 때 세금과 결제 준비물 알려줘','부가세 같은 세금, 결제 수단, 현지화 할 일을 목록으로 줘요']],
+ pr:['우리 상품을 팔기 좋은 나라 순서를 매겨줘','이 나라에 팔 때 필요한 세금·결제 준비물 정리해줘','배송 방식을 비교해서 하나 추천해줘'],
+ warn:['나라별 세금 규정은 자주 바뀌니 실제 신고 전엔 세무 전문가 확인이 필요해요.','실시간 시장 데이터는 직접 넣어야 정확해요.'],
+ cmp:'아마존 한 곳에 집중한다면 1위 amazon-product-research가 더 자세해요.'},
+'firecrawl-shop':{who:['살 물건을 여러 쇼핑몰에서 비교하고 싶을 때','사입할 상품의 시장 가격을 빠르게 훑고 싶을 때'],
+ ex:[['20만 원 안쪽 사무용 의자 중 후기 좋은 걸 비교해줘','여러 사이트의 가격·후기를 비교하고 하나를 추천해요'],['이 상품의 다른 쇼핑몰 판매 가격을 모아줘','사이트별 가격을 표로 정리해요'],['후기에서 자주 나오는 불만만 뽑아줘','불만 유형을 묶어서 보여줘요']],
+ pr:['○○ 상품을 쇼핑몰 여러 곳에서 비교해줘','가격과 후기를 표로 정리하고 하나만 추천해줘','결제는 하지 말고 비교만 해줘'],
+ warn:['Firecrawl(웹 수집 서비스) 연결이 필요할 수 있어요.','따로 말하지 않으면 결제까지 진행하지 않아요.'],
+ cmp:'후기 분석만 필요하면 10위 product-review-analysis가 더 간단해요.'},
+'design-taste-frontend':{who:['회사·가게 홈페이지를 새로 만들 때','업종에 어울리는 디자인 방향을 못 정했을 때'],
+ ex:[['중고 가구 매장 홈페이지 만들어줘','업종을 파악해 색·글꼴·첫 화면 배치를 정하고 사이트를 만들어요'],['지금 홈페이지를 먼저 점검하고 다시 디자인해줘','브라우저로 기존 페이지를 확인한 뒤 개선안을 만들어요'],['법률사무소 홈페이지, 믿음 가게 만들어줘','업종에 맞는 차분한 디자인과 실제 사진 배치를 제안해요']],
+ pr:['우리 업종에 맞는 홈페이지를 만들어줘','기존 사이트를 먼저 점검하고 다시 디자인해줘','완성 후 브라우저로 직접 확인해줘'],
+ warn:['Node 22 이상이 깔린 컴퓨터와 Claude Code가 필요해요.','추가 사진·글꼴을 받을 때만 인터넷을 써요.'],
+ cmp:'Claude 앱에서 바로 하려면 웹앱 개발 2위 frontend-design을 쓰세요.'},
+'ui-ux-pro-max':{who:['화면 색 조합이나 글꼴 짝을 고르기 어려울 때','디자인 규칙을 참고하며 화면을 만들고 싶을 때'],
+ ex:[['병원 예약 앱에 어울리는 색 조합 3개 추천해줘','사전에서 골라 이유와 함께 보여줘요'],['제목·본문 글꼴 짝을 정해줘','어울리는 글꼴 조합을 제안해요'],['매출 화면에 맞는 차트 종류 알려줘','데이터 성격에 맞는 차트를 골라줘요']],
+ pr:['이 서비스에 어울리는 색 조합 추천해줘','제목·본문 글꼴 짝 정해줘','이 화면을 디자인 규칙대로 점검해줘'],
+ warn:['검색 기능에 Python이 필요해요.','Claude 앱 업로드용 파일은 아직 따로 나오지 않았어요.'],
+ cmp:'방향부터 잡고 싶다면 1위 design-taste-frontend가 더 맞아요.'},
+impeccable:{who:['만든 화면이 어딘가 어색한데 이유를 모를 때','디자인을 단계별로 다듬고 싶을 때'],
+ ex:[['이 화면 비평해줘','어색한 부분을 짚고 고칠 순서를 알려줘요'],['마무리 다듬기 해줘','간격·글꼴·색을 정리한 버전을 만들어요'],['AI가 만든 티 나는 부분 찾아줘','뻔한 패턴을 찾아 표시해줘요']],
+ pr:['이 화면을 비평해줘','디자인 방향을 먼저 정하고 다듬어줘','AI 티 나는 부분을 찾아 고쳐줘'],
+ warn:['개발 도구(Claude Code)에서 쓰는 걸 권장해요.','방향을 정할 때 원하는 느낌을 함께 말해주세요.'],
+ cmp:'색·글꼴 고르기만 필요하면 2위 ui-ux-pro-max가 빨라요.'},
+research:{who:['궁금한 걸 출처와 함께 제대로 정리하고 싶을 때','자료 조사를 맡겨 두고 다른 일을 하고 싶을 때'],
+ ex:[['전자상거래법 정기결제 규정을 1차 자료로 조사해줘','출처가 달린 정리 파일 하나가 저장돼요'],['이 라이브러리 최신 사용법 조사해줘','공식 문서를 찾아 정리해요'],['경쟁 서비스 가격 정책을 조사해줘','근거 링크가 달린 비교 메모를 남겨요']],
+ pr:['○○에 대해 믿을 만한 자료로 조사해서 파일로 남겨줘','출처를 꼭 달아줘','결론을 맨 위에 써줘'],
+ warn:['Claude Code에서 뒤에서 돌아가는 방식이라 Claude 앱에선 다르게 동작할 수 있어요.','중요한 결정 전엔 출처를 직접 열어 확인하세요.'],
+ cmp:'고객 목소리 조사라면 2위 customer-research가 더 맞아요.'},
+'customer-research':{who:['고객이 진짜 원하는 걸 알고 싶을 때','후기·상담 기록은 많은데 정리할 시간이 없을 때'],
+ ex:[['스마트스토어 후기 200개에서 불만과 칭찬 정리해줘','고객이 쓴 말 그대로를 묶어 주제별로 보여줘요'],['상담 기록에서 자주 묻는 질문 뽑아줘','질문 유형과 횟수를 정리해요'],['커뮤니티에서 우리 업종 고객 고민 모아줘','공개 글에서 고민을 모아 정리해요']],
+ pr:['이 후기들에서 고객이 실제로 한 말을 주제별로 정리해줘','가장 많이 나온 불만 5개를 뽑아줘','고객 말투 그대로 인용해서 보여줘'],
+ warn:['후기 파일이나 내용을 직접 넣어줘야 해요.','개인정보(이름·전화번호)는 지우고 넣으세요.'],
+ cmp:'경쟁사 분석이 목적이면 3위 competitor-profiling을 쓰세요.'},
+'competitor-profiling':{who:['경쟁사를 한 번에 비교해 보고 싶을 때','새 사업을 시작하기 전 시장을 살필 때'],
+ ex:[['경쟁 쇼핑몰 3곳 주소를 줄게, 비교표 만들어줘','가격·강점·약점을 한 표로 정리해요'],['이 경쟁사의 주력 상품과 홍보 방식 정리해줘','사이트 내용을 바탕으로 요약해요'],['우리와 경쟁사의 차이를 정리해줘','차별점과 위협을 나눠 보여줘요']],
+ pr:['이 경쟁사 주소들로 분석표 만들어줘','가격·강점·약점 기준으로 비교해줘','우리가 이길 수 있는 점을 정리해줘'],
+ warn:['검색·시장 데이터 도구가 있으면 더 정확해져요.','사이트에 공개된 내용만 볼 수 있어요.'],
+ cmp:'경쟁사 변화를 꾸준히 지켜보려면 8위 firecrawl-competitive-intel을 쓰세요.'}
+};
+const SK=RAW.map(r=>({topic:r[0],rank:r[1],name:r[2],repo:r[3],inst:r[4],star:r[5],lic:r[6],env:r[7],ko:r[8],id:'s-'+r[2]}));
+const HOLD=[
+ ['rigorpilot-skills 6개','설치 수(45만 회대)에 비해 별 수(481개)가 너무 적어 이상치로 보고, 사람 확인 전까지 보류. AI 논문 재현용이라 이용자 대상과도 달라요.'],
+ ['runcomfy-agent-skills 이미지 스킬','설치 수(43만 회대)에 비해 별 수(55개)가 너무 적어 이상치로 보고 보류.'],
+ ['shopify-ai-toolkit 스킬','Shopify 개발자용이고 라이선스를 아직 확인하지 못해 보류.'],
+ ['web-perf 스킬','라이선스를 아직 확인하지 못해 보류. (GSAP 애니메이션 스킬은 MIT 라이선스 확인 후 보류 해제)']
+];
+const WAIT={
+ webapp:[['high-end-visual-design','leonxlnx/taste-skill','45.9만'],['emil-design-eng','emilkowalski/skills','45.4만'],['higgsfield-websites','higgsfield-ai/skills','14.7만'],['gsap-core','greensock/gsap-skills','8.2만'],['deprecation-and-migration','addyosmani/agent-skills','7.7만'],['minimalist-ui','leonxlnx/taste-skill','42.5만'],['gpt-taste','leonxlnx/taste-skill','40만'],['stitch-design-taste','leonxlnx/taste-skill','39.5만'],['imagegen-frontend-mobile','leonxlnx/taste-skill','37.4만'],['apple-design','emilkowalski/skills','30.6만'],['animation-vocabulary','emilkowalski/skills','29.1만']],
+ shop:[['etsy-seo','nexscope-ai/ecommerce-skills','1,800'],['market-gap-analysis','nexscope-ai/ecommerce-skills','1,700'],['product-page-seo','nexscope-ai/ecommerce-skills','1,600'],['ecommerce-checkout-optimization','nexscope-ai/ecommerce-skills','1,600'],['tiktok-shop-product-research','nexscope-ai/ecommerce-skills','1,600'],['ecommerce-growth-strategy','nexscope-ai/ecommerce-skills','1,800'],['amazon-keyword-research','nexscope-ai/amazon-skills','1,800'],['amazon-ppc-campaign','nexscope-ai/amazon-skills','1,600'],['amazon-listing-images','nexscope-ai/amazon-skills','1,600'],['amazon-review-analyzer','nexscope-ai/amazon-skills','1,500']],
+ mkt:[['programmatic-seo','coreyhaines31/marketingskills','17.4만'],['churn-prevention','coreyhaines31/marketingskills','13.6만'],['lead-magnets','coreyhaines31/marketingskills','12.8만'],['social','coreyhaines31/marketingskills','11.3만'],['cro','coreyhaines31/marketingskills','11만'],['marketing-ideas','coreyhaines31/marketingskills','16.3만'],['directory-submissions','coreyhaines31/marketingskills','10.6만'],['schema','coreyhaines31/marketingskills','10.3만'],['product-marketing','coreyhaines31/marketingskills','10.2만'],['analytics','coreyhaines31/marketingskills','10.1만'],['ads','coreyhaines31/marketingskills','10만'],['pricing','coreyhaines31/marketingskills','9.7만'],['co-marketing','coreyhaines31/marketingskills','9.5만']],
+ res:[['competitors','coreyhaines31/marketingskills','10만'],['firecrawl-seo-audit','firecrawl/firecrawl-workflows','3.3만']]
+};
+// 스킬 창고(자동 수집 데이터)와 시범 노선 4개를 잇는 주제 묶음
+const GROUP={webapp:['웹앱 개발','서버·백엔드','데이터베이스','UI/UX 디자인','모바일 앱 개발','코드 정리·리뷰'],shop:['쇼핑몰 운영','해외 판매(역직구)','상품 기획·소싱','고객 상담(CS)','물류·배송','회계·장부'],mkt:['마케팅·디자인','광고 운영','검색 노출(SEO)','SNS 운영','글쓰기·카피','이미지 제작','영상 제작','브랜딩'],res:['리서치','자료 찾기·검색','데이터 분석','학술·논문']};
+let WH=null;
+const whAll=()=>WH?WH.skills.map(r=>({wid:r[0],name:String(r[1]),ko:String(r[2]),topic:String(r[3]),repo:String(r[4]),path:String(r[5]),star:+r[6]||0,copies:+r[7]||1,lic:String(r[8]||''),vis:String(r[9])})).sort((a,b)=>b.copies-a.copies||b.star-a.star||a.wid-b.wid):[];
+const whTopics=()=>{const m={};for(const s of whAll())m[s.topic]=(m[s.topic]||0)+1;return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko'))};
+const ghUrl=s=>`https://github.com/${s.repo.split('/').map(encodeURIComponent).join('/')}/blob/HEAD/${s.path.split('/').map(encodeURIComponent).join('/')}`;
+// 실시간 데이터: Supabase 읽기 전용 창구 (공개용 키, 읽기만 가능)
+const SB='https://sihghnmpomtpxrlgmkvi.supabase.co/rest/v1/rpc/';
+const SBKEY='sb_publishable_ETqsmtjfBHrNNqFuzfBwlQ_L-3d_Onx';
+const rpc=(fn,body)=>fetch(SB+fn,{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+let LIVE=null;const DET={},WHT={};
+const fromCard=c=>({wid:+c.id,name:String(c.name||''),ko:String(c.ko||''),topic:String(c.topic||''),repo:String(c.repo||''),path:String(c.path||''),star:+c.stars||0,copies:+c.copies||1,lic:String(c.lic||''),vis:String(c.vis||''),useful:c.useful,caution:c.caution?String(c.caution):''});
+const liveTopic=t=>LIVE?LIVE.index.find(x=>x.topic===t):null;
+const STATUS={new:'신규',up:'상승',down:'하락',stay:'유지'};
+const kdate=s=>{const p=String(s||'').split('-');return p.length===3?`${+p[1]}월 ${+p[2]}일`:esc(s)};
+function liveCard(e){
+ const s=e.s,set=e.set_size>1,mv=e.prev&&e.prev!==e.rank?` · 지난주 ${e.prev}위`:'';
+ return `<li class="st"><span class="stop num">${+e.rank}</span><div class="card"><a class="nm" href="#k-${+s.id}">${esc(s.name)}</a><p class="ko">${esc(s.ko)}</p><div class="meta"><span class="chip ${e.status==='new'?'new':''}">${STATUS[e.status]||''}${mv}</span>${set?`<span class="chip">세트 ${+e.set_size}개</span>`:''}<span class="chip">쓸모 <span class="num">${s.useful?+s.useful:'-'}</span>/5</span><span class="chip">별 <span class="num">${(+s.stars).toLocaleString('ko-KR')}</span></span></div>${set?`<details><summary>세트에 함께 든 스킬 ${e.members.length}개</summary><ul class="plain">${e.members.map(m=>`<li><a href="#k-${+m.id}">${esc(m.name)}</a> · ${esc(m.ko||'')}</li>`).join('')}</ul></details>`:''}</div></li>`;
+}
+function liveSection(tn,color){
+ const t=liveTopic(tn);if(!t)return '';
+ const es=t.entries,cap=has('basic')?10:3;
+ return `<h2>${esc(tn)} TOP <span class="num">${es.length}</span></h2><ol class="stations" style="--c:${color}">${es.slice(0,cap).map(liveCard).join('')}</ol>${es.length>cap?upBox('basic',`${esc(tn)} 4~${es.length}위는 기본 요금제부터 볼 수 있어요.`):''}`;
+}
+const whCard=(s,n)=>`<li class="st"><span class="stop num" style="border-color:var(--line);font-size:18px">${n}</span><div class="card"><a class="nm" href="#k-${+s.wid}">${esc(s.name)}</a>${s.caution?`<p class="ko" style="color:var(--red)">주의: ${esc(s.caution)}</p>`:''}<p class="ko">${esc(s.ko)}</p><div class="meta"><span class="chip">${esc(s.topic)}</span><span class="chip">별 <span class="num">${s.star.toLocaleString('ko-KR')}</span>개</span>${s.copies>1?`<span class="chip">복사본 <span class="num">${s.copies}</span>곳</span>`:''}<span class="chip">${s.vis==='public'?esc(s.lic||'라이선스 있음'):'원본 링크만'}</span><a class="chip" href="${ghUrl(s)}">원본 보기</a></div></div></li>`;
+const BUNDLES=[
+ {name:'쇼핑몰 사장님 세트',for:'상품 등록부터 손님 마음 읽기까지',list:['product-description-generator','copywriting','customer-research','seo-audit','frontend-design'],how:'상품 설명 → 문구 다듬기 → 후기 분석 → 검색 점검 → 소개 페이지 순서로 쓰세요.'},
+ {name:'1인 마케터 세트',for:'혼자서 광고·콘텐츠를 굴릴 때',list:['content-strategy','ad-creative','ai-seo','competitor-profiling','brandkit'],how:'주제 정하기 → 광고 문구 → AI 검색 노출 → 경쟁사 비교 → 브랜드 정리 순서예요.'},
+ {name:'앱 만들기 첫걸음 세트',for:'코딩 몰라도 첫 웹앱을 완성할 때',list:['research','prototype','frontend-design','implement','web-artifacts-builder'],how:'조사 → 시험판 → 화면 디자인 → 기능 만들기 → 한 파일로 공유 순서예요.'}
+];
+const PLANS=[
+ {id:'lite',name:'라이트',price:'4,900',year:'49,000',ym:'4,083',tag:'바로 고르기',key:'주제별 TOP 3',items:['주제별 TOP 3와 한 줄 설명','바로 복사해 쓰는 말','매달 1회 변동 요약 메일']},
+ {id:'basic',name:'기본',price:'8,900',year:'89,000',ym:'7,417',tag:'제대로 써먹기',key:'TOP 10 + 따라하기 영상',items:['주제별 TOP 10 전체','전/후 결과 예시와 따라하기 영상','매주 월요일 변동 알림','하고 싶은 일로 검색']},
+ {id:'pro',name:'프로',price:'14,900',year:'149,000',ym:'12,417',tag:'AI가 알아서',key:'개수 제한 없음 + AI 커넥터',items:['기본의 모든 것','개수 제한 없음: TOP 10 밖이라도 기준을 통과한 스킬 전부','업종별 스킬 세트와 쓰는 순서','AI 커넥터: Claude에게 물으면 스킬북에서 바로 답','새 편입 소식 하루 먼저']}
+];
+const RANKN={lite:1,basic:2,pro:3};
+const costOf=(P,c)=>c==='y'?{amt:P.year,unit:'원/년',every:'매년',note:`월 ${P.ym}원꼴 · 두 달 무료`}:{amt:P.price,unit:'원/월',every:'매달',note:'언제든 해지'};
+const planOf=id=>PLANS.find(p=>p.id===id)||PLANS[1];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let member=false,joinStep=0,trialEnd='',card=false,cancelled=false,plan='basic',cycle='m';
+try{const m=JSON.parse(localStorage.getItem('bsb')||'null');if(m){member=!!m.member;trialEnd=m.end||'';card=!!m.card;cancelled=!!m.cancel;plan=m.plan||'basic';cycle=m.cycle==='y'?'y':'m'}}catch(e){}
+const save=()=>{try{localStorage.setItem('bsb',JSON.stringify({member,end:trialEnd,card,cancel:cancelled,plan,cycle}))}catch(e){}};
+const has=p=>member&&RANKN[plan]>=RANKN[p];
+const upBox=(p,what)=>`<div class="lock"><div class="lk">${planOf(p).name}부터 열려요</div><p>${what}</p><a class="btn" href="#plans">요금제 비교하기</a></div>`;
+const V=document.getElementById('view');
+const topicOf=id=>TOPICS.find(t=>t.id===id);
+const chips=s=>`<div class="meta"><span class="chip new">신규</span><span class="chip">설치 <span class="num">${esc(s.inst)}</span>회</span><span class="chip ${s.env==='app'?'app':''}">${APP[s.env]}</span></div>`;
+
+function mapSvg(){
+ const ys=[40,92,144,196];
+ return `<svg viewBox="0 0 360 240" role="img" aria-label="네 개 주제 노선이 이번 주 지수 환승역으로 모이는 노선도">
+ ${TOPICS.map((t,i)=>{const y=ys[i],ty=96+i*16;return `<path d="M20 ${y} H150 L${150+Math.abs(ty-y)} ${ty} H300" fill="none" stroke="${t.hex}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="56" cy="${y}" r="6" fill="var(--bg)" stroke="${t.hex}" stroke-width="3"/><circle cx="96" cy="${y}" r="6" fill="var(--bg)" stroke="${t.hex}" stroke-width="3"/>`}).join('')}
+ ${TOPICS.map((t,i)=>`<text x="20" y="${ys[i]-12}" font-size="14" font-weight="700" fill="currentColor">${t.name}</text>`).join('')}
+ <rect x="282" y="82" width="58" height="80" rx="29" fill="var(--bg)" stroke="currentColor" stroke-width="5"/>
+ <text x="311" y="117" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">이번 주</text>
+ <text x="311" y="136" text-anchor="middle" font-size="14" font-weight="900" fill="currentColor">TOP</text>
+ </svg>`;
+}
+function home(){
+ return `<h1>스킬 100만 개 중,<br>이번 주 꼭 필요한 것만</h1>
+ <p class="lead">AI 스킬을 주제별로 골라 순위를 매기고, 매주 월요일 다시 매겨요. 뒤처지거나 관리가 끊긴 스킬은 빠져요.</p>
+ <div class="fig" style="color:var(--ink)">${mapSvg()}</div>
+ <h2>주제 노선 4개</h2>
+ <div class="topics">${TOPICS.map(t=>{const n=SK.filter(s=>s.topic===t.id).length;return `<a class="tcard" href="#t-${t.id}"><span class="dot" style="background:${t.c}"></span><span><b>${t.name}</b><small>${t.sub} · <span class="num">${n}</span>개</small></span><span class="go" aria-hidden="true">›</span></a>`}).join('')}</div>
+ <h2>이번 주 변동</h2>
+ <div class="notice"><b>1주차 첫 지수 발표 (${AS_OF})</b><br>신규 편입 <span class="num">${SK.length}</span>개 · 보류 <span class="num">${HOLD.length}</span>묶음 <a href="#changes">자세히</a></div>
+ ${LIVE?`<h2>이번 주 전체 지수</h2><div class="notice"><b>${kdate(LIVE.week)} 주 · 주제 <span class="num">${LIVE.index.length}</span>개 · 창고 <span class="num">${(+LIVE.total).toLocaleString('ko-KR')}</span>개 수집</b><br>매주 월요일 새벽 4시에 순위를 다시 매겨요. <a href="#idx">전체 주제 보기</a> · <a href="#wh">창고 둘러보기</a></div>`:''}
+ ${!LIVE&&WH?`<h2>스킬 창고</h2><div class="notice"><b>지금까지 <span class="num">${(+WH.total).toLocaleString('ko-KR')}</span>개 수집 · 한국어 설명 <span class="num">${whAll().length.toLocaleString('ko-KR')}</span>개</b><br>GitHub에서 2분마다 새 스킬을 모으고 있어요. <a href="#wh">창고 둘러보기</a></div>`:''}
+ <h2>요금</h2>
+ <div class="price"><span class="num">0</span><b>원 · 첫 달 기본 요금제</b></div>
+ <p>가입할 땐 카드가 필요 없어요. 체험이 끝나기 전에 세 가지 중 고르고, 동의한 뒤 카드를 등록해요.</p>
+ ${planCards()}
+ <p><a href="#plans">요금제 자세히 비교하기</a></p>
+ ${member?'<a class="btn" href="#t-webapp">순위표 보러 가기</a>':''}`;
+}
+function lockBox(){return `<div class="lock"><div class="lk">잠겨 있어요</div><p>순위표와 상세 설명은 체험·구독 회원만 볼 수 있어요.<br>첫 달은 무료예요.</p><a class="btn" href="#join">한 달 무료로 열기</a></div>`}
+function topic(id){
+ const t=topicOf(id);if(!t)return home();
+ if(LIVE){
+  const tabs=`<nav class="tabs" aria-label="주제">${TOPICS.map(x=>`<a class="ibtn" href="#t-${x.id}" ${x.id===id?'aria-current="page"':''}>${x.name}</a>`).join('')}</nav>`;
+  const parts=GROUP[id].filter(n=>liveTopic(n));
+  const head=`${tabs}<div class="hero" style="--c:${t.c}"><h1>${t.name}</h1><p class="lead">${t.sub}</p><p style="font-size:15px;color:var(--sub)">${kdate(LIVE.week)} 주간 지수 · 매주 월요일 새벽 4시 갱신 · 이 노선의 주제 ${parts.length}개</p></div>`;
+  if(!member)return head+lockBox();
+  return head+(parts.length?parts.map(n=>liveSection(n,t.c)).join(''):`<div class="notice">이번 주 이 노선에 기준을 통과한 스킬이 아직 없어요. 판정이 끝나는 대로 채워져요.</div>`);
+ }
+ const list=SK.filter(s=>s.topic===id);
+ const tabs=`<nav class="tabs" aria-label="주제">${TOPICS.map(x=>`<a class="ibtn" href="#t-${x.id}" ${x.id===id?'aria-current="page"':''}>${x.name}</a>`).join('')}</nav>`;
+ const head=`${tabs}<div class="hero" style="--c:${t.c}"><h1>${t.name} TOP ${list.length}</h1><p class="lead">${t.sub}</p><p style="font-size:15px;color:var(--sub)">${AS_OF} 기준 · 매주 월요일 갱신${list.length<10?` · 기준을 통과한 스킬이 ${list.length}개라 ${list.length}위까지 실었어요`:''}</p></div>`;
+ if(!member)return head+lockBox();
+ const shown=has('basic')?list:list.slice(0,3);
+ let h=head+`<ol class="stations" style="--c:${t.c}">${shown.map(s=>`<li class="st"><span class="stop num">${s.rank}</span><a class="card" href="#${s.id}"><span class="nm">${esc(s.name)}</span><p class="ko">${esc(s.ko)}</p>${chips(s)}</a></li>`).join('')}</ol>`;
+ if(!has('basic'))h+=upBox('basic',`4~${list.length}위 ${list.length-3}개와 따라하기 영상은 기본 요금제부터 볼 수 있어요.`);
+ const toN=v=>v.includes('만')?parseFloat(v)*1e4:+v.replace(/,/g,'');const w=(WAIT[id]||[]).slice().sort((a,b)=>toN(b[2])-toN(a[2]));
+ h+=`<h2>TOP ${list.length} 밖의 스킬 · 개수 제한 없음</h2><p style="color:var(--sub)">편입 기준을 통과했지만 TOP ${list.length}에 들지 못한 스킬을 모두 보여줘요. 매주 수집될 때마다 늘어나고, 설치 수가 늘면 순위에 올라와요.</p>`;
+ h+=has('pro')?`<ol class="stations" style="--c:var(--line)">${w.map((x,i)=>`<li class="st"><span class="stop num" style="border-color:var(--line);font-size:18px">${list.length+i+1}</span><div class="card"><span class="nm">${esc(x[0])}</span><p class="ko"><a href="https://github.com/${esc(x[1])}">${esc(x[1])}</a></p><div class="meta"><span class="chip">설치 <span class="num">${esc(x[2])}</span>회</span><span class="chip">순위 밖</span></div></div></li>`).join('')}</ol>`:upBox('pro',`TOP ${list.length} 밖의 스킬 ${w.length}개를 포함해, 기준을 통과한 스킬을 개수 제한 없이 보는 건 프로 요금제 기능이에요.`);
+ const names=new Set(list.map(s=>s.name).concat(w.map(x=>x[0])));
+ const extra=whAll().filter(s=>GROUP[id].includes(s.topic)&&!names.has(s.name));
+ if(WH){
+  h+=`<h2>스킬 창고에서 찾은 같은 노선 스킬 <span class="num">${extra.length}</span>개</h2><p style="color:var(--sub)">GitHub에서 자동으로 모아 AI가 한국어 설명을 붙인 스킬이에요. 아직 순위 심사 전이라 참고용이에요. 묶은 주제: ${GROUP[id].join(', ')}</p>`;
+  h+=has('pro')?`<ol class="stations" style="--c:var(--line)">${extra.map((s,i)=>whCard(s,i+1)).join('')}</ol>`:upBox('pro',`창고에 있는 같은 노선 스킬 ${extra.length}개를 전부 보는 건 프로 요금제 기능이에요.`);
+ }
+ return h;
+}
+function skill(id){
+ const s=SK.find(x=>x.id===id);if(!s)return home();
+ const t=topicOf(s.topic);
+ if(!member)return `<div class="hero" style="--c:${t.c}"><h1>${esc(s.name)}</h1></div>`+lockBox();
+ if(!has('basic')&&s.rank>3)return `<div class="hero" style="--c:${t.c}"><h1>${esc(s.name)}</h1></div>`+upBox('basic','4위부터는 기본 요금제에서 볼 수 있어요.');
+ const d=DETAIL[s.name];const full=has('basic');
+ let h=`<p><a href="#t-${t.id}">‹ ${t.name} 순위표</a></p>
+ <div class="hero" style="--c:${t.c}"><p style="margin:10px 0 0;font-weight:700;color:var(--sub)">${t.name} <span class="num">${s.rank}</span>위 · 신규 편입</p><h1 style="font-family:Figtree,sans-serif;overflow-wrap:anywhere">${esc(s.name)}</h1><p class="lead" style="color:var(--ink)">${esc(s.ko)}</p></div>
+ <div class="facts"><div class="fact"><small>설치 수</small><span class="num">${esc(s.inst)}</span>회</div><div class="fact"><small>GitHub 별</small><span class="num">${esc(s.star)}</span>개</div><div class="fact"><small>쓸 수 있는 곳</small><span class="t">${APP[s.env]}</span></div><div class="fact"><small>라이선스</small><span class="t">${esc(s.lic)}</span></div></div>`;
+ if(d){
+  h+=`<h2>이런 분께 추천해요</h2><ul class="plain">${d.who.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`;
+  h+=full?`<h2>이렇게 쓰면 이런 결과가 나와요</h2>${d.ex.map(e=>`<div class="ex"><div class="in"><span class="lab">이렇게 말하면</span>"${esc(e[0])}"</div><div class="arrow" aria-hidden="true">↓</div><div class="out"><span class="lab">이런 결과</span>${esc(e[1])}</div></div>`).join('')}
+  <h2>따라하기 영상</h2><div class="video"><div><div class="play" aria-hidden="true">▶</div><b>1~3분 따라하기 영상 준비 중</b><br><small>1~3위 스킬부터 차례로 올라와요</small></div></div>`
+  :`<h2>이렇게 쓰면 이런 결과가 나와요</h2><div class="ex"><div class="in"><span class="lab">이렇게 말하면</span>"${esc(d.ex[0][0])}"</div><div class="arrow" aria-hidden="true">↓</div><div class="out"><span class="lab">이런 결과</span>${esc(d.ex[0][1])}</div></div>`+upBox('basic',`나머지 결과 예시 ${d.ex.length-1}개와 따라하기 영상은 기본 요금제부터 볼 수 있어요.`);
+  h+=`<h2>바로 복사해 쓰는 말</h2>${d.pr.map((p,i)=>`<div class="prompt"><span>${esc(p)}</span><button class="ibtn" data-copy="${i}">복사</button></div>`).join('')}
+  <h2>주의할 점</h2><ul class="plain">${d.warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+  <h2>비슷한 스킬과 비교</h2><p>${esc(d.cmp)}</p>`;
+ }else{
+  h+=`<div class="notice">자세한 사용 예시와 따라하기 영상은 1~3위부터 만들고 있어요. 이 스킬은 순서대로 추가돼요.</div>`;
+ }
+ h+=`<h2>원본 정보</h2><table><tr><th>저장소</th><td><a href="https://github.com/${esc(s.repo)}">${esc(s.repo)}</a></td></tr><tr><th>라이선스</th><td>${esc(s.lic)}</td></tr><tr><th>관리 상태</th><td>보관(archive)되지 않음, 이슈·수정 요청 활발</td></tr><tr><th>집계일</th><td>${AS_OF}</td></tr></table>`;
+ return h;
+}
+function indexTopic(i){
+ if(!LIVE)return home();
+ const t=LIVE.index[+i];if(!t)return allIndex();
+ const h=`<p><a href="#idx">‹ 전체 주제 지수</a></p><div class="hero" style="--c:var(--ink)"><h1>${esc(t.topic)}</h1><p style="font-size:15px;color:var(--sub)">${kdate(LIVE.week)} 주간 지수</p></div>`;
+ if(!member)return h+lockBox();
+ let x=h+liveSection(t.topic,'var(--ink)');
+ if(t.out&&t.out.length)x+=`<h2>이번 주 빠진 스킬</h2><ul class="plain">${t.out.map(o=>`<li>${esc(o.name)} (지난주 ${+o.prev}위)</li>`).join('')}</ul>`;
+ return x;
+}
+function allIndex(){
+ if(!LIVE)return `<h1>전체 주제 지수</h1><div class="notice">이번 주 지수를 불러오는 중이에요.</div>`;
+ return `<h1>전체 주제 지수</h1><p class="lead">${kdate(LIVE.week)} 주 · 주제 <span class="num">${LIVE.index.length}</span>개. 쓸모 점수, 별 수, 복사된 곳 수로 순위를 매기고, 같은 저장소 스킬은 세트 한 자리로 묶었어요.</p>
+ <div class="topics">${LIVE.index.map((t,i)=>`<a class="tcard" href="#i-${i}"><span class="dot" style="background:var(--ink)"></span><span><b>${esc(t.topic)}</b><small>TOP <span class="num">${t.entries.length}</span></small></span><span class="go" aria-hidden="true">›</span></a>`).join('')}</div>`;
+}
+function kskill(id){
+ id=+id;let s=null,e=null;
+ if(LIVE)for(const t of LIVE.index)for(const x of t.entries){
+  if(+x.s.id===id){s=fromCard(x.s);e=x}
+  else if(!s){const m=x.members.find(m=>+m.id===id);if(m){s={wid:id,name:String(m.name),ko:String(m.ko||''),topic:t.topic,repo:'',path:'',star:0,lic:'',caution:''};e=x}}
+ }
+ if(!s)for(const k in WHT){const f=WHT[k].find(x=>x.wid===id);if(f){s=f;break}}
+ if(!s)return `<h1>스킬을 찾지 못했어요</h1><p><a href="#idx">전체 주제 지수로</a></p>`;
+ const hero=`<div class="hero" style="--c:var(--ink)"><p style="margin:10px 0 0;font-weight:700;color:var(--sub)">${esc(s.topic)}${e?` · <span class="num">${+e.rank}</span>위`:''}</p><h1 style="font-family:Figtree,sans-serif;overflow-wrap:anywhere">${esc(s.name)}</h1><p class="lead" style="color:var(--ink)">${esc(s.ko)}</p></div>`;
+ if(!member)return hero+lockBox();
+ let h=hero;
+ if(s.repo)h+=`<div class="facts"><div class="fact"><small>쓸모 점수</small><span class="num">${s.useful?+s.useful:'-'}</span>/5</div><div class="fact"><small>GitHub 별</small><span class="num">${s.star.toLocaleString('ko-KR')}</span>개</div><div class="fact"><small>라이선스</small><span class="t">${s.vis==='public'?esc(s.lic||'있음'):'확인 안 됨 (원본 링크만)'}</span></div></div>`;
+ if(s.caution)h+=`<div class="notice"><b>주의</b><br>${esc(s.caution)}</div>`;
+ const d=DET[id];
+ if(d===undefined){
+  h+=`<div class="notice">상세 설명을 불러오는 중이에요.</div>`;
+  rpc('skillbook_detail',{p_id:id}).then(r=>{DET[id]=r||{state:'error'}}).catch(()=>{DET[id]={state:'error'}}).then(()=>{if(location.hash==='#k-'+id)render()});
+ }else if(d.state==='open'){
+  const L=v=>Array.isArray(v)?v:[];
+  h+=`<h2>이런 분께 추천해요</h2><ul class="plain">${L(d.who).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`;
+  h+=`<h2>이렇게 쓰면 이런 결과가 나와요</h2>${L(d.examples).map(x=>`<div class="ex"><div class="in"><span class="lab">이렇게 말하면</span>"${esc(x.say)}"</div><div class="arrow" aria-hidden="true">↓</div><div class="out"><span class="lab">이런 결과</span>${esc(x.get)}</div></div>`).join('')}`;
+  h+=`<h2>처음 쓰는 순서</h2><ol class="plain">${L(d.steps).map(w=>`<li>${esc(w)}</li>`).join('')}</ol>`;
+  h+=`<h2>바로 복사해 쓰는 말</h2>${L(d.prompts).map((p,i)=>`<div class="prompt"><span>${esc(p)}</span><button class="ibtn" data-copy="${i}">복사</button></div>`).join('')}`;
+  h+=`<h2>주의할 점</h2><ul class="plain">${L(d.warn).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`;
+  if(d.compare)h+=`<h2>비슷한 방법과 비교</h2><p>${esc(d.compare)}</p>`;
+  h+=`<p style="color:var(--sub);font-size:14px">설명은 AI가 원본을 읽고 쓴 초안이에요. 원본과 다른 점을 발견하면 알려 주세요.</p>`;
+ }else if(d.state==='locked'){
+  h+=`<div class="notice">상세 설명은 1~3위 스킬부터 공개하고 있어요. 4위부터는 정식 오픈 때 기본 요금제 회원에게 열려요.</div>`;
+ }else if(d.state==='writing'){
+  h+=`<div class="notice">AI가 이 스킬의 상세 설명을 쓰고 있어요. 조금 뒤에 다시 확인해 주세요.</div>`;
+ }else if(d.state==='not_ranked'){
+  h+=`<div class="notice">이번 주 순위 밖 스킬이라 상세 설명은 아직 없어요.</div>`;
+ }else h+=`<div class="notice">상세 설명을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>`;
+ if(s.repo)h+=`<h2>원본 정보</h2><table><tr><th>저장소</th><td><a href="${ghUrl(s)}">${esc(s.repo)}</a></td></tr><tr><th>집계</th><td>${LIVE?kdate(LIVE.week)+' 주간 지수':''}</td></tr></table>`;
+ return h;
+}
+function whMeta(){
+ if(LIVE)return {total:+LIVE.total,ready:+LIVE.ready,tp:LIVE.warehouse.map(x=>[String(x[0]),+x[1]]),asof:LIVE.as_of};
+ if(WH)return {total:+WH.total,ready:whAll().length,tp:whTopics(),asof:WH.as_of};
+ return null;
+}
+function whStats(m){
+ return `<div class="facts"><div class="fact"><small>지금까지 모은 스킬</small><span class="num">${m.total.toLocaleString('ko-KR')}</span>개</div><div class="fact"><small>한국어 설명·검토 완료</small><span class="num">${m.ready.toLocaleString('ko-KR')}</span>개</div><div class="fact"><small>주제</small><span class="num">${m.tp.length}</span>개</div><div class="fact"><small>집계</small><span class="t">${esc(m.asof)}</span></div></div>`;
+}
+function warehouse(){
+ const head=`<h1>스킬 창고</h1><p class="lead">온라인에 흩어진 AI 스킬을 2분마다 모으고, AI가 쉬운 한국어 설명과 주제를 붙이고 안전을 검토해요. 주간 지수(TOP 10)는 이 창고에서 기준을 통과한 스킬만 골라 만들어요.</p>`;
+ const m=whMeta();
+ if(!m)return head+`<div class="notice">창고 데이터를 불러오는 중이에요.</div>`;
+ return head+whStats(m)+`<h2>주제별로 보기</h2><div class="topics">${m.tp.map(([n,c],i)=>`<a class="tcard" href="#w-${i}"><span class="dot" style="background:var(--line)"></span><span><b>${esc(n)}</b><small><span class="num">${c}</span>개</small></span><span class="go" aria-hidden="true">›</span></a>`).join('')}</div>
+ <div class="notice">창고 스킬은 순위 심사 전이에요. 별 수는 스킬이 들어 있는 저장소 전체의 별이에요. "원본 링크만"은 라이선스가 확인되지 않아 설명과 링크만 싣는 스킬이고, 빨간 "주의"는 안전 검토에서 조심할 점이 나온 스킬이에요.</div>`;
+}
+function whTopic(i){
+ const m=whMeta();if(!m)return warehouse();
+ const tp=m.tp[+i];if(!tp)return warehouse();
+ let list;
+ if(LIVE){
+  list=WHT[tp[0]];
+  if(!list){rpc('skillbook_warehouse',{p_topic:tp[0],p_limit:300}).then(r=>{WHT[tp[0]]=(Array.isArray(r)?r:[]).map(fromCard)}).catch(()=>{WHT[tp[0]]=[]}).then(()=>{if(location.hash==='#w-'+i)render()});
+   return `<p><a href="#wh">‹ 스킬 창고</a></p><h1>${esc(tp[0])}</h1><div class="notice">불러오는 중이에요.</div>`}
+ }else list=whAll().filter(s=>s.topic===tp[0]);
+ let h=`<p><a href="#wh">‹ 스킬 창고</a></p><h1>${esc(tp[0])}</h1><p class="lead">창고에 있는 스킬 <span class="num">${tp[1]}</span>개 · 점수가 높은 순서</p>`;
+ if(!member)return h+lockBox();
+ const cap=has('pro')?list.length:has('basic')?10:3;
+ h+=`<ol class="stations" style="--c:var(--line)">${list.slice(0,cap).map((s,k)=>whCard(s,k+1)).join('')}</ol>`;
+ if(list.length>cap)h+=has('basic')?upBox('pro',`나머지 ${list.length-cap}개까지 개수 제한 없이 보는 건 프로 요금제 기능이에요.`):upBox('basic',`4~10위와 그 밖의 스킬은 기본 요금제부터 볼 수 있어요.`);
+ return h;
+}
+function changes(){
+ if(LIVE){
+  const all=LIVE.index.flatMap(t=>t.entries.map(e=>({...e,topic:t.topic})));
+  const c=k=>all.filter(e=>e.status===k).length;
+  const outs=LIVE.index.flatMap(t=>(t.out||[]).map(o=>({...o,topic:t.topic})));
+  const row=(e)=>`<li><a href="#k-${+e.s.id}">${esc(e.s.name)}</a> · ${esc(e.topic)} <span class="num">${+e.rank}</span>위${e.prev?` (지난주 ${+e.prev}위)`:''}</li>`;
+  return `<h1>이번 주 변동</h1><p class="lead">${kdate(LIVE.week)} 주간 지수${LIVE.prev_week?` · 지난 지수 ${kdate(LIVE.prev_week)}`:' · 첫 지수'}</p>
+  <div class="facts"><div class="fact"><small>신규 편입</small><span class="num">${c('new')}</span>개</div><div class="fact"><small>순위 상승</small><span class="num">${c('up')}</span>개</div><div class="fact"><small>순위 하락</small><span class="num">${c('down')}</span>개</div><div class="fact"><small>빠짐</small><span class="num">${outs.length}</span>개</div></div>
+  ${member?`${c('up')?`<h2>오른 스킬</h2><ul class="plain">${all.filter(e=>e.status==='up').map(row).join('')}</ul>`:''}${c('down')?`<h2>내린 스킬</h2><ul class="plain">${all.filter(e=>e.status==='down').map(row).join('')}</ul>`:''}${outs.length?`<h2>빠진 스킬</h2><ul class="plain">${outs.map(o=>`<li>${esc(o.name)} · ${esc(o.topic)} (지난주 ${+o.prev}위)</li>`).join('')}</ul>`:''}`:lockBox()}
+  <h2>순위를 매기는 방법</h2><p>AI가 모든 스킬에 쉬운 한국어 설명을 붙이고, 한국 사장님에게 얼마나 쓸모 있는지 1~5점으로 매겨요. 설명이 부실하거나, 외국 전용이거나, 위험할 수 있거나, 다른 스킬의 복사본이면 순위에서 빼요. 남은 스킬을 쓸모 점수 중심으로, GitHub 별 수와 여러 곳에 복사된 정도를 더해 점수를 매기고, 같은 저장소 스킬은 세트 한 자리로 묶어요. 매주 월요일 새벽 4시에 다시 계산해요.</p>`;
+ }
+ return `<h1>이번 주 변동</h1><p class="lead">1주차 · ${AS_OF}</p>
+ <h2>신규 편입 ${SK.length}개</h2><p>첫 주라 모든 스킬이 신규예요. ${member?'주제별 순위표에서 확인하세요.':'순위표는 회원만 볼 수 있어요.'}</p>
+ <div class="topics">${TOPICS.map(t=>`<a class="tcard" href="#t-${t.id}"><span class="dot" style="background:${t.c}"></span><span><b>${t.name}</b><small>신규 <span class="num">${SK.filter(s=>s.topic===t.id).length}</span>개</small></span><span class="go" aria-hidden="true">›</span></a>`).join('')}</div>
+ <h2>보류 ${HOLD.length}묶음</h2>${member?HOLD.map(x=>`<div class="notice"><b>${esc(x[0])}</b><br>${esc(x[1])}</div>`).join(''):lockBox()}
+ <h2>이번 주 순위를 매긴 방법</h2><p>편입 기준(설치 1,000회 이상, 라이선스 명시, 보관되지 않음, 원본)을 통과한 스킬 중 설치 수 순서로 매겼어요. 설치 수가 같으면 GitHub 별 수로 정했어요. 첫 주라 설치 증가율과 최근 업데이트 점수는 다음 주부터 반영해요.</p>`;
+}
+function search(){
+ if(!member)return `<h1>검색</h1><p class="lead">하고 싶은 일을 적으면 맞는 스킬을 찾아줘요.</p>`+lockBox();
+ if(!has('basic'))return `<h1>검색</h1><p class="lead">하고 싶은 일을 적으면 맞는 스킬을 찾아줘요.</p>`+upBox('basic','하고 싶은 일로 검색하는 기능은 기본 요금제부터 쓸 수 있어요.');
+ return `<h1>검색</h1><p class="lead">하고 싶은 일을 쉬운 말로 적어 보세요.</p>
+ <form id="sf" role="search"><label class="f" for="q">무엇을 하고 싶으세요?</label><input id="q" type="search" placeholder="예: 상세페이지, 경쟁사, 홈페이지" autocomplete="off"></form>
+ <div id="sr"></div>`;
+}
+function runSearch(q){
+ const box=document.getElementById('sr');if(!box)return;
+ const words=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ if(!words.length){box.innerHTML='';return}
+ const hits=SK.filter(s=>{const d=DETAIL[s.name];const hay=(s.name+' '+s.ko+' '+topicOf(s.topic).name+' '+(d?d.who.join(' ')+d.ex.flat().join(' '):'')).toLowerCase();return words.every(w=>hay.includes(w))});
+ if(LIVE){
+  const cap=has('pro')?300:20;
+  clearTimeout(runSearch.t);box.innerHTML='<p>찾는 중이에요…</p>';
+  runSearch.t=setTimeout(()=>{rpc('skillbook_warehouse',{p_q:q.trim(),p_limit:cap}).then(r=>{
+   if(document.getElementById('q')?.value!==q)return;
+   const wl=(Array.isArray(r)?r:[]).map(fromCard);
+   box.innerHTML=wl.length?`<p><b class="num">${wl.length}</b>개를 찾았어요${wl.length>=cap&&!has('pro')?' (프로는 더 많이 볼 수 있어요)':''}</p><ol class="stations" style="--c:var(--line)">${wl.map((x,k)=>whCard(x,k+1)).join('')}</ol>`:`<div class="notice">맞는 스킬을 못 찾았어요. "상품", "디자인", "조사"처럼 짧게 적어 보세요.</div>`;
+  }).catch(()=>{box.innerHTML='<div class="notice">검색하지 못했어요. 잠시 뒤 다시 해 주세요.</div>'})},350);
+  return;
+ }
+ const wh=whAll().filter(s=>{const hay=(s.name+' '+s.ko+' '+s.topic).toLowerCase();return words.every(w=>hay.includes(w))});
+ const whCap=has('pro')?wh.length:20;
+ let out=hits.length?`<p><b class="num">${hits.length}</b>개를 순위표에서 찾았어요</p><ol class="stations" style="--c:var(--ink)">${hits.map(s=>`<li class="st"><span class="stop num" style="border-color:${topicOf(s.topic).hex}">${s.rank}</span><a class="card" href="#${s.id}"><span class="nm">${esc(s.name)}</span><p class="ko">${esc(topicOf(s.topic).name)} · ${esc(s.ko)}</p></a></li>`).join('')}</ol>`:'';
+ if(wh.length)out+=`<h2>스킬 창고에서 <span class="num">${wh.length}</span>개</h2><ol class="stations" style="--c:var(--line)">${wh.slice(0,whCap).map((s,k)=>whCard(s,k+1)).join('')}</ol>`+(wh.length>whCap?upBox('pro',`나머지 ${wh.length-whCap}개는 프로 요금제에서 볼 수 있어요.`):'');
+ box.innerHTML=out||`<div class="notice">맞는 스킬을 못 찾았어요. "상품", "디자인", "조사"처럼 짧게 적어 보세요.</div>`;
+}
+function today(){const d=new Date();return d}
+function fmt(d){return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`}
+function join(){
+ if(member)return my();
+ return `<h1>한 달 무료로 시작</h1><p class="lead">가입할 땐 카드가 필요 없어요. 30일 동안 <b>기본 요금제</b>를 무료로 써 보세요. 끝나기 전에 라이트·기본·프로 중에서 고르면 돼요.</p>
+ <form id="jf"><label class="f" for="ph">휴대폰 번호 (본인인증, 1인 1회 체험)</label><input id="ph" type="tel" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel">
+ ${joinStep>0?`<label class="f" for="code">인증번호 6자리</label><input id="code" type="text" inputmode="numeric" maxlength="6" placeholder="시범판은 아무 숫자 6자리">`:''}
+ <label class="check"><input type="checkbox" id="agree"><span>이용약관과 개인정보 처리에 동의해요 (필수)</span></label>
+ <button class="btn" type="submit">${joinStep>0?'체험 시작하기':'인증번호 받기'}</button><p class="msg err" id="jm" role="status"></p></form>
+ <div class="notice">체험이 끝나기 7일 전과 1일 전에 가격·결제일·해지 방법을 알려드리고, 동의하신 분만 카드를 등록해 이어서 써요. 동의하지 않으면 자동으로 결제되지 않아요.</div>`;
+}
+function my(){
+ if(!member)return join();
+ const end=new Date(trialEnd);const left=Math.max(0,Math.ceil((end-today())/864e5));const P=planOf(plan),C=costOf(P,cycle);
+ return `<h1>내 이용 정보</h1>
+ <div class="facts"><div class="fact"><small>지금 요금제</small><span class="t">${P.name} · ${C.amt}${C.unit}</span></div><div class="fact"><small>무료 체험 남은 날</small><span class="num">${left}</span>일</div><div class="fact"><small>체험 끝나는 날</small><span class="t">${fmt(end)}</span></div><div class="fact"><small>자동결제</small><span class="t">${card&&!cancelled?'등록됨 · '+C.every+' '+C.amt+'원':'아직 없음'}</span></div></div>
+ <h2>요금제 바꿔 보기</h2><p style="color:var(--sub)">시범판에서는 눌러서 바로 바꿔 보며 차이를 확인할 수 있어요.</p>
+ <div class="tabs">${PLANS.map(x=>`<button class="ibtn" data-plan="${x.id}" ${x.id===plan?'aria-current="true"':''}>${x.name}</button>`).join('')}</div>${cycleTabs()}
+ <h2>AI 커넥터</h2>${has('pro')?`<div class="notice"><b>Claude에게 "쇼핑몰 상세페이지에 쓸 스킬 뭐가 좋아?"라고 물으면, 스킬북의 이번 주 순위로 바로 답해요.</b><br>내 열쇠: <span class="num">bsb-••••-••••</span> (발급 준비 중)</div>`:upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.')}
+ ${has('pro')?'<p><a class="btn line" href="#bundles">업종별 스킬 세트 보기</a></p>':''}
+ ${card&&!cancelled?`<p>체험이 끝나는 날부터 ${C.every} 같은 날 <b class="num">${C.amt}</b>원이 결제돼요.</p><button class="btn line" id="cancel">자동결제 해지하기</button>`:
+ `<h2>체험 후에도 계속 쓰려면</h2><form id="cf"><label class="check"><input type="checkbox" id="ok1"><span><b>체험이 끝나는 ${fmt(end)}부터 ${C.every} ${C.amt}원(${P.name}, ${cycle==='y'?'1년 결제':'매달 결제'})이 자동결제되는 것</b>에 동의해요. 언제든 이 화면에서 바로 해지하거나 요금제를 바꿀 수 있어요.</span></label>
+ <button class="btn" type="submit">토스페이먼츠로 카드 등록하기</button><p class="msg" id="cm" role="status"></p></form>`}
+ <p class="msg" id="xm" role="status"></p>
+ <button class="btn line" id="out" style="margin-top:20px">로그아웃 (시범판 초기화)</button>`;
+}
+function cycleTabs(){return `<div class="cyc" role="group" aria-label="결제 주기"><button class="ibtn" data-cycle="m" ${cycle==='m'?'aria-current="true"':''}>매달 결제</button><button class="ibtn" data-cycle="y" ${cycle==='y'?'aria-current="true"':''}>1년 결제 <b class="save">2달 무료</b></button></div>`}
+function planCards(){
+ return cycleTabs()+`<div class="plans">${PLANS.map(p=>{const c=costOf(p,cycle);return `<section class="plan ${p.id==='basic'?'best':''} ${p.id}">
+ ${p.id==='basic'?'<span class="badge">가장 많이 고르는 요금제</span>':''}
+ <h3>${p.name} <small>${p.tag}</small></h3>
+ <div class="price"><span class="num">${c.amt}</span><b>${c.unit}</b></div>
+ <p class="note">${cycle==='y'?`<s>${(+p.price.replace(',','')*12).toLocaleString('ko-KR')}원</s> → ${c.note}`:c.note}</p>
+ <p class="key">${p.key}</p>
+ <ul class="ticks">${p.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+ ${member?(plan===p.id?'<span class="btn line" aria-disabled="true">지금 쓰는 요금제</span>':`<button class="btn ${p.id==='basic'?'':'line'}" data-plan="${p.id}">${p.name}로 바꿔 보기</button>`):`<a class="btn ${p.id==='basic'?'':'line'}" href="#join">한 달 무료로 시작</a>`}
+ </section>`}).join('')}</div>`;
+}
+function plans(){
+ const rows=[['볼 수 있는 스킬 수','주제별 3개','주제별 10개','제한 없음 (기준 통과 전부)'],['상세 설명','추천 대상 · 예시 1개 · 복사 문구','전부','전부'],['따라하기 영상','—','✓','✓'],['변동 알림','매달 요약','매주 월요일','매주 + 하루 먼저'],['검색','—','✓','✓'],['업종별 스킬 세트','—','—','✓'],['AI 커넥터','—','—','✓']];
+ return `<h1>내게 맞는 요금제</h1><p class="lead">첫 달은 <b>기본</b>을 무료로 써 보고, 끝나기 전에 고르면 돼요. 언제든 바꾸거나 해지할 수 있어요.</p>
+ ${planCards()}
+ <h2>한눈에 비교</h2><div class="scroll"><table class="cmp"><thead><tr><th></th><th>라이트</th><th>기본</th><th>프로</th></tr></thead><tbody>${rows.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="notice">1년 결제는 10달 값으로 12달을 써요. 라이트 49,000원 · 기본 89,000원 · 프로 149,000원. 1년 결제 중에도 요금제를 올릴 수 있고, 해지하면 남은 달만큼 돌려드려요.</div>`;
+}
+function bundles(){
+ if(!member)return `<h1>업종별 스킬 세트</h1>`+lockBox();
+ if(!has('pro'))return `<h1>업종별 스킬 세트</h1><p class="lead">내 일에 맞는 스킬 5개와 쓰는 순서를 한 번에.</p>`+upBox('pro','업종별 세트는 프로 요금제 기능이에요.');
+ return `<h1>업종별 스킬 세트</h1><p class="lead">내 일에 맞는 스킬 5개를 쓰는 순서대로 묶었어요.</p>${BUNDLES.map(b=>`<section class="bundle"><h2>${b.name}</h2><p>${b.for}</p><ol class="stations" style="--c:var(--ink)">${b.list.map((n,i)=>{const s=SK.find(x=>x.name===n);return `<li class="st"><span class="stop num">${i+1}</span><a class="card" href="#${s.id}"><span class="nm">${esc(n)}</span><p class="ko">${esc(s.ko)}</p></a></li>`}).join('')}</ol><div class="notice">${b.how}</div></section>`).join('')}`;
+}
+function render(){
+ const h=location.hash.slice(1)||'home';
+ let html;
+ if(h==='home')html=home();
+ else if(h.startsWith('t-'))html=topic(h.slice(2));
+ else if(h.startsWith('s-'))html=skill(h);
+ else if(h==='changes')html=changes();
+ else if(h==='search')html=search();
+ else if(h==='join')html=join();
+ else if(h==='my')html=my();
+ else if(h==='plans')html=plans();
+ else if(h==='bundles')html=bundles();
+ else if(h==='wh')html=warehouse();
+ else if(h==='idx')html=allIndex();
+ else if(h.startsWith('i-'))html=indexTopic(h.slice(2));
+ else if(h.startsWith('k-'))html=kskill(h.slice(2));
+ else if(h.startsWith('w-'))html=whTopic(h.slice(2));
+ else html=home();
+ V.innerHTML=html;
+ const a=document.getElementById('acct');a.textContent=member?'내 정보':'무료 시작';a.href=member?'#my':'#join';
+ window.scrollTo(0,0);
+}
+document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF}</p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>스킬 원문은 싣지 않고, 설명은 브리딩 스킬북이 직접 썼어요. 각 스킬의 저작권은 원작자에게 있어요.</p>`;
+V.addEventListener('submit',e=>{
+ e.preventDefault();
+ if(e.target.id==='jf'){
+  const ph=document.getElementById('ph').value.replace(/\D/g,''),m=document.getElementById('jm');
+  if(!/^01\d{8,9}$/.test(ph)){m.textContent='휴대폰 번호를 다시 확인해 주세요.';return}
+  if(!document.getElementById('agree').checked){m.textContent='필수 동의에 체크해 주세요.';return}
+  if(joinStep===0){joinStep=1;render();document.getElementById('ph').value=ph;document.getElementById('agree').checked=true;document.getElementById('jm').className='msg';document.getElementById('jm').textContent='인증번호를 보냈어요 (시범판은 실제로 보내지 않아요).';return}
+  if(!/^\d{6}$/.test(document.getElementById('code').value)){m.textContent='인증번호 6자리를 넣어 주세요.';return}
+  const d=today();d.setDate(d.getDate()+30);trialEnd=d.toISOString();member=true;plan='basic';card=false;cancelled=false;joinStep=0;save();location.hash='my';render();
+ }
+ if(e.target.id==='cf'){
+  const m=document.getElementById('cm');
+  if(!document.getElementById('ok1').checked){m.className='msg err';m.textContent='자동결제 동의에 직접 체크해야 등록할 수 있어요.';return}
+  card=true;cancelled=false;save();render();document.getElementById('xm').textContent='카드가 등록됐어요. 시범판이라 실제 결제는 되지 않아요.';
+ }
+});
+V.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.copy!==undefined){const txt=b.previousElementSibling.textContent;try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='복사됨'},()=>{b.textContent='길게 눌러 복사'})}catch(err){b.textContent='길게 눌러 복사'}}
+ if(b.dataset.cycle){cycle=b.dataset.cycle;save();render();return}
+ if(b.dataset.plan){plan=b.dataset.plan;save();render();const xm=document.getElementById('xm');if(xm)xm.textContent=planOf(plan).name+' 요금제로 바꿨어요. 순위표에서 차이를 확인해 보세요.';return}
+ if(b.id==='cancel'){cancelled=true;card=false;save();render();document.getElementById('xm').textContent='자동결제를 해지했어요. 체험 기간까지는 계속 쓸 수 있어요.'}
+ if(b.id==='out'){member=false;card=false;cancelled=false;trialEnd='';try{localStorage.removeItem('bsb')}catch(err){}location.hash='home';render()}
+});
+V.addEventListener('input',e=>{if(e.target.id==='q')runSearch(e.target.value)});
+window.addEventListener('hashchange',render);
+render();
+const reRender=()=>{const q=document.getElementById('q');const keep=q?q.value:'';render();if(keep){const q2=document.getElementById('q');if(q2){q2.value=keep;runSearch(keep)}}};
+rpc('skillbook_site').then(j=>{if(j&&Array.isArray(j.index)){LIVE=j;reRender()}else throw new Error('bad')}).catch(()=>fetch('data.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.skills)){WH=j;reRender()}}).catch(()=>{}));
+}
+</script>
+</body>
+</html>

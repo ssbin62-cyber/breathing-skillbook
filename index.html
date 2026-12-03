@@ -126,6 +126,7 @@ footer{margin-top:56px;border-top:2px solid var(--ink);padding:20px 0 40px;font-
 <main class="wrap" id="view" style="padding-bottom:24px"></main>
 <footer class="wrap" id="foot"></footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 {
 const AS_OF='2026년 12월 3일';
@@ -264,7 +265,7 @@ const API='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-publi
 const RPC_FN={skillbook_site:'site',skillbook_detail:'detail',skillbook_warehouse:'warehouse'};
 const rpc=(fn,body)=>{const b=body||{},q=new URLSearchParams({fn:RPC_FN[fn]});
  if(b.p_id)q.set('id',b.p_id);if(b.p_topic)q.set('topic',b.p_topic);if(b.p_q)q.set('q',b.p_q);if(b.p_limit)q.set('limit',b.p_limit);
- return fetch(API+'?'+q).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})};
+ return fetch(API+'?'+q,SESSION?{headers:{Authorization:'Bearer '+SESSION.access_token}}:undefined).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})};
 let LIVE=null;const DET={},WHT={};
 const fromCard=c=>({wid:+c.id,name:String(c.name||''),ko:String(c.ko||''),topic:String(c.topic||''),repo:String(c.repo||''),path:String(c.path||''),star:+c.stars||0,copies:+c.copies||1,lic:String(c.lic||''),vis:String(c.vis||''),useful:c.useful,caution:c.caution?String(c.caution):''});
 const liveTopic=t=>LIVE?LIVE.index.find(x=>x.topic===t):null;
@@ -297,6 +298,15 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let member=false,joinStep=0,trialEnd='',card=false,cancelled=false,plan='basic',cycle='m';
 try{const m=JSON.parse(localStorage.getItem('bsb')||'null');if(m){member=!!m.member;trialEnd=m.end||'';card=!!m.card;cancelled=!!m.cancel;plan=m.plan||'basic';cycle=m.cycle==='y'?'y':'m'}}catch(e){}
 const save=()=>{try{localStorage.setItem('bsb',JSON.stringify({member,end:trialEnd,card,cancel:cancelled,plan,cycle}))}catch(e){}};
+// 진짜 로그인 (Supabase Auth, 이메일 링크). 이 도구를 못 불러오는 곳(미리보기)에서는 예전 시범 가입을 쓴다.
+let SBC=null;try{if(window.supabase&&window.supabase.createClient)SBC=window.supabase.createClient('https://pqqkugazcwmscwcoviww.supabase.co','sb_publishable_gh7ZzF-44DD-_VBB8lZidA_2CxuVkG8',{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true}})}catch(e){SBC=null}
+let SESSION=null,ME=null,mailSent='';
+if(SBC){member=false;trialEnd=''}
+async function loadMe(){
+ if(!SESSION){ME=null;member=false;return}
+ try{const r=await fetch(API+'?fn=me',{headers:{Authorization:'Bearer '+SESSION.access_token}});if(!r.ok)throw new Error(r.status);ME=await r.json();member=true;trialEnd=String(ME.trial_end||'');if(ME.plan)plan=ME.plan}
+ catch(e){ME=null;member=false}
+}
 const has=p=>member&&RANKN[plan]>=RANKN[p];
 const upBox=(p,what)=>`<div class="lock"><div class="lk">${planOf(p).name}부터 열려요</div><p>${what}</p><a class="btn" href="#plans">요금제 비교하기</a></div>`;
 const V=document.getElementById('view');
@@ -512,6 +522,12 @@ function today(){const d=new Date();return d}
 function fmt(d){return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`}
 function join(){
  if(member)return my();
+ if(SBC)return `<h1>한 달 무료로 시작</h1><p class="lead">이메일만 있으면 돼요. 카드는 필요 없고, 30일 동안 <b>기본 요금제</b>를 무료로 써요. 이미 가입하셨어도 같은 방법으로 로그인해요.</p>
+ <form id="ef"><label class="f" for="em">이메일 주소</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+ <label class="check"><input type="checkbox" id="agree"><span>이용약관과 개인정보 처리에 동의해요 (필수)</span></label>
+ <button class="btn" type="submit" id="eb">로그인 링크 받기</button><p class="msg" id="jm" role="status">${mailSent?`<b>${esc(mailSent)}</b>(으)로 로그인 링크를 보냈어요. 메일의 링크를 누르면 바로 로그인돼요. 안 보이면 스팸함도 확인해 주세요.`:''}</p></form>
+ <p style="color:var(--sub)">카카오·네이버·구글·휴대폰 로그인도 차례로 붙여요.</p>
+ <div class="notice">체험이 끝나기 7일 전과 1일 전에 가격·결제일·해지 방법을 알려드리고, 동의하신 분만 카드를 등록해 이어서 써요. 동의하지 않으면 자동으로 결제되지 않아요.</div>`;
  return `<h1>한 달 무료로 시작</h1><p class="lead">가입할 땐 카드가 필요 없어요. 30일 동안 <b>기본 요금제</b>를 무료로 써 보세요. 끝나기 전에 라이트·기본·프로 중에서 고르면 돼요.</p>
  <form id="jf"><label class="f" for="ph">휴대폰 번호 (본인인증, 1인 1회 체험)</label><input id="ph" type="tel" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel">
  ${joinStep>0?`<label class="f" for="code">인증번호 6자리</label><input id="code" type="text" inputmode="numeric" maxlength="6" placeholder="시범판은 아무 숫자 6자리">`:''}
@@ -522,7 +538,7 @@ function join(){
 function my(){
  if(!member)return join();
  const end=new Date(trialEnd);const left=Math.max(0,Math.ceil((end-today())/864e5));const P=planOf(plan),C=costOf(P,cycle);
- return `<h1>내 이용 정보</h1>
+ return `<h1>내 이용 정보</h1>${ME?`<p>로그인: <b>${esc(ME.email||'')}</b></p>`:''}
  <div class="facts"><div class="fact"><small>지금 요금제</small><span class="t">${P.name} · ${C.amt}${C.unit}</span></div><div class="fact"><small>무료 체험 남은 날</small><span class="num">${left}</span>일</div><div class="fact"><small>체험 끝나는 날</small><span class="t">${fmt(end)}</span></div><div class="fact"><small>자동결제</small><span class="t">${card&&!cancelled?'등록됨 · '+C.every+' '+C.amt+'원':'아직 없음'}</span></div></div>
  <h2>요금제 바꿔 보기</h2><p style="color:var(--sub)">시범판에서는 눌러서 바로 바꿔 보며 차이를 확인할 수 있어요.</p>
  <div class="tabs">${PLANS.map(x=>`<button class="ibtn" data-plan="${x.id}" ${x.id===plan?'aria-current="true"':''}>${x.name}</button>`).join('')}</div>${cycleTabs()}
@@ -532,7 +548,7 @@ function my(){
  `<h2>체험 후에도 계속 쓰려면</h2><form id="cf"><label class="check"><input type="checkbox" id="ok1"><span><b>체험이 끝나는 ${fmt(end)}부터 ${C.every} ${C.amt}원(${P.name}, ${cycle==='y'?'1년 결제':'매달 결제'})이 자동결제되는 것</b>에 동의해요. 언제든 이 화면에서 바로 해지하거나 요금제를 바꿀 수 있어요.</span></label>
  <button class="btn" type="submit">토스페이먼츠로 카드 등록하기</button><p class="msg" id="cm" role="status"></p></form>`}
  <p class="msg" id="xm" role="status"></p>
- <button class="btn line" id="out" style="margin-top:20px">로그아웃 (시범판 초기화)</button>`;
+ <button class="btn line" id="out" style="margin-top:20px">${SBC?'로그아웃':'로그아웃 (시범판 초기화)'}</button>`;
 }
 function cycleTabs(){return `<div class="cyc" role="group" aria-label="결제 주기"><button class="ibtn" data-cycle="m" ${cycle==='m'?'aria-current="true"':''}>매달 결제</button><button class="ibtn" data-cycle="y" ${cycle==='y'?'aria-current="true"':''}>1년 결제 <b class="save">2달 무료</b></button></div>`}
 function planCards(){
@@ -583,6 +599,18 @@ function render(){
 document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF}</p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>스킬 원문은 싣지 않고, 설명은 브리딩 스킬북이 직접 썼어요. 각 스킬의 저작권은 원작자에게 있어요.</p>`;
 V.addEventListener('submit',e=>{
  e.preventDefault();
+ if(e.target.id==='ef'){
+  const em=document.getElementById('em').value.trim(),m=document.getElementById('jm'),btn=document.getElementById('eb');
+  m.className='msg err';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){m.textContent='이메일 주소를 다시 확인해 주세요.';return}
+  if(!document.getElementById('agree').checked){m.textContent='필수 동의에 체크해 주세요.';return}
+  btn.disabled=true;btn.textContent='보내는 중…';
+  SBC.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(({error})=>{
+   if(error){btn.disabled=false;btn.textContent='로그인 링크 받기';m.textContent=error.status===429?'메일은 잠깐에 한 번만 보낼 수 있어요. 1분쯤 뒤 다시 눌러 주세요.':'메일을 보내지 못했어요. 잠시 뒤 다시 해 주세요.';return}
+   mailSent=em;render();
+  }).catch(()=>{btn.disabled=false;btn.textContent='로그인 링크 받기';m.textContent='메일을 보내지 못했어요. 잠시 뒤 다시 해 주세요.'});
+  return;
+ }
  if(e.target.id==='jf'){
   const ph=document.getElementById('ph').value.replace(/\D/g,''),m=document.getElementById('jm');
   if(!/^01\d{8,9}$/.test(ph)){m.textContent='휴대폰 번호를 다시 확인해 주세요.';return}
@@ -603,12 +631,21 @@ V.addEventListener('click',e=>{
  if(b.dataset.cycle){cycle=b.dataset.cycle;save();render();return}
  if(b.dataset.plan){plan=b.dataset.plan;save();render();const xm=document.getElementById('xm');if(xm)xm.textContent=planOf(plan).name+' 요금제로 바꿨어요. 순위표에서 차이를 확인해 보세요.';return}
  if(b.id==='cancel'){cancelled=true;card=false;save();render();document.getElementById('xm').textContent='자동결제를 해지했어요. 체험 기간까지는 계속 쓸 수 있어요.'}
+ if(b.id==='out'&&SBC){SBC.auth.signOut().catch(()=>{}).then(()=>{SESSION=null;ME=null;member=false;for(const k in DET)delete DET[k];location.hash='home';render()});return}
  if(b.id==='out'){member=false;card=false;cancelled=false;trialEnd='';try{localStorage.removeItem('bsb')}catch(err){}location.hash='home';render()}
 });
 V.addEventListener('input',e=>{if(e.target.id==='q')runSearch(e.target.value)});
 window.addEventListener('hashchange',render);
 render();
 const reRender=()=>{const q=document.getElementById('q');const keep=q?q.value:'';render();if(keep){const q2=document.getElementById('q');if(q2){q2.value=keep;runSearch(keep)}}};
+if(SBC)SBC.auth.onAuthStateChange((ev,s)=>{
+ SESSION=s||null;for(const k in DET)delete DET[k];
+ setTimeout(()=>loadMe().then(()=>{
+  if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname+(member?'#my':location.hash));
+  else if(ev==='SIGNED_IN'&&member&&(!location.hash||location.hash==='#join'))location.hash='my';
+  render();
+ }),0);
+});
 rpc('skillbook_site').then(j=>{if(j&&Array.isArray(j.index)){LIVE=j;reRender()}else throw new Error('bad')}).catch(()=>fetch('data.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.skills)){WH=j;reRender()}}).catch(()=>{}));
 }
 </script>

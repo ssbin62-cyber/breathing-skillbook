@@ -260,7 +260,7 @@ const whAll=()=>WH?WH.skills.map(r=>({wid:r[0],name:String(r[1]),ko:String(r[2])
 const whTopics=()=>{const m={};for(const s of whAll())m[s.topic]=(m[s.topic]||0)+1;return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko'))};
 const ghUrl=s=>`https://github.com/${s.repo.split('/').map(encodeURIComponent).join('/')}/blob/HEAD/${s.path.split('/').map(encodeURIComponent).join('/')}`;
 // 실시간 데이터: 스킬북 전용 읽기 창구 (Supabase Edge Function, 읽기만 가능)
-const API='https://sihghnmpomtpxrlgmkvi.supabase.co/functions/v1/skillbook-public';
+const API='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-public';
 const RPC_FN={skillbook_site:'site',skillbook_detail:'detail',skillbook_warehouse:'warehouse'};
 const rpc=(fn,body)=>{const b=body||{},q=new URLSearchParams({fn:RPC_FN[fn]});
  if(b.p_id)q.set('id',b.p_id);if(b.p_topic)q.set('topic',b.p_topic);if(b.p_q)q.set('q',b.p_q);if(b.p_limit)q.set('limit',b.p_limit);

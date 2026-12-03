@@ -259,10 +259,12 @@ let WH=null;
 const whAll=()=>WH?WH.skills.map(r=>({wid:r[0],name:String(r[1]),ko:String(r[2]),topic:String(r[3]),repo:String(r[4]),path:String(r[5]),star:+r[6]||0,copies:+r[7]||1,lic:String(r[8]||''),vis:String(r[9])})).sort((a,b)=>b.copies-a.copies||b.star-a.star||a.wid-b.wid):[];
 const whTopics=()=>{const m={};for(const s of whAll())m[s.topic]=(m[s.topic]||0)+1;return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko'))};
 const ghUrl=s=>`https://github.com/${s.repo.split('/').map(encodeURIComponent).join('/')}/blob/HEAD/${s.path.split('/').map(encodeURIComponent).join('/')}`;
-// 실시간 데이터: Supabase 읽기 전용 창구 (공개용 키, 읽기만 가능)
-const SB='https://sihghnmpomtpxrlgmkvi.supabase.co/rest/v1/rpc/';
-const SBKEY='sb_publishable_ETqsmtjfBHrNNqFuzfBwlQ_L-3d_Onx';
-const rpc=(fn,body)=>fetch(SB+fn,{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+// 실시간 데이터: 스킬북 전용 읽기 창구 (Supabase Edge Function, 읽기만 가능)
+const API='https://sihghnmpomtpxrlgmkvi.supabase.co/functions/v1/skillbook-public';
+const RPC_FN={skillbook_site:'site',skillbook_detail:'detail',skillbook_warehouse:'warehouse'};
+const rpc=(fn,body)=>{const b=body||{},q=new URLSearchParams({fn:RPC_FN[fn]});
+ if(b.p_id)q.set('id',b.p_id);if(b.p_topic)q.set('topic',b.p_topic);if(b.p_q)q.set('q',b.p_q);if(b.p_limit)q.set('limit',b.p_limit);
+ return fetch(API+'?'+q).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})};
 let LIVE=null;const DET={},WHT={};
 const fromCard=c=>({wid:+c.id,name:String(c.name||''),ko:String(c.ko||''),topic:String(c.topic||''),repo:String(c.repo||''),path:String(c.path||''),star:+c.stars||0,copies:+c.copies||1,lic:String(c.lic||''),vis:String(c.vis||''),useful:c.useful,caution:c.caution?String(c.caution):''});
 const liveTopic=t=>LIVE?LIVE.index.find(x=>x.topic===t):null;

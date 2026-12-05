@@ -131,6 +131,15 @@ input[type=tel],input[type=text],input[type=search],input[type=email]{font:inher
 .plan .note{margin:0;font-size:15px;font-weight:700;color:var(--ok)}.plan.pro .note{color:#4bd18c}.plan .note s{color:var(--sub);font-weight:400}
 footer{margin-top:56px;border-top:2px solid var(--ink);padding:20px 0 40px;font-size:14px;color:var(--sub)}
 @media (prefers-reduced-motion:no-preference){.pulse{animation:br 3.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}@keyframes br{50%{transform:scale(1.12)}}}
+.guide{list-style:none;padding:0;margin:0}.gstep{display:grid;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}@media(min-width:640px){.gstep{grid-template-columns:1fr 300px;align-items:center}}
+.gtxt{display:flex;gap:12px}.gtxt p{margin:4px 0 0;color:var(--sub);word-break:keep-all}.gtxt b{word-break:keep-all}.gn{flex:none;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:18px}.gsm{font-size:14px;color:var(--sub);font-weight:500}
+.scr{border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--bg);font-size:13px}.scr-top{display:flex;align-items:center;gap:5px;padding:6px 10px;background:var(--soft);border-bottom:1px solid var(--line)}.scr-top i{width:8px;height:8px;border-radius:50%;background:var(--line)}.scr-top span{margin-left:6px;color:var(--sub)}.scr-body{padding:12px;display:grid;gap:8px}
+.m-hl{outline:3px solid var(--red);outline-offset:2px;border-radius:6px;animation:hl 1.6s ease-in-out infinite}@keyframes hl{50%{outline-color:transparent}}@media(prefers-reduced-motion:reduce){.m-hl{animation:none}}
+.m-card{display:grid;gap:4px;padding:10px;border:1px solid var(--line);border-radius:8px}.m-card small{color:var(--sub)}.m-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.m-gh{background:#1f883d;color:#fff;padding:4px 10px;border-radius:6px;font-weight:700;margin-left:auto}
+.m-menu{display:grid;gap:4px;padding:6px;border:1px solid var(--line);border-radius:8px}.m-menu span{padding:4px 6px}.m-tree{display:grid;gap:3px}.m-tree .in{padding-left:16px}.m-tree .in2{padding-left:36px;color:var(--sub)}
+.m-set{display:flex;justify-content:space-between;align-items:center}.m-tg{width:34px;height:20px;border-radius:10px;background:var(--line);position:relative}.m-tg:after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff}.m-tg.on{background:var(--green)}.m-tg.on:after{left:17px}
+.m-plus{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:900}.m-btn{background:var(--ink);color:var(--bg);padding:3px 10px;border-radius:6px;justify-self:end;margin-left:auto}.m-in{border:1px solid var(--line);border-radius:6px;padding:5px 8px;overflow-wrap:anywhere}
+.m-chat{padding:7px 10px;border-radius:10px;max-width:90%}.m-chat.me{background:var(--soft);justify-self:end}.m-chat.ai{border:1px solid var(--line)}.cmd{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:16px;overflow-x:auto}
 </style>
 </head>
 <body>
@@ -357,7 +366,7 @@ function home(){
  <h2>이번 주 변동</h2>
  <div class="notice"><b>1주차 첫 지수 발표 (${AS_OF})</b><br>신규 편입 <span class="num">${SK.length}</span>개 · 보류 <span class="num">${HOLD.length}</span>묶음 <a href="#changes">자세히</a></div>
  ${LIVE?`<h2>이번 주 전체 지수</h2><div class="notice"><b>${kdate(LIVE.week)} 주 · 주제 <span class="num">${LIVE.index.length}</span>개 · 창고 <span class="num">${(+LIVE.total).toLocaleString('ko-KR')}</span>개 수집</b><br>매주 월요일 새벽 4시에 순위를 다시 매겨요. <a href="#idx">전체 주제 보기</a> · <a href="#wh">창고 둘러보기</a></div>
- <h2>한국 업무 세트</h2><div class="notice"><b>스마트스토어 · 네이버 블로그 · 한글(HWP) 공문서 · 정부지원사업 · 세금 · 식당</b><br>한국에서 일할 때 필요한 스킬을 쓰는 순서대로 묶었어요. <a href="#bundles">세트 보기</a></div>`:''}
+ <h2>한국 업무 세트</h2><div class="notice"><b>스마트스토어 · 네이버 블로그 · 한글(HWP) 공문서 · 정부지원사업 · 세금 · 식당</b><br>한국에서 일할 때 필요한 스킬을 쓰는 순서대로 묶었어요. <a href="#bundles">세트 보기</a></div><div class="notice"><b>설치가 처음이세요?</b> 그림만 보고 따라 하는 설치 안내를 준비했어요. <a href="#guide">설치 안내 보기</a></div>`:''}
  ${!LIVE&&WH?`<h2>스킬 창고</h2><div class="notice"><b>지금까지 <span class="num">${(+WH.total).toLocaleString('ko-KR')}</span>개 수집 · 한국어 설명 <span class="num">${whAll().length.toLocaleString('ko-KR')}</span>개</b><br>GitHub에서 2분마다 새 스킬을 모으고 있어요. <a href="#wh">창고 둘러보기</a></div>`:''}
  <h2>요금</h2>
  <div class="price"><span class="num">0</span><b>원 · 첫 달 기본 요금제</b></div>
@@ -572,6 +581,7 @@ function kskill(id){
   h+=`<div class="notice">${esc(d.why||'설명을 만들지 못했어요.')}</div>`;
  }else h+=`<div class="notice">상세 설명을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>`;
  h+=voteBox(id);
+ h+=`<div class="notice"><b>설치가 처음이세요?</b> 그림을 보며 5분이면 따라 할 수 있어요. <a href="#guide">그림으로 보는 설치 안내</a></div>`;
  if(s.repo)h+=`<h2>원본 정보</h2><table><tr><th>저장소</th><td><a href="${ghUrl(s)}">${esc(s.repo)}</a></td></tr><tr><th>집계</th><td>${LIVE?kdate(LIVE.week)+' 주간 지수':''}</td></tr></table>`;
  return h;
 }
@@ -698,6 +708,7 @@ const MCP='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-mcp';
 let CONN,CONNURL='',CONNKEY='',CONNMSG='';
 function loadConn(){CONN=null;fetch(MCP+'?fn=status',{headers:{Authorization:'Bearer '+SESSION.access_token}}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{CONN=j}).catch(()=>{CONN={error:1}}).then(()=>{if(location.hash==='#my')render()})}
 function connHow(){return `<details${CONNURL?' open':''}><summary>Claude·ChatGPT에 연결하는 방법</summary>
+ <p><a href="#guide" data-x="g">그림으로 보는 연결 안내</a></p>
  <h3>Claude (claude.ai 웹·데스크톱 앱, 무료 요금제도 1개까지 가능)</h3><ol class="plain"><li>왼쪽 메뉴의 <b>사용자 지정</b>(Customize) → <b>커넥터</b>(Connectors)로 가요.</li><li><b>+</b> 버튼 → <b>사용자 지정 커넥터 추가</b>(Add custom connector)를 눌러요.</li><li>주소(URL)에 위의 <b>내 커넥터 주소</b>를 붙여넣고 <b>계속</b>(Continue)을 눌러요. 이름은 <b>브리딩 스킬북</b>으로 해요.</li><li>로그인 방식은 <b>로그인 없음</b>(No sign-in)을 고르고 <b>추가</b>(Add)를 눌러요.</li><li>새 대화에서 "쇼핑몰 상세페이지 만들 때 쓸 스킬 추천해 줘"처럼 물어보세요. 처음 한 번은 도구를 써도 되는지 물으면 <b>허용</b>을 눌러요.</li></ol>
  <p style="color:var(--sub);overflow-wrap:anywhere">연결이 안 되면: 주소 칸에는 <b>${esc(MCP)}</b> 만 넣고, 로그인 방식에서 <b>API 키</b>(API key)를 골라 <b>내 열쇠</b>(bsb_로 시작)를 넣어 보세요.</p>
  <h3>ChatGPT (웹)</h3><ol class="plain"><li><b>chatgpt.com/plugins</b> 로 가서 <b>+</b> → <b>사용자 지정 MCP 서버 추가</b>(Add custom MCP server)를 눌러요.</li><li>이름에 <b>브리딩 스킬북</b>, 서버 주소(Server URL)에 위의 <b>내 커넥터 주소</b>를 붙여넣어요.</li><li>인증은 <b>인증 없음</b>(No authentication)을 고르고, 경고 화면에서 <b>이해하고 계속</b>(I understand and want to continue) → <b>플러그인으로 만들기</b>(Create as a plugin)를 눌러요.</li><li>만든 플러그인을 <b>설치</b>한 뒤 새 대화에서 물어보세요.</li></ol></details>`}
@@ -761,6 +772,41 @@ function bundles(){
 }
 let PENDQ='';
 const ASK_EX=['블로그 글 쓰고 싶어요','스마트스토어 상세페이지 만들기','엑셀 표 정리','인스타 홍보 글','회의록 요약','정부지원사업 신청서'];
+// 그림으로 따라 하는 설치 안내 (#guide)
+const scr=(title,body)=>`<div class="scr" aria-hidden="true"><div class="scr-top"><i></i><i></i><i></i><span>${title}</span></div><div class="scr-body">${body}</div></div>`;
+const gstep=(n,t,p,pic)=>`<li class="gstep"><div class="gtxt"><span class="gn num">${n}</span><div><b>${t}</b><p>${p}</p></div></div>${pic}</li>`;
+function guide(){
+ const A=[
+  gstep(1,'스킬북에서 스킬을 골라 원본을 열어요','스킬 화면 아래 <b>원본 정보</b>의 저장소 주소를 누르면 GitHub(스킬이 올라가 있는 곳)가 열려요.',
+   scr('브리딩 스킬북',`<div class="m-card"><b>스마트스토어 상세페이지</b><small>원본 정보</small><span class="m-hl">github.com/…</span></div>`)),
+  gstep(2,'초록색 Code 버튼 → Download ZIP','GitHub 화면 오른쪽 위의 초록색 <b>Code</b>를 누르고, 맨 아래 <b>Download ZIP</b>을 눌러 내려받아요.',
+   scr('github.com',`<div class="m-row"><span class="m-gh">&lt;&gt; Code ▾</span></div><div class="m-menu"><span>Clone</span><span>Open with GitHub Desktop</span><span class="m-hl">Download ZIP</span></div>`)),
+  gstep(3,'압축을 풀고, SKILL.md가 든 폴더만 다시 압축해요','받은 파일을 풀면 폴더가 여러 개 나와요. 그중 <b>SKILL.md</b> 파일이 들어 있는 폴더(원본 주소 끝에 적힌 폴더)를 찾아 오른쪽 클릭 → <b>압축하기</b>(윈도: 보내기 → 압축(ZIP) 폴더, 맥: 압축)를 눌러요.',
+   scr('내 컴퓨터',`<div class="m-tree"><span>📁 저장소-main</span><span class="in">📁 docs</span><span class="in m-hl">📁 상세페이지-스킬 ← 이 폴더</span><span class="in2">📄 SKILL.md</span></div>`)),
+  gstep(4,'Claude 설정에서 파일 만들기를 켜요','claude.ai 왼쪽 아래 이름 → <b>설정</b>(Settings) → <b>기능</b>(Capabilities)에서 <b>코드 실행과 파일 만들기</b>(Create and edit files)를 켜요. 무료 요금제도 돼요.',
+   scr('claude.ai · 설정',`<div class="m-set"><span>코드 실행과 파일 만들기</span><span class="m-tg on m-hl"></span></div><div class="m-set"><span>웹 검색</span><span class="m-tg"></span></div>`)),
+  gstep(5,'사용자 지정 → 스킬 → + → 스킬 올리기','왼쪽 메뉴 <b>사용자 지정</b>(Customize) → <b>스킬</b>(Skills) → <b>+</b> → <b>스킬 만들기</b>(Create skill) → <b>스킬 업로드</b>(Upload a skill)를 누르고, 3번에서 만든 ZIP을 골라요.',
+   scr('claude.ai · 스킬',`<div class="m-row"><b>스킬</b><span class="m-plus m-hl">+</span></div><div class="m-menu"><span>+ 스킬 만들기</span><span class="m-hl">스킬 업로드 (ZIP)</span></div>`)),
+  gstep(6,'켜고, 평소처럼 말해요','목록에 생긴 스킬이 <b>켜짐</b>인지 확인하고 새 대화에서 하고 싶은 일을 말하면 돼요. Claude가 알맞은 때에 스킬을 알아서 꺼내 써요.',
+   scr('새 대화',`<div class="m-chat me">우리 가게 신상품 상세페이지 만들어 줘</div><div class="m-chat ai">상세페이지 스킬로 만들게요. 사진과 가격을 알려 주세요.</div>`))];
+ const B=[
+  gstep(1,'스킬북 내 정보에서 커넥터 주소를 받아요','로그인 후 <b>내 정보</b> → <b>AI 커넥터</b>에서 <b>주소 받기</b>를 눌러 복사해요. 프로 요금제(체험 중 포함) 기능이에요.',
+   scr('브리딩 스킬북 · 내 정보',`<div class="m-card"><small>내 커넥터 주소</small><span class="m-hl">https://…skillbook-mcp?key=bsb_…</span><span class="m-btn">복사</span></div>`)),
+  gstep(2,'Claude 사용자 지정 → 커넥터 → +','claude.ai 왼쪽 메뉴 <b>사용자 지정</b>(Customize) → <b>커넥터</b>(Connectors) → <b>+</b> → <b>사용자 지정 커넥터 추가</b>(Add custom connector)를 눌러요.',
+   scr('claude.ai · 커넥터',`<div class="m-row"><b>커넥터</b><span class="m-plus m-hl">+</span></div><div class="m-menu"><span class="m-hl">사용자 지정 커넥터 추가</span></div>`)),
+  gstep(3,'주소를 붙여넣고, 로그인 없음으로 추가','이름은 <b>브리딩 스킬북</b>, 주소 칸에 복사한 주소를 붙여넣고 로그인 방식은 <b>로그인 없음</b>(No sign-in)을 골라 <b>추가</b>를 눌러요.',
+   scr('사용자 지정 커넥터 추가',`<div class="m-in">브리딩 스킬북</div><div class="m-in m-hl">https://…skillbook-mcp?key=bsb_…</div><div class="m-row"><span class="m-btn">추가</span></div>`)),
+  gstep(4,'"추천해 줘"라고 물어봐요','새 대화에서 하고 싶은 일을 말하면 스킬북이 맞는 스킬 3개와 쓰는 순서를 알려 줘요. 처음 한 번 <b>허용</b>을 눌러 주세요.',
+   scr('새 대화',`<div class="m-chat me">블로그 글 쓸 때 쓸 스킬 추천해 줘</div><div class="m-chat ai">스킬북에서 찾았어요. 1위는 …</div>`))];
+ return `<h1>그림으로 따라 하는 설치 안내</h1><p class="lead">컴퓨터를 잘 몰라도 그림만 보고 따라 하면 돼요. 화면 그림은 이해를 돕는 간단한 그림이라, 실제 화면과 글자가 조금 다를 수 있어요.</p>
+ <nav class="tabs" aria-label="안내 고르기"><a class="ibtn" href="#guide" data-jump="g-a">Claude 앱에 스킬 넣기</a><a class="ibtn" href="#guide" data-jump="g-b">AI 커넥터 연결</a><a class="ibtn" href="#guide" data-jump="g-c">개발자용</a></nav>
+ <div class="notice"><b>먼저 확인하세요.</b> 스킬 화면에 <b>Claude 앱에 기본 탑재</b>라고 적힌 스킬은 설치할 필요 없이 4번(파일 만들기 켜기)만 하면 돼요.</div>
+ <h2 id="g-a">A. Claude 앱에 스킬 넣기 <small class="gsm">약 5분</small></h2><ol class="guide">${A.join('')}</ol>
+ <h2 id="g-b">B. AI 커넥터로 스킬북 연결하기 <small class="gsm">약 2분</small></h2><p>스킬을 하나하나 넣지 않아도, Claude가 대화 중에 스킬북에서 맞는 스킬을 찾아 알려 줘요.</p><ol class="guide">${B.join('')}</ol>
+ <p><a class="btn" href="${member?'#my':'#join'}">${member?'내 정보에서 커넥터 주소 받기':'무료로 시작하기'}</a></p>
+ <h2 id="g-c">C. 개발자용 (Claude Code)</h2><p>Claude Code를 쓰는 분은 터미널에서 아래 한 줄이면 돼요. <b>저장소</b> 자리에 스킬 화면의 원본 저장소(예: owner/repo)를 넣어요.</p><pre class="cmd">npx skills add 저장소</pre>
+ <p style="color:var(--sub)">막히면 스킬 화면의 원본 주소를 Claude에게 보여 주고 "이 스킬 설치하는 법 알려 줘"라고 물어봐도 돼요.</p>`;
+}
 function render(){
  const h=location.hash.slice(1)||'home';
  let html;
@@ -773,6 +819,7 @@ function render(){
  else if(h==='my')html=my();
  else if(h==='plans')html=plans();
  else if(h==='bundles')html=bundles();
+ else if(h==='guide')html=guide();
  else if(h==='wh')html=warehouse();
  else if(h==='idx')html=allIndex();
  else if(h.startsWith('i-'))html=indexTopic(h.slice(2));
@@ -837,6 +884,7 @@ V.addEventListener('input',e=>{if(e.target.id==='q')runSearch(e.target.value)});
 V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vote]');if(!b||!SESSION)return;b.disabled=true;
  fetch(API+'?fn=rate',{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token,'Content-Type':'application/json'},body:JSON.stringify({id:+b.dataset.vid,vote:+b.dataset.vote})})
  .then(r=>r.ok?r.json():null).then(j=>{if(j)VOTES[+b.dataset.vid]=j}).catch(()=>{}).then(()=>render())});
+V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-jump]');if(!b)return;e.preventDefault();const t=document.getElementById(b.dataset.jump);if(t)t.scrollIntoView({behavior:'smooth'})});
 V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const q=document.getElementById('q');if(q){q.value=b.dataset.ask;runSearch(q.value);q.focus()}});
 window.addEventListener('hashchange',render);
 render();

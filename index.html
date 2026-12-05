@@ -553,7 +553,7 @@ function my(){
  <div class="facts"><div class="fact"><small>지금 요금제</small><span class="t">${P.name} · ${C.amt}${C.unit}</span></div><div class="fact"><small>무료 체험 남은 날</small><span class="num">${left}</span>일</div><div class="fact"><small>체험 끝나는 날</small><span class="t">${fmt(end)}</span></div><div class="fact"><small>자동결제</small><span class="t">${card&&!cancelled?'등록됨 · '+C.every+' '+C.amt+'원':'아직 없음'}</span></div></div>
  <h2>요금제 바꿔 보기</h2><p style="color:var(--sub)">시범판에서는 눌러서 바로 바꿔 보며 차이를 확인할 수 있어요.</p>
  <div class="tabs">${PLANS.map(x=>`<button class="ibtn" data-plan="${x.id}" ${x.id===plan?'aria-current="true"':''}>${x.name}</button>`).join('')}</div>${cycleTabs()}
- <h2>AI 커넥터</h2>${has('pro')?`<div class="notice"><b>Claude에게 "쇼핑몰 상세페이지에 쓸 스킬 뭐가 좋아?"라고 물으면, 스킬북의 이번 주 순위로 바로 답해요.</b><br>내 열쇠: <span class="num">bsb-••••-••••</span> (발급 준비 중)</div>`:upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.')}
+ <h2>AI 커넥터 <small style="font-size:15px;color:var(--sub)">시험판</small></h2>${connBox()}
  ${has('pro')?'<p><a class="btn line" href="#bundles">업종별 스킬 세트 보기</a></p>':''}
  ${card&&!cancelled?`<p>체험이 끝나는 날부터 ${C.every} 같은 날 <b class="num">${C.amt}</b>원이 결제돼요.</p><button class="btn line" id="cancel">자동결제 해지하기</button>`:
  `<h2>체험 후에도 계속 쓰려면</h2><form id="cf"><label class="check"><input type="checkbox" id="ok1"><span><b>체험이 끝나는 ${fmt(end)}부터 ${C.every} ${C.amt}원(${P.name}, ${cycle==='y'?'1년 결제':'매달 결제'})이 자동결제되는 것</b>에 동의해요. 언제든 이 화면에서 바로 해지하거나 요금제를 바꿀 수 있어요.</span></label>
@@ -561,6 +561,27 @@ function my(){
  ${linkBox()}
  <p class="msg" id="xm" role="status"></p>
  <button class="btn line" id="out" style="margin-top:20px">${SBC?'로그아웃':'로그아웃 (시범판 초기화)'}</button>`;
+}
+const MCP='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-mcp';
+let CONN,CONNURL='',CONNKEY='',CONNMSG='';
+function loadConn(){CONN=null;fetch(MCP+'?fn=status',{headers:{Authorization:'Bearer '+SESSION.access_token}}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{CONN=j}).catch(()=>{CONN={error:1}}).then(()=>{if(location.hash==='#my')render()})}
+function connHow(){return `<details${CONNURL?' open':''}><summary>Claude·ChatGPT에 연결하는 방법</summary>
+ <h3>Claude (claude.ai 웹·데스크톱 앱, 무료 요금제도 1개까지 가능)</h3><ol class="plain"><li>왼쪽 메뉴의 <b>사용자 지정</b>(Customize) → <b>커넥터</b>(Connectors)로 가요.</li><li><b>+</b> 버튼 → <b>사용자 지정 커넥터 추가</b>(Add custom connector)를 눌러요.</li><li>주소(URL)에 위의 <b>내 커넥터 주소</b>를 붙여넣고 <b>계속</b>(Continue)을 눌러요. 이름은 <b>브리딩 스킬북</b>으로 해요.</li><li>로그인 방식은 <b>로그인 없음</b>(No sign-in)을 고르고 <b>추가</b>(Add)를 눌러요.</li><li>새 대화에서 "쇼핑몰 상세페이지 만들 때 쓸 스킬 추천해 줘"처럼 물어보세요. 처음 한 번은 도구를 써도 되는지 물으면 <b>허용</b>을 눌러요.</li></ol>
+ <p style="color:var(--sub);overflow-wrap:anywhere">연결이 안 되면: 주소 칸에는 <b>${esc(MCP)}</b> 만 넣고, 로그인 방식에서 <b>API 키</b>(API key)를 골라 <b>내 열쇠</b>(bsb_로 시작)를 넣어 보세요.</p>
+ <h3>ChatGPT (웹)</h3><ol class="plain"><li><b>chatgpt.com/plugins</b> 로 가서 <b>+</b> → <b>사용자 지정 MCP 서버 추가</b>(Add custom MCP server)를 눌러요.</li><li>이름에 <b>브리딩 스킬북</b>, 서버 주소(Server URL)에 위의 <b>내 커넥터 주소</b>를 붙여넣어요.</li><li>인증은 <b>인증 없음</b>(No authentication)을 고르고, 경고 화면에서 <b>이해하고 계속</b>(I understand and want to continue) → <b>플러그인으로 만들기</b>(Create as a plugin)를 눌러요.</li><li>만든 플러그인을 <b>설치</b>한 뒤 새 대화에서 물어보세요.</li></ol></details>`}
+function connBox(){
+ const pitch=`<p><b>Claude나 ChatGPT에게 "쇼핑몰 상세페이지에 쓸 스킬 뭐가 좋아?"라고 물으면, 스킬북의 이번 주 순위와 사용법으로 바로 답해요.</b></p>`;
+ if(!SBC||!SESSION)return has('pro')?`<div class="notice">${pitch}로그인하면 내 커넥터 주소를 받을 수 있어요.</div>`:upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.');
+ if(CONN===undefined){loadConn();return `<div class="notice">커넥터 정보를 불러오는 중이에요.</div>`}
+ if(CONN===null)return `<div class="notice">커넥터 정보를 불러오는 중이에요.</div>`;
+ if(CONN.error)return `<div class="notice">커넥터 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</div>`;
+ if(!CONN.allowed)return upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.');
+ let h=`<div class="notice">${pitch}무료 체험 중에는 누구나 써 볼 수 있어요. 체험이 끝나면 프로 요금제에서만 돼요.</div>`;
+ if(CONNURL)h+=`<p><b>내 커넥터 주소</b> (이 화면을 벗어나면 다시 볼 수 없어요. 남에게 알려 주지 마세요)</p><p style="display:flex;gap:8px;align-items:center"><code style="flex:1;overflow-wrap:anywhere;padding:10px;border:2px solid var(--ink);border-radius:12px">${esc(CONNURL)}</code><button class="ibtn" data-copy>복사</button></p><p style="color:var(--sub);margin-bottom:4px">내 열쇠 (아래 '연결이 안 되면'에서만 써요)</p><p style="display:flex;gap:8px;align-items:center"><code style="flex:1;overflow-wrap:anywhere;padding:10px;border:2px solid var(--line);border-radius:12px">${esc(CONNKEY)}</code><button class="ibtn" data-copy>복사</button></p>`;
+ else if(CONN.key)h+=`<p>주소를 이미 받았어요 (끝자리 <span class="num">${esc(CONN.key.key_tail)}</span>${CONN.key.last_used?` · 마지막 사용 ${fmt(new Date(CONN.key.last_used))}`:' · 아직 쓰지 않음'}). 주소를 잃어버렸거나 남에게 보였다면 새로 받으세요. 새로 받으면 이전 주소는 바로 못 써요.</p><button class="btn line" id="connnew">새 주소 받기</button>`;
+ else h+=`<button class="btn" id="connnew">내 커넥터 주소 받기</button>`;
+ if(CONNMSG)h+=`<p class="msg err">${esc(CONNMSG)}</p>`;
+ return h+connHow();
 }
 const LP=[['google','구글'],['kakao','카카오'],['custom:naver','네이버']];
 let LINKMSG='';
@@ -664,8 +685,9 @@ V.addEventListener('click',e=>{
  if(b.dataset.link&&SBC){b.disabled=true;LINKMSG='';SBC.auth.linkIdentity({provider:b.dataset.link,options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error){b.disabled=false;LINKMSG=/manual linking/i.test(error.message||'')?'계정 연결 기능이 아직 꺼져 있어요.':'연결을 시작하지 못했어요. 잠시 뒤 다시 해 주세요.';render()}}).catch(()=>{b.disabled=false});return}
  if(b.dataset.cycle){cycle=b.dataset.cycle;save();render();return}
  if(b.dataset.plan){plan=b.dataset.plan;save();render();const xm=document.getElementById('xm');if(xm)xm.textContent=planOf(plan).name+' 요금제로 바꿨어요. 순위표에서 차이를 확인해 보세요.';return}
+ if(b.id==='connnew'&&SESSION){if(CONN&&CONN.key&&!confirm('새 주소를 받으면 지금 쓰는 주소는 바로 못 써요. 계속할까요?'))return;b.disabled=true;CONNMSG='';fetch(MCP+'?fn=issue',{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token}}).then(r=>r.json().then(j=>{if(!r.ok||!j.url)throw new Error(j.error||'');CONNURL=j.url;CONNKEY=j.key;CONN={...CONN,key:{key_tail:j.key.slice(-4)}}})).catch(err=>{CONNMSG=err.message||'주소를 받지 못했어요. 잠시 뒤 다시 해 주세요.'}).then(()=>render());return}
  if(b.id==='cancel'){cancelled=true;card=false;save();render();document.getElementById('xm').textContent='자동결제를 해지했어요. 체험 기간까지는 계속 쓸 수 있어요.'}
- if(b.id==='out'&&SBC){SBC.auth.signOut().catch(()=>{}).then(()=>{SESSION=null;ME=null;member=false;for(const k in DET)delete DET[k];location.hash='home';render()});return}
+ if(b.id==='out'&&SBC){SBC.auth.signOut().catch(()=>{}).then(()=>{SESSION=null;ME=null;member=false;CONN=undefined;CONNURL='';CONNKEY='';for(const k in DET)delete DET[k];location.hash='home';render()});return}
  if(b.id==='out'){member=false;card=false;cancelled=false;trialEnd='';try{localStorage.removeItem('bsb')}catch(err){}location.hash='home';render()}
 });
 V.addEventListener('input',e=>{if(e.target.id==='q')runSearch(e.target.value)});

@@ -27,6 +27,7 @@ a{color:inherit}
 .bar .sp{flex:1}
 .ibtn{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-size:18px;font-weight:900;cursor:pointer;text-decoration:none}
+.msearch{display:flex;gap:8px;margin:16px 0 4px}.msearch input{flex:1;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:17px}.msearch .ibtn{min-height:48px;background:var(--ink);color:var(--bg)}
 .btn.line{background:var(--bg);color:var(--ink);border:2px solid var(--ink)}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 h1{font-size:clamp(30px,8vw,44px);line-height:1.15;margin:22px 0 10px;text-wrap:balance;font-weight:900}
@@ -577,6 +578,7 @@ function bundles(){
  if(!has('pro'))return `<h1>업종별 스킬 세트</h1><p class="lead">내 일에 맞는 스킬 5개와 쓰는 순서를 한 번에.</p>`+upBox('pro','업종별 세트는 프로 요금제 기능이에요.');
  return `<h1>업종별 스킬 세트</h1><p class="lead">내 일에 맞는 스킬 5개를 쓰는 순서대로 묶었어요.</p>${BUNDLES.map(b=>`<section class="bundle"><h2>${b.name}</h2><p>${b.for}</p><ol class="stations" style="--c:var(--ink)">${b.list.map((n,i)=>{const s=SK.find(x=>x.name===n);return `<li class="st"><span class="stop num">${i+1}</span><a class="card" href="#${s.id}"><span class="nm">${esc(n)}</span><p class="ko">${esc(s.ko)}</p></a></li>`}).join('')}</ol><div class="notice">${b.how}</div></section>`).join('')}`;
 }
+let PENDQ='';
 function render(){
  const h=location.hash.slice(1)||'home';
  let html;
@@ -595,7 +597,9 @@ function render(){
  else if(h.startsWith('k-'))html=kskill(h.slice(2));
  else if(h.startsWith('w-'))html=whTopic(h.slice(2));
  else html=home();
+ if(/^(idx|wh|i-|w-)/.test(h))html=`<form id="ms" role="search" class="msearch"><input id="mq" type="search" placeholder="스킬 검색 (예: 상세페이지, 경쟁사)" aria-label="스킬 검색" autocomplete="off"><button class="ibtn" type="submit">검색</button></form>`+html;
  V.innerHTML=html;
+ if(h==='search'&&PENDQ){const q=document.getElementById('q');if(q){q.value=PENDQ;runSearch(PENDQ)}PENDQ=''}
  const a=document.getElementById('acct');a.textContent=member?'내 정보':'무료 시작';a.href=member?'#my':'#join';
  window.scrollTo(0,0);
 }
@@ -609,6 +613,7 @@ V.addEventListener('click',e=>{
 });
 V.addEventListener('submit',e=>{
  e.preventDefault();
+ if(e.target.id==='ms'){const v=document.getElementById('mq').value.trim();PENDQ=v;if(location.hash==='#search')render();else location.hash='search';return}
  if(e.target.id==='ef'){
   const em=document.getElementById('em').value.trim(),m=document.getElementById('jm'),btn=document.getElementById('eb');
   m.className='msg err';

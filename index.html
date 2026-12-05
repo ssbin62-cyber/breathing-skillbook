@@ -300,9 +300,9 @@ let member=false,joinStep=0,trialEnd='',card=false,cancelled=false,plan='basic',
 try{const m=JSON.parse(localStorage.getItem('bsb')||'null');if(m){member=!!m.member;trialEnd=m.end||'';card=!!m.card;cancelled=!!m.cancel;plan=m.plan||'basic';cycle=m.cycle==='y'?'y':'m'}}catch(e){}
 const save=()=>{try{localStorage.setItem('bsb',JSON.stringify({member,end:trialEnd,card,cancel:cancelled,plan,cycle}))}catch(e){}};
 // 진짜 로그인 (Supabase Auth, 이메일 링크). 이 도구를 못 불러오는 곳(미리보기)에서는 예전 시범 가입을 쓴다.
-let OAUTH={};
+let OAUTH={};const KAKAO_READY=false; // 카카오 이메일 동의항목 승인 후 true
 let SBC=null;try{if(window.supabase&&window.supabase.createClient)SBC=window.supabase.createClient('https://pqqkugazcwmscwcoviww.supabase.co','sb_publishable_gh7ZzF-44DD-_VBB8lZidA_2CxuVkG8',{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true}})}catch(e){SBC=null}
-if(SBC)fetch('https://pqqkugazcwmscwcoviww.supabase.co/auth/v1/settings',{headers:{apikey:'sb_publishable_gh7ZzF-44DD-_VBB8lZidA_2CxuVkG8'}}).then(r=>r.json()).then(j=>{OAUTH=(j&&j.external)||{};if(OAUTH.google&&location.hash==='#join')render()}).catch(()=>{});
+if(SBC)fetch('https://pqqkugazcwmscwcoviww.supabase.co/auth/v1/settings',{headers:{apikey:'sb_publishable_gh7ZzF-44DD-_VBB8lZidA_2CxuVkG8'}}).then(r=>r.json()).then(j=>{OAUTH=(j&&j.external)||{};if((OAUTH.google||OAUTH.kakao)&&location.hash==='#join')render()}).catch(()=>{});
 let SESSION=null,ME=null,mailSent='';
 if(SBC){member=false;trialEnd=''}
 async function loadMe(){
@@ -527,7 +527,7 @@ function join(){
  if(member)return my();
  if(SBC)return `<h1>한 달 무료로 시작</h1><p class="lead">이메일만 있으면 돼요. 카드는 필요 없고, 30일 동안 <b>기본 요금제</b>를 무료로 써요. 이미 가입하셨어도 같은 방법으로 로그인해요.</p>
  <form id="ef"><label class="check"><input type="checkbox" id="agree"><span><a href="terms.html" target="_blank">이용약관</a>과 <a href="privacy.html" target="_blank">개인정보 처리</a>에 동의해요 (필수)</span></label>
- ${OAUTH.google?`<button class="btn line" type="button" id="gb" style="margin-bottom:8px"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" style="margin-right:10px"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>구글로 시작하기</button><p style="text-align:center;color:var(--sub);margin:12px 0">또는 이메일로</p>`:''}
+ ${OAUTH.google?`<button class="btn line" type="button" id="gb" style="margin-bottom:8px"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" style="margin-right:10px"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>구글로 시작하기</button>`:''}${OAUTH.kakao&&KAKAO_READY?`<button class="btn" type="button" id="kb" style="margin-bottom:8px;background:#FEE500;color:#191919"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="margin-right:10px"><path fill="#191919" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오로 시작하기</button>`:''}${OAUTH.google||(OAUTH.kakao&&KAKAO_READY)?`<p style="text-align:center;color:var(--sub);margin:12px 0">또는 이메일로</p>`:''}
  <label class="f" for="em">이메일 주소</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
  <button class="btn" type="submit" id="eb">로그인 링크 받기</button><p class="msg" id="jm" role="status">${mailSent?`<b>${esc(mailSent)}</b>(으)로 로그인 링크를 보냈어요. 메일의 링크를 누르면 바로 로그인돼요. 안 보이면 스팸함도 확인해 주세요.`:''}</p></form>
  <p style="color:var(--sub)">카카오·네이버·휴대폰 로그인도 차례로 붙여요.</p>
@@ -605,11 +605,11 @@ function render(){
 }
 document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF}</p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>스킬 원문은 싣지 않고, 설명은 브리딩 스킬북이 직접 썼어요. 각 스킬의 저작권은 원작자에게 있어요.</p><p><a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보처리방침</b></a></p>`;
 V.addEventListener('click',e=>{
- const b=e.target.closest&&e.target.closest('#gb');if(!b)return;
+ const b=e.target.closest&&e.target.closest('#gb,#kb');if(!b)return;const prov=b.id==='kb'?'kakao':'google';
  const m=document.getElementById('jm');m.className='msg err';
  if(!document.getElementById('agree').checked){m.textContent='필수 동의에 체크해 주세요.';return}
  b.disabled=true;m.textContent='';
- SBC.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error){b.disabled=false;m.textContent='구글 로그인을 시작하지 못했어요. 잠시 뒤 다시 해 주세요.'}});
+ SBC.auth.signInWithOAuth({provider:prov,options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error){b.disabled=false;m.textContent=(prov==='kakao'?'카카오':'구글')+' 로그인을 시작하지 못했어요. 잠시 뒤 다시 해 주세요.'}});
 });
 V.addEventListener('submit',e=>{
  e.preventDefault();

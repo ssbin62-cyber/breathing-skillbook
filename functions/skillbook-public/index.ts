@@ -4,6 +4,10 @@
 //   ?fn=detail&id=123                상세 설명 (비회원 1~3위, 체험·기본·프로 회원 1~10위)
 //                                    순위 밖 창고 스킬은 회원이 처음 열 때 AI가 그 자리에서 상세 설명을 쓴다
 //   ?fn=warehouse&topic=..&q=..&limit=..   창고 목록·검색
+//   ?fn=find&q=..&limit=..          하고 싶은 일(문장)로 찾기: 낱말을 뽑아 비슷한 말까지 넓혀 잘 맞는 순서로
+//   ?fn=bundles                      한국 업무 세트
+//   ?fn=votes&id=123                 회원 평가 수 (로그인하면 내 표도)
+//   POST ?fn=rate {id, vote}         회원 평가 남기기 (1 효과 있었어요, -1 별로였어요)
 //   ?fn=me                           로그인한 회원 정보 (처음이면 30일 무료 체험 시작)
 import postgres from "npm:postgres@3.4.4";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
@@ -16,7 +20,7 @@ const PER_USER_DAY = 40;    // 회원 한 명이 하루에 새로 쓰게 할 수
 const ALL_DAY = 3000;       // 하루 전체 상한 (Haiku 기준 약 3달러)
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "content-type, authorization",
 };
 const out = (body: unknown, status = 200, cache = 60) =>
@@ -106,10 +110,35 @@ async function writeDetail(id: number, uid: string, admin: boolean): Promise<str
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
-  if (req.method !== "GET") return out({ error: "GET만 돼요" }, 405, 0);
   const u = new URL(req.url);
   const fn = u.searchParams.get("fn");
+  if (req.method !== "GET" && !(req.method === "POST" && fn === "rate")) return out({ error: "GET만 돼요" }, 405, 0);
   try {
+    if (fn === "rate") {
+      // 회원이 "효과 있었어요(1) / 별로였어요(-1)"를 남긴다. 같은 표를 다시 누르면 취소
+      const user = await userOf(req);
+      if (!user) return out({ error: "로그인이 필요해요" }, 401, 0);
+      const b = await req.json().catch(() => ({}));
+      const id = Number(b?.id), vote = Number(b?.vote);
+      if (!Number.isSafeInteger(id) || id <= 0 || (vote !== 1 && vote !== -1)) return out({ error: "값이 이상해요" }, 400, 0);
+      const [m] = await sql`select 1 from skillbook.members where user_id = ${user.id}`;
+      if (!m) return out({ error: "회원만 평가할 수 있어요" }, 403, 0);
+      const [k] = await sql`select 1 from skillbook.skills where id = ${id} and visibility in ('public','link_only')`;
+      if (!k) return out({ error: "스킬이 없어요" }, 404, 0);
+      const [r] = await sql`select skillbook.rate(${user.id}, ${id}, ${vote}::smallint) as j`;
+      return out(r.j, 200, 0);
+    }
+    if (fn === "votes") {
+      const id = Number(u.searchParams.get("id"));
+      if (!Number.isSafeInteger(id) || id <= 0) return out({ error: "id가 이상해요" }, 400, 0);
+      const user = await userOf(req);
+      const [r] = await sql`select skillbook.votes(${id}, ${user?.id ?? null}) as j`;
+      return out(r.j, 200, user ? 0 : 60);
+    }
+    if (fn === "bundles") {
+      const [r] = await sql`select public.skillbook_bundles() as j`;
+      return out(r.j, 200, 300);
+    }
     if (fn === "site") {
       const [r] = await sql`select public.skillbook_site() as j`;
       return out(r.j, 200, 120);
@@ -134,6 +163,12 @@ Deno.serve(async (req) => {
       const [r] = await sql`select public.skillbook_warehouse(${topic}, ${q}, ${limit}) as j`;
       return out(r.j, 200, 120);
     }
+    if (fn === "find") {
+      const q = (u.searchParams.get("q") ?? "").slice(0, 100);
+      const limit = Math.min(300, Math.max(1, Number(u.searchParams.get("limit")) || 30));
+      const [r] = await sql`select public.skillbook_find(${q}, ${limit}) as j`;
+      return out(r.j, 200, 120);
+    }
     if (fn === "me") {
       const user = await userOf(req);
       if (!user) return out({ error: "로그인이 필요해요" }, 401, 0);
@@ -143,7 +178,7 @@ Deno.serve(async (req) => {
         from skillbook.members where user_id = ${user.id}`;
       return out({ email: user.email, ...m }, 200, 0);
     }
-    return out({ error: "fn은 site, detail, warehouse, me 중 하나예요" }, 400, 0);
+    return out({ error: "fn은 site, detail, warehouse, find, bundles, votes, rate, me 중 하나예요" }, 400, 0);
   } catch (e) {
     console.error(e);
     return out({ error: "잠시 뒤 다시 시도해 주세요" }, 500, 0);

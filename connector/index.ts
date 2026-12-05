@@ -49,6 +49,17 @@ async function memberOfKey(key: string | null) {
 // ───────── 도구 ─────────
 const TOOLS = [
   {
+    name: "recommend_skills",
+    title: "딱 맞는 스킬 추천",
+    description: "사용자가 하고 싶은 일을 문장 그대로 넣으면(예: '스마트스토어 상세페이지 만들고 싶어요'), 스킬북이 낱말과 비슷한 말을 알아듣고 가장 잘 맞는 스킬 3개를 골라 각각 왜 맞는지, 처음 쓰는 순서, 바로 쓰는 문장까지 한 번에 알려 줍니다. 사용자가 '이 일에 맞는 스킬 찾아 줘', '추천해 줘'라고 하면 가장 먼저 부르세요.",
+    inputSchema: {
+      type: "object",
+      properties: { task: { type: "string", description: "하고 싶은 일 (사용자 말 그대로, 예: '블로그 글 쓰고 싶어요')" } },
+      required: ["task"],
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: "search_skills",
     title: "스킬 찾기",
     description: "브리딩 스킬북 창고(검수를 통과한 AI 스킬 수만 개)에서 하고 싶은 일에 맞는 스킬을 찾습니다. 한국어 낱말 몇 개로 찾는 게 가장 잘 맞아요(예: '상세페이지 쇼핑몰', '엑셀 정리', '블로그 글'). 결과는 쓸모·인기순이고, 이번 주 순위에 든 스킬은 순위도 함께 보여 줍니다.",
@@ -131,6 +142,34 @@ async function searchSkills(a: any) {
   return `"${q}" 검색 결과 ${rows.length}개 (낱말이 많이 맞는 순, 같으면 쓸모·인기순)\n\n${lines.join("\n")}\n\n자세한 사용법은 skill_detail에 번호를 넣어 보세요.`;
 }
 
+async function recommendSkills(a: any) {
+  const q = String(a.task ?? a.query ?? "").trim().slice(0, 100);
+  if (!q) return "하고 싶은 일을 문장으로 넣어 주세요. 예: '스마트스토어 상세페이지 만들고 싶어요'";
+  const [r] = await sql`select public.skillbook_find(${q}, 12) j`;
+  const words: string[] = Array.isArray(r.j?.words) ? r.j.words : [];
+  const seen = new Set<string>();
+  const items = (Array.isArray(r.j?.items) ? r.j.items : []).filter((x: any) => {
+    const n = String(x.name).toLowerCase(); if (seen.has(n)) return false; seen.add(n); return true;
+  }).slice(0, 3);
+  if (!items.length) return `"${q}"에 맞는 스킬을 찾지 못했어요. 핵심 낱말(예: 블로그, 엑셀, 상세페이지)을 넣어 다시 불러 주세요.`;
+  const ids = items.map((x: any) => Number(x.id));
+  const det = await sql`select skill_id, who, prompts, steps from skillbook.details where skill_id = any(${ids}::bigint[]) and failed is null`;
+  const D = new Map(det.map((d: any) => [Number(d.skill_id), d]));
+  const bun = await sql`select title, ids from skillbook.kr_bundles where ids && ${ids}::bigint[] order by ord`;
+  const out = items.map((x: any, i: number) => {
+    const d: any = D.get(Number(x.id));
+    let t = `${i + 1}. [${x.id}] ${x.name} — ${x.ko}\n   맞은 말: ${(x.matched ?? []).join(", ")}${x.ranked ? " · 이번 주 순위 스킬" : ""}${x.caution ? `\n   주의: ${x.caution}` : " · 안전 검사 통과"}`;
+    if (d?.who?.[0]) t += `\n   이런 분께: ${d.who[0]}`;
+    if (d?.steps?.length) t += `\n   처음 쓰는 순서: ${d.steps.slice(0, 3).map((s: string, k: number) => `${k + 1}) ${s}`).join(" ")}`;
+    if (d?.prompts?.[0]) t += `\n   바로 쓰는 말: "${d.prompts[0]}"`;
+    const b = bun.find((y: any) => (y.ids ?? []).map(Number).includes(Number(x.id)));
+    if (b) t += `\n   함께 쓰면 좋은 묶음: ${b.title} (${SITE}#bundles)`;
+    t += `\n   스킬북: ${page(Number(x.id))}`;
+    return t;
+  });
+  return `"${q}" → 알아들은 낱말: ${words.join(", ")}\n가장 잘 맞는 스킬 3개예요.\n\n${out.join("\n\n")}\n\n더 자세한 사용법은 skill_detail에 번호를 넣으세요.`;
+}
+
 async function listTopics() {
   const w = await curWeek();
   const rows = await sql`
@@ -173,7 +212,7 @@ async function skillDetail(a: any, lim: number) {
   let s = `[${k.id}] ${k.name}\n${k.ko_summary}\n주제: ${k.topic ?? "-"} · 쓸모 ${k.useful ?? "-"}/5 · GitHub 별 ${k.stars ?? 0} · 라이선스 ${k.visibility === "public" ? k.license || "있음" : "확인 안 됨(원본 링크만)"}`;
   if (k.review_verdict === "caution") s += `\n주의: ${k.review_reason}`;
   if (j.state === "open") {
-    s += `\n이번 주 ${j.rank}위`;
+    if (j.rank) s += `\n이번 주 ${j.rank}위`;
     if (L(j.who).length) s += `\n\n■ 이런 분께\n` + L(j.who).map((x: string) => `- ${x}`).join("\n");
     if (L(j.examples).length) s += `\n\n■ 이렇게 말하면 → 이런 결과\n` + L(j.examples).map((x: any) => `- "${x.say}" → ${x.get}`).join("\n");
     if (L(j.steps).length) s += `\n\n■ 처음 쓰는 순서\n` + L(j.steps).map((x: string, i: number) => `${i + 1}. ${x}`).join("\n");
@@ -204,8 +243,8 @@ async function handle(msg: any, key: string | null) {
       return rpcOk(id, {
         protocolVersion: v,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.1.0" },
-        instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 어떤 일에 쓸 AI 스킬·도구를 묻거나 추천을 원하면 search_skills나 weekly_ranking으로 찾고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 답할 때 스킬북 주소를 함께 알려 주세요.",
+        serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.2.0" },
+        instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 하고 싶은 일을 말하거나 추천을 원하면 recommend_skills에 그 말을 그대로 넣어 먼저 3개를 고르고, 더 넓게 볼 때는 search_skills나 weekly_ranking을 쓰고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 답할 때 스킬북 주소를 함께 알려 주세요.",
       });
     }
     case "ping":
@@ -219,6 +258,7 @@ async function handle(msg: any, key: string | null) {
       const a = params?.arguments ?? {};
       try {
         switch (params?.name) {
+          case "recommend_skills": return rpcOk(id, text(await recommendSkills(a)));
           case "search_skills": return rpcOk(id, text(await searchSkills(a)));
           case "list_topics": return rpcOk(id, text(await listTopics()));
           case "weekly_ranking": return rpcOk(id, text(await weeklyRanking(a)));

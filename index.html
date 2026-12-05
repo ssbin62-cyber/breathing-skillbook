@@ -551,8 +551,19 @@ function my(){
  ${card&&!cancelled?`<p>체험이 끝나는 날부터 ${C.every} 같은 날 <b class="num">${C.amt}</b>원이 결제돼요.</p><button class="btn line" id="cancel">자동결제 해지하기</button>`:
  `<h2>체험 후에도 계속 쓰려면</h2><form id="cf"><label class="check"><input type="checkbox" id="ok1"><span><b>체험이 끝나는 ${fmt(end)}부터 ${C.every} ${C.amt}원(${P.name}, ${cycle==='y'?'1년 결제':'매달 결제'})이 자동결제되는 것</b>에 동의해요. 언제든 이 화면에서 바로 해지하거나 요금제를 바꿀 수 있어요.</span></label>
  <button class="btn" type="submit">토스페이먼츠로 카드 등록하기</button><p class="msg" id="cm" role="status"></p></form>`}
+ ${linkBox()}
  <p class="msg" id="xm" role="status"></p>
  <button class="btn line" id="out" style="margin-top:20px">${SBC?'로그아웃':'로그아웃 (시범판 초기화)'}</button>`;
+}
+const LP=[['google','구글'],['kakao','카카오'],['custom:naver','네이버']];
+let LINKMSG='';
+{const q=new URLSearchParams(location.search+'&'+location.hash.replace(/^#/,''));const ec=q.get('error_code')||'',ed=q.get('error_description')||'';
+ if(/identity|link/i.test(ec+' '+ed)){LINKMSG=/already|exists/i.test(ec+ed)?'이 계정은 이미 다른 회원으로 가입돼 있어서 연결하지 못했어요. 그 회원을 먼저 정리해야 연결할 수 있어요.':'연결하지 못했어요. 잠시 뒤 다시 해 주세요.';history.replaceState(null,'',location.pathname+'#my')}}
+function linkBox(){
+ if(!SBC||!SESSION||!SESSION.user)return '';
+ const ids=(SESSION.user.identities||[]).map(i=>i.provider);
+ const row=LP.map(([id,nm])=>ids.includes(id)?`<li><b>${nm}</b> · 연결됨 ✓</li>`:`<li><b>${nm}</b> · <button class="ibtn" data-link="${id}">${nm} 연결하기</button></li>`).join('');
+ return `<h2>로그인 방법 연결</h2><p style="color:var(--sub)">여기서 연결해 두면 구글·카카오·네이버 중 무엇으로 로그인해도 <b>같은 회원</b>으로 들어와요. 체험 기간과 결제도 하나로 이어져요.</p><ul class="plain">${ids.includes('email')?'<li><b>이메일</b> · 연결됨 ✓</li>':''}${row}</ul>${LINKMSG?`<p class="msg err">${esc(LINKMSG)}</p>`:''}`;
 }
 function cycleTabs(){return `<div class="cyc" role="group" aria-label="결제 주기"><button class="ibtn" data-cycle="m" ${cycle==='m'?'aria-current="true"':''}>매달 결제</button><button class="ibtn" data-cycle="y" ${cycle==='y'?'aria-current="true"':''}>1년 결제 <b class="save">2달 무료</b></button></div>`}
 function planCards(){
@@ -643,6 +654,7 @@ V.addEventListener('submit',e=>{
 V.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.copy!==undefined){const txt=b.previousElementSibling.textContent;try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='복사됨'},()=>{b.textContent='길게 눌러 복사'})}catch(err){b.textContent='길게 눌러 복사'}}
+ if(b.dataset.link&&SBC){b.disabled=true;LINKMSG='';SBC.auth.linkIdentity({provider:b.dataset.link,options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error){b.disabled=false;LINKMSG=/manual linking/i.test(error.message||'')?'계정 연결 기능이 아직 꺼져 있어요.':'연결을 시작하지 못했어요. 잠시 뒤 다시 해 주세요.';render()}}).catch(()=>{b.disabled=false});return}
  if(b.dataset.cycle){cycle=b.dataset.cycle;save();render();return}
  if(b.dataset.plan){plan=b.dataset.plan;save();render();const xm=document.getElementById('xm');if(xm)xm.textContent=planOf(plan).name+' 요금제로 바꿨어요. 순위표에서 차이를 확인해 보세요.';return}
  if(b.id==='cancel'){cancelled=true;card=false;save();render();document.getElementById('xm').textContent='자동결제를 해지했어요. 체험 기간까지는 계속 쓸 수 있어요.'}

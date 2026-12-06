@@ -149,6 +149,16 @@ footer{margin-top:56px;border-top:2px solid var(--ink);padding:20px 0 40px;font-
 textarea{font:inherit;font-size:17px;padding:12px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);width:100%;resize:vertical}textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 20%,transparent)}
 .cmkinds{border:0;padding:0;margin:0 0 12px;display:grid;gap:4px}.cmkinds legend{margin-bottom:6px}
 a.ibtn[aria-current]{background:var(--ink);color:var(--bg)}.ibtn .num{margin-left:5px}
+.hhero{padding:8px 0 24px}.hhero h1{margin-top:28px}.hhero .lead{max-width:34em;word-break:keep-all}
+.hsearch{margin:20px 0 0}.hsearch input{min-height:56px;font-size:18px;padding:0 16px}.hsearch input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 20%,transparent)}.hsearch .ibtn{min-height:56px;padding:0 22px;font-size:17px;border-radius:12px}
+.hhero .ask-ex{margin:12px 0 0}@media(max-width:600px){.hhero .ask-ex{flex-wrap:nowrap;overflow-x:auto;margin-inline:-18px;padding:2px 18px;scrollbar-width:none}.hhero .ask-ex .ibtn{flex:none}}.hhero .ask-ex .ibtn{border-width:1.5px;border-color:var(--line);color:var(--sub)}.hhero .ask-ex .ibtn:hover{border-color:var(--ink);color:var(--ink)}
+.hnext{word-break:keep-all;margin:18px 0 0;color:var(--sub);font-size:16px}.hnext a{color:var(--ink);font-weight:800}.hcta{margin-top:18px}
+.hstat{word-break:keep-all;margin:14px 0 0;font-size:15px;color:var(--sub)}.hstat .live{display:inline-block;vertical-align:1px;margin:0 8px 0 3px;width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 22%,transparent)}
+.hlinks{list-style:none;margin:12px 0 0;padding:0;border-top:2px solid var(--ink)}.hlinks li{border-bottom:1px solid var(--line)}
+.hlinks a{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:16px 4px;text-decoration:none}.hlinks b{display:block;font-size:18px}.hlinks small{display:block;color:var(--sub);font-size:15px;word-break:keep-all;margin-top:2px}.hlinks .go{font-size:24px;font-weight:900;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.hlinks a:hover .go,.tcard:hover .go{transform:translateX(4px)}.tcard .go{transition:transform .2s cubic-bezier(.2,.8,.2,1)}.tcard{transition:background .15s}.tcard:hover{background:var(--soft)}
+.mlink:hover text{fill:var(--blue)}.mlink:focus-visible{outline:none}.mlink:focus-visible rect{stroke:var(--blue);stroke-width:2.5}
+::selection{background:color-mix(in srgb,var(--blue) 28%,transparent)}html{accent-color:var(--ink);scrollbar-color:var(--line) transparent}a{text-underline-offset:3px}
 .bar .ibtn{white-space:nowrap}@media(max-width:520px){.bar{gap:5px}.bar .ibtn{padding:0 8px;font-size:13px;min-height:40px;border-width:1.5px}.bar .logo{font-size:0;gap:0}}
 </style>
 </head>
@@ -362,29 +372,37 @@ function mapSvg(){
  return `<svg viewBox="0 0 360 240" role="img" aria-label="네 개 주제 노선이 이번 주 지수 환승역으로 모이는 노선도">
  ${TOPICS.map((t,i)=>{const y=ys[i],ty=96+i*16;return `<path d="M20 ${y} H150 L${150+Math.abs(ty-y)} ${ty} H300" fill="none" stroke="${t.hex}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
  <circle cx="56" cy="${y}" r="6" fill="var(--bg)" stroke="${t.hex}" stroke-width="3"/><circle cx="96" cy="${y}" r="6" fill="var(--bg)" stroke="${t.hex}" stroke-width="3"/>`}).join('')}
- ${TOPICS.map((t,i)=>`<text x="20" y="${ys[i]-12}" font-size="14" font-weight="700" fill="currentColor">${t.name}</text>`).join('')}
+ ${TOPICS.map((t,i)=>`<a href="#t-${t.id}" class="mlink"><rect x="12" y="${ys[i]-30}" width="150" height="40" fill="transparent"/><text x="20" y="${ys[i]-12}" font-size="14" font-weight="700" fill="currentColor">${t.name} ›</text></a>`).join('')}
  <rect x="282" y="82" width="58" height="80" rx="29" fill="var(--bg)" stroke="currentColor" stroke-width="5"/>
  <text x="311" y="117" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">이번 주</text>
  <text x="311" y="136" text-anchor="middle" font-size="14" font-weight="900" fill="currentColor">TOP</text>
  </svg>`;
 }
 function home(){
- return `<h1>스킬 100만 개 중,<br>이번 주 꼭 필요한 것만</h1>
+ const stat=LIVE?`<p class="hstat"><span class="live" aria-hidden="true"></span>${kdate(LIVE.week)} 주 지수 · 주제 <span class="num">${LIVE.index.length}</span>개 · 창고 <span class="num">${(+LIVE.total).toLocaleString('ko-KR')}</span>개 수집</p>`:WH?`<p class="hstat"><span class="live" aria-hidden="true"></span>창고 <span class="num">${(+WH.total).toLocaleString('ko-KR')}</span>개 수집 · 한국어 설명 <span class="num">${whAll().length.toLocaleString('ko-KR')}</span>개</p>`:'';
+ const row=(href,b,t)=>`<li><a href="${href}"><span><b>${b}</b><small>${t}</small></span><span class="go" aria-hidden="true">›</span></a></li>`;
+ return `<section class="hhero"><h1>스킬 100만 개 중,<br>이번 주 꼭 필요한 것만</h1>
  <p class="lead">AI 스킬을 주제별로 골라 순위를 매기고, 매주 월요일 다시 매겨요. 뒤처지거나 관리가 끊긴 스킬은 빠져요.</p>
+ <form id="ms" role="search" class="msearch hsearch"><input id="mq" type="search" placeholder="무엇을 하고 싶으세요?" aria-label="하고 싶은 일로 스킬 찾기" autocomplete="off"><button class="ibtn" type="submit">찾기</button></form>
+ <div class="ask-ex" aria-label="이렇게 적어 보세요">${ASK_EX.slice(0,4).map(x=>`<button type="button" class="ibtn" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+ ${member?'<a class="btn hcta" href="#t-webapp">순위표 보러 가기</a>':'<p class="hnext"><a href="#join">처음이면 한 달 무료로 시작하기</a> · 카드 없이 가입해요</p>'}
+ ${stat}</section>
  <div class="fig" style="color:var(--ink)">${mapSvg()}</div>
  <h2>주제 노선 4개</h2>
  <div class="topics">${TOPICS.map(t=>{const n=SK.filter(s=>s.topic===t.id).length;return `<a class="tcard" href="#t-${t.id}"><span class="dot" style="background:${t.c}"></span><span><b>${t.name}</b><small>${t.sub} · <span class="num">${n}</span>개</small></span><span class="go" aria-hidden="true">›</span></a>`}).join('')}</div>
- <h2>이번 주 변동</h2>
- <div class="notice"><b>1주차 첫 지수 발표 (${AS_OF})</b><br>신규 편입 <span class="num">${SK.length}</span>개 · 보류 <span class="num">${HOLD.length}</span>묶음 <a href="#changes">자세히</a></div>
- ${LIVE?`<h2>이번 주 전체 지수</h2><div class="notice"><b>${kdate(LIVE.week)} 주 · 주제 <span class="num">${LIVE.index.length}</span>개 · 창고 <span class="num">${(+LIVE.total).toLocaleString('ko-KR')}</span>개 수집</b><br>매주 월요일 새벽 4시에 순위를 다시 매겨요. <a href="#idx">전체 주제 보기</a> · <a href="#wh">창고 둘러보기</a></div>
- <h2>한국 업무 세트</h2><div class="notice"><b>스마트스토어 · 네이버 블로그 · 한글(HWP) 공문서 · 정부지원사업 · 세금 · 식당</b><br>한국에서 일할 때 필요한 스킬을 쓰는 순서대로 묶었어요. <a href="#bundles">세트 보기</a></div><div class="notice"><b>스킬은 설치하지 않아요.</b> 커넥터 하나만 연결하면 AI가 스킬북 스킬을 그때그때 불러와 써요. <a href="#guide">연결 안내 보기</a></div>`:''}
- ${!LIVE&&WH?`<h2>스킬 창고</h2><div class="notice"><b>지금까지 <span class="num">${(+WH.total).toLocaleString('ko-KR')}</span>개 수집 · 한국어 설명 <span class="num">${whAll().length.toLocaleString('ko-KR')}</span>개</b><br>GitHub에서 2분마다 새 스킬을 모으고 있어요. <a href="#wh">창고 둘러보기</a></div>`:''}
+ <h2>이번 주 스킬북</h2>
+ <ul class="hlinks">
+ ${LIVE?row('#idx','이번 주 전체 지수',`주제 <span class="num">${LIVE.index.length}</span>개 · 매주 월요일 새벽 4시에 순위를 다시 매겨요`):''}
+ ${row('#changes',`이번 주 변동`,`1주차 첫 지수 발표(${AS_OF}) · 신규 편입 <span class="num">${SK.length}</span>개 · 보류 <span class="num">${HOLD.length}</span>묶음`)}
+ ${LIVE?row('#bundles','한국 업무 세트','스마트스토어 · 네이버 블로그 · 한글(HWP) 공문서 · 정부지원사업 · 세금 · 식당. 쓰는 순서대로 묶었어요')
+  +row('#guide','스킬은 설치하지 않아요','커넥터 하나만 연결하면 AI가 스킬북 스킬을 그때그때 불러와 써요. 연결 안내 보기'):''}
+ ${LIVE||WH?row('#wh','스킬 창고 둘러보기',`지금까지 <span class="num">${(+(LIVE||WH).total).toLocaleString('ko-KR')}</span>개 수집${LIVE?'':' · GitHub에서 2분마다 새 스킬을 모아요'}`):''}
+ </ul>
  <h2>요금</h2>
  <div class="price"><span class="num">0</span><b>원 · 첫 달 기본 요금제</b></div>
  <p>가입할 땐 카드가 필요 없어요. 체험이 끝나기 전에 세 가지 중 고르고, 동의한 뒤 카드를 등록해요.</p>
  ${planCards()}
- <p><a href="#plans">요금제 자세히 비교하기</a></p>
- ${member?'<a class="btn" href="#t-webapp">순위표 보러 가기</a>':''}`;
+ <p><a href="#plans">요금제 자세히 비교하기</a></p>`;
 }
 function lockBox(){return `<div class="lock"><div class="lk">잠겨 있어요</div><p>순위표와 상세 설명은 체험·구독 회원만 볼 수 있어요.<br>첫 달은 무료예요.</p><a class="btn" href="#join">한 달 무료로 열기</a></div>`}
 function topic(id){
@@ -995,7 +1013,7 @@ V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data
  fetch(API+'?fn=rate',{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token,'Content-Type':'application/json'},body:JSON.stringify({id:+b.dataset.vid,vote:+b.dataset.vote})})
  .then(r=>r.ok?r.json():null).then(j=>{if(j)VOTES[+b.dataset.vid]=j}).catch(()=>{}).then(()=>render())});
 V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-jump]');if(!b)return;e.preventDefault();const t=document.getElementById(b.dataset.jump);if(t)t.scrollIntoView({behavior:'smooth'})});
-V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const q=document.getElementById('q');if(q){q.value=b.dataset.ask;runSearch(q.value);q.focus()}});
+V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const q=document.getElementById('q');if(q){q.value=b.dataset.ask;runSearch(q.value);q.focus()}else{PENDQ=b.dataset.ask;location.hash='search'}});
 window.addEventListener('hashchange',render);
 render();
 const reRender=()=>{const q=document.getElementById('q');const keep=q?q.value:'';render();if(keep){const q2=document.getElementById('q');if(q2){q2.value=keep;runSearch(keep)}}};

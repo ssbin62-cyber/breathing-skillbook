@@ -140,6 +140,16 @@ footer{margin-top:56px;border-top:2px solid var(--ink);padding:20px 0 40px;font-
 .m-set{display:flex;justify-content:space-between;align-items:center}.m-tg{width:34px;height:20px;border-radius:10px;background:var(--line);position:relative}.m-tg:after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff}.m-tg.on{background:var(--green)}.m-tg.on:after{left:17px}
 .m-plus{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:900}.m-btn{background:var(--ink);color:var(--bg);padding:3px 10px;border-radius:6px;justify-self:end;margin-left:auto}.m-in{border:1px solid var(--line);border-radius:6px;padding:5px 8px;overflow-wrap:anywhere}
 .m-chat{padding:7px 10px;border-radius:10px;max-width:90%}.m-chat.me{background:var(--soft);justify-self:end}.m-chat.ai{border:1px solid var(--line)}.cmd{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:16px;overflow-x:auto}
+.cml,.cmc{list-style:none;padding:0;margin:0}.cmi{border-bottom:1px solid var(--line);padding:14px 0}.cmlink{display:grid;gap:4px;text-decoration:none;color:var(--ink)}.cmlink .cmk{justify-self:start}.cmt{font-size:19px;font-weight:800;overflow-wrap:anywhere}.cmpv{color:var(--sub);font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.cmi .meta,.cmpost .meta,.cmc .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px;color:var(--sub);margin-top:6px}
+.chip.cmk.tip{color:var(--blue);border-color:var(--blue)}.chip.cmk.idea{color:var(--amber);border-color:var(--amber)}.chip.cmk.question{color:var(--ok);border-color:var(--ok)}
+.cmbody{font-size:17px;line-height:1.75;margin:16px 0;overflow-wrap:anywhere}.cmc li{border-bottom:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
+.cmskill{display:grid;gap:2px;border:2px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink)}.cmskill small{color:var(--sub)}
+.lnk{background:none;border:0;padding:4px;color:var(--sub);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+textarea{font:inherit;font-size:17px;padding:12px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);width:100%;resize:vertical}textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 20%,transparent)}
+.cmkinds{border:0;padding:0;margin:0 0 12px;display:grid;gap:4px}.cmkinds legend{margin-bottom:6px}
+a.ibtn[aria-current]{background:var(--ink);color:var(--bg)}.ibtn .num{margin-left:5px}
+.bar .ibtn{white-space:nowrap}@media(max-width:520px){.bar{gap:5px}.bar .ibtn{padding:0 8px;font-size:13px;min-height:40px;border-width:1.5px}.bar .logo{font-size:0;gap:0}}
 </style>
 </head>
 <body>
@@ -152,6 +162,7 @@ footer{margin-top:56px;border-top:2px solid var(--ink);padding:20px 0 40px;font-
   <a class="ibtn" href="#idx">지수</a>
   <a class="ibtn" href="#wh">창고</a>
   <a class="ibtn" href="#search">검색</a>
+  <a class="ibtn" href="#cm">커뮤니티</a>
   <a class="ibtn" id="acct" href="#join">무료 시작</a>
 </div></header>
 <main class="wrap" id="view" style="padding-bottom:24px"></main>
@@ -553,7 +564,7 @@ function kskill(id){
  if(!s&&CARDS[id])s=fromCard(CARDS[id]);
  if(!s)return `<h1>스킬을 찾지 못했어요</h1><p><a href="#idx">전체 주제 지수로</a></p>`;
  const hero=`<div class="hero" style="--c:var(--ink)"><p style="margin:10px 0 0;font-weight:700;color:var(--sub)">${esc(s.topic)}${e?` · <span class="num">${+e.rank}</span>위`:''}</p><h1 style="font-family:Figtree,sans-serif;overflow-wrap:anywhere">${esc(s.name)}</h1><p class="lead" style="color:var(--ink)">${esc(s.ko)}</p></div>`;
- if(!member)return hero+lockBox();
+ if(!member)return hero+lockBox()+cmSkillBox(id);
  let h=hero;
  if(s.repo)h+=`<div class="facts"><div class="fact"><small>쓸모 점수</small><span class="num">${s.useful?+s.useful:'-'}</span>/5</div><div class="fact"><small>GitHub 별</small><span class="num">${s.star.toLocaleString('ko-KR')}</span>개</div><div class="fact"><small>라이선스</small><span class="t">${s.vis==='public'?esc(s.lic||'있음'):'확인 안 됨 (원본 링크만)'}</span></div></div>`;
  if(s.caution)h+=`<div class="notice"><b>주의</b><br>${esc(s.caution)}</div>`;
@@ -581,6 +592,7 @@ function kskill(id){
   h+=`<div class="notice">${esc(d.why||'설명을 만들지 못했어요.')}</div>`;
  }else h+=`<div class="notice">상세 설명을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>`;
  h+=voteBox(id);
+ h+=cmSkillBox(id);
  h+=`<div class="notice"><b>이 스킬을 쓰려면</b> 스킬북 커넥터를 한 번 연결하고, AI에게 "스킬북 스킬로 ○○ 해 줘"라고 말하면 돼요. <a href="#guide">그림으로 보는 연결 안내</a></div>`;
  if(s.repo)h+=`<h2>원본 정보</h2><table><tr><th>저장소</th><td><a href="${ghUrl(s)}">${esc(s.repo)}</a></td></tr><tr><th>집계</th><td>${LIVE?kdate(LIVE.week)+' 주간 지수':''}</td></tr></table>`;
  return h;
@@ -798,6 +810,110 @@ function guide(){
  <h2 id="g-c">개발자용 (Claude Code)</h2><p>터미널에서 아래 한 줄로 연결하고, Claude Code 안에서 <b>/mcp</b> → 브리딩 스킬북 → <b>Authenticate</b>를 눌러 스킬북에 로그인해요.</p><pre class="cmd">claude mcp add --transport http breathing-skillbook ${esc(MCP)}</pre>
  <p style="color:var(--sub)">막히면 이 페이지 주소를 Claude에게 보여 주고 "이대로 연결하는 법 알려 줘"라고 물어봐도 돼요.</p>`;
 }
+// ===== 스킬 커뮤니티: 사용법·아이디어·질문 (읽기는 누구나, 쓰기는 로그인 회원) =====
+const CMAPI='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-community';
+const CMK={tip:'사용법',idea:'아이디어',question:'질문'};
+const CML={},CMP={};let CMME,CMMSG='',CMBUSY=false;
+const cmHead=()=>SESSION?{Authorization:'Bearer '+SESSION.access_token}:{};
+const cmGet=q=>fetch(CMAPI+'?'+new URLSearchParams(q),{headers:cmHead()}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j&&j.error||'HTTP '+r.status);return j}));
+const cmPost=(fn,body)=>fetch(CMAPI+'?fn='+fn,{method:'POST',headers:{...cmHead(),'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json().catch(()=>({})).then(j=>{if(!r.ok)throw new Error(j&&j.error||'잠시 뒤 다시 해 주세요.');return j}));
+const cmAgo=s=>{const d=new Date(s),m=Math.floor((Date.now()-d)/60000);if(m<1)return '방금';if(m<60)return m+'분 전';if(m<1440)return Math.floor(m/60)+'시간 전';if(m<10080)return Math.floor(m/1440)+'일 전';return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`};
+const cmText=s=>esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,!?)'"\]])/g,u=>`<a href="${u}" target="_blank" rel="nofollow ugc noopener">${u}</a>`).replace(/\n/g,'<br>');
+const cmWho=x=>`<b>${esc(x.nick)}</b>${x.by_admin?' <span class="chip safe">운영자</span>':''}`;
+const cmKey=(kind,skill)=>(kind||'all')+'|'+(skill||'');
+function cmLoadMe(){if(!SESSION||!member){CMME=null;return}CMME=null;cmGet({fn:'me'}).then(j=>{CMME=j}).catch(()=>{CMME={nick:'',has_nick:false,admin:false}}).then(()=>{if(/^#c[mpw]/.test(location.hash))render()})}
+function cmLoad(kind,skill,more){
+ const k=cmKey(kind,skill),cur=CML[k];const q={fn:'list'};if(kind)q.kind=kind;if(skill)q.skill=skill;
+ if(more&&cur&&cur.posts.length)q.before=cur.posts[cur.posts.length-1].id;
+ if(!more)CML[k]=null;
+ cmGet(q).then(j=>{CML[k]=more&&cur?{...j,posts:cur.posts.concat(j.posts)}:j}).catch(e=>{CML[k]={error:e.message,posts:[]}}).then(()=>{if(/^#cm/.test(location.hash))render()});
+}
+function cmCard(p){
+ return `<li class="cmi"><a class="cmlink" href="#cp-${+p.id}"><span class="chip cmk ${esc(p.kind)}">${CMK[p.kind]||''}</span><span class="cmt">${esc(p.title)}</span><span class="cmpv">${esc(p.preview)}</span></a><div class="meta">${cmWho(p)}<span>${cmAgo(p.created_at)}</span>${p.skill_name?`<a class="chip" href="#k-${+p.skill_id}">${esc(p.skill_name)}</a>`:''}<span>♥ <span class="num">${+p.likes}</span></span><span>댓글 <span class="num">${+p.comments}</span></span></div></li>`;
+}
+function community(arg){
+ // arg: '' | 'tip' | 'idea' | 'question' | 's123' (스킬별)
+ const skill=/^s\d+$/.test(arg)?+arg.slice(1):null,kind=CMK[arg]?arg:null;
+ const k=cmKey(kind,skill),L=CML[k];if(L===undefined)cmLoad(kind,skill);
+ const tabs=skill?'':`<div class="cyc" role="group" aria-label="글 종류">${[['','전체'],['tip','사용법'],['idea','아이디어'],['question','질문']].map(([v,l])=>`<a class="ibtn" href="#cm${v?'-'+v:''}" ${(kind||'')===v?'aria-current="true"':''}>${l}</a>`).join('')}</div>`;
+ const write=`<a class="btn" href="#cw${skill?'-'+skill:''}" style="margin:8px 0 18px">${skill?'이 스킬 이야기 쓰기':'글쓰기'}</a>`;
+ let h=skill?`<p style="margin:16px 0 0"><a href="#cm">← 커뮤니티 전체</a></p><h1>${L&&L.skill_name?esc(L.skill_name):'스킬'} 이야기</h1><p class="lead">이 스킬을 써 본 회원들의 사용법·아이디어·질문이에요.${L&&L.skill_name?` <a href="#k-${skill}">스킬 설명 보기</a>`:''}</p>`
+  :`<h1>스킬 커뮤니티</h1><p class="lead">스킬을 이렇게 써 봤다, 이렇게 엮으면 좋다, 이건 어떻게 하냐. 회원끼리 나누는 곳이에요.</p>`;
+ h+=write+tabs;
+ if(!L)return h+`<p>불러오는 중이에요…</p>`;
+ if(L.error)return h+`<div class="notice">글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>`;
+ if(!L.posts.length)return h+`<div class="notice">${skill?'아직 이 스킬 이야기가 없어요.':'아직 글이 없어요.'} 첫 글을 남겨 주세요.</div>`;
+ h+=`<ul class="cml">${L.posts.map(cmCard).join('')}</ul>`;
+ if(L.more)h+=`<button class="btn line" data-cmmore="${esc(arg||'')}">더 보기</button>`;
+ return h;
+}
+function cmPostView(id){
+ id=+id;const d=CMP[id];
+ if(d===undefined){CMP[id]=null;cmGet({fn:'post',id}).then(j=>{CMP[id]=j}).catch(e=>{CMP[id]={error:e.message}}).then(()=>{if(location.hash==='#cp-'+id)render()})}
+ const back=`<p style="margin:16px 0 0"><a href="#cm">← 커뮤니티</a></p>`;
+ if(!d)return back+`<p>불러오는 중이에요…</p>`;
+ if(d.error)return back+`<h1>글을 볼 수 없어요</h1><p>${esc(d.error)}</p>`;
+ const p=d.post,me=SESSION&&member,admin=CMME&&CMME.admin;
+ let h=back+`<article class="cmpost"><p class="meta" style="margin:14px 0 6px"><span class="chip cmk ${esc(p.kind)}">${CMK[p.kind]||''}</span>${p.skill_name?`<a class="chip" href="#k-${+p.skill_id}">${esc(p.skill_name)}</a>`:''}${p.hidden?'<span class="chip err">숨긴 글</span>':''}</p><h1 style="overflow-wrap:anywhere">${esc(p.title)}</h1><p class="meta">${cmWho(p)}<span>${cmAgo(p.created_at)}</span></p><div class="cmbody">${cmText(p.body)}</div>`;
+ if(p.skill_name&&p.skill_ko)h+=`<a class="card cmskill" href="#k-${+p.skill_id}"><small>이 글의 스킬</small><b>${esc(p.skill_name)}</b><span class="ko">${esc(p.skill_ko)}</span></a>`;
+ h+=`<div class="votes" style="margin:16px 0">${me?`<button class="ibtn vote${p.liked?' on':''}" data-cmlike="${+p.id}" aria-pressed="${!!p.liked}">♥ 도움 됐어요 <span class="num">${+p.likes}</span></button>`:`<span class="chip">♥ <span class="num">${+p.likes}</span></span>`}${me&&(p.mine||admin)?`<button class="ibtn" data-cmdel="post" data-cmid="${+p.id}">지우기</button>`:''}${me&&!p.mine?`<button class="ibtn" data-cmrep="post" data-cmid="${+p.id}">신고</button>`:''}</div></article>`;
+ h+=`<p class="msg" id="cmm" role="status">${esc(CMMSG)}</p>`;CMMSG='';
+ h+=`<h2>댓글 <span class="num">${d.comments.length}</span></h2><ul class="cmc">${d.comments.map(c=>`<li><p class="meta">${cmWho(c)}<span>${cmAgo(c.created_at)}</span>${me&&(c.mine||admin)?`<button class="lnk" data-cmdel="comment" data-cmid="${+c.id}">지우기</button>`:''}${me&&!c.mine?`<button class="lnk" data-cmrep="comment" data-cmid="${+c.id}">신고</button>`:''}</p><div>${cmText(c.body)}</div></li>`).join('')}</ul>`;
+ if(me){
+  if(CMME===undefined)cmLoadMe();
+  h+=`<form id="cmcf">${CMME&&!CMME.has_nick?`<label class="f" for="cmnick">별명 (처음 한 번만, 2~12자)</label><input id="cmnick" type="text" maxlength="12" placeholder="예: 꽃집사장">`:''}<label class="f" for="cmcb">댓글</label><textarea id="cmcb" rows="3" maxlength="1000" placeholder="써 본 경험이나 답을 나눠 주세요"></textarea><button class="btn" type="submit" style="margin-top:8px">댓글 달기</button><p class="msg err" id="cmce" role="status"></p></form>`;
+ }else h+=`<div class="notice">회원이 되면 댓글을 달고 도움 된 글에 ♥를 누를 수 있어요. <a href="#join">무료로 시작하기</a></div>`;
+ return h;
+}
+function cmWrite(skill){
+ skill=+skill||null;
+ const head=`<p style="margin:16px 0 0"><a href="${skill?'#cm-s'+skill:'#cm'}">← 커뮤니티</a></p><h1>글쓰기</h1>`;
+ if(!SESSION||!member)return head+`<div class="notice">글은 회원만 쓸 수 있어요. 읽기는 누구나 할 수 있어요.</div><a class="btn" href="#join">무료로 시작하기</a>`;
+ if(CMME===undefined)cmLoadMe();
+ let sname='';if(skill){const L=CML[cmKey(null,skill)];if(L&&L.skill_name)sname=L.skill_name;else if(CARDS[skill])sname=CARDS[skill].name;else{if(L===undefined)cmLoad(null,skill);sname='스킬 #'+skill}}
+ return head+`<form id="cmwf"><fieldset class="cmkinds"><legend class="f">어떤 글인가요?</legend>${[['tip','사용법','이렇게 써 봤어요'],['idea','아이디어','이렇게 쓰면 좋겠어요'],['question','질문','이건 어떻게 해요?']].map(([v,l,s],i)=>`<label class="check"><input type="radio" name="cmk" value="${v}" ${i===0?'checked':''}><span><b>${l}</b> · ${s}</span></label>`).join('')}</fieldset>
+ ${skill?`<p class="notice" style="margin:8px 0">연결된 스킬: <b>${esc(sname)}</b> <input type="hidden" id="cmsk" value="${skill}"></p>`:`<p style="color:var(--sub);font-size:14px">특정 스킬 이야기라면 스킬 설명 화면의 "이 스킬 이야기 쓰기"로 들어오면 스킬이 함께 연결돼요.</p>`}
+ ${CMME&&!CMME.has_nick?`<label class="f" for="cmnick">별명 (처음 한 번만, 2~12자)</label><input id="cmnick" type="text" maxlength="12" placeholder="예: 꽃집사장" style="margin-bottom:12px">`:CMME?`<p style="margin:4px 0 12px">글쓴이: <b>${esc(CMME.nick)}</b></p>`:''}
+ <label class="f" for="cmt">제목</label><input id="cmt" type="text" maxlength="80" placeholder="예: 상세페이지 스킬로 30분 만에 상품 10개 올린 방법">
+ <label class="f" for="cmb" style="margin-top:12px">내용</label><textarea id="cmb" rows="10" maxlength="3000" placeholder="어떤 일에, 어떻게 말해서, 어떤 결과가 나왔는지 쓰면 다른 회원에게 큰 도움이 돼요."></textarea>
+ <p style="color:var(--sub);font-size:14px">광고·개인정보(전화번호, 주소 등)는 올리지 말아 주세요. 신고가 3번 쌓이면 글이 자동으로 숨겨져요.</p>
+ <button class="btn" type="submit" id="cmws">올리기</button><p class="msg err" id="cmwe" role="status"></p></form>`;
+}
+const cmSkillBox=id=>`<div class="notice"><b>써 본 회원들의 이야기</b><br>이 스킬을 어떻게 썼는지, 어떤 아이디어가 있는지 나눠요. <a href="#cm-s${+id}">이야기 보기</a> · <a href="#cw-${+id}">이 스킬 이야기 쓰기</a></div>`;
+V.addEventListener('submit',e=>{
+ if(e.target.id!=='cmwf'&&e.target.id!=='cmcf')return;
+ e.preventDefault();e.stopImmediatePropagation();if(CMBUSY)return;
+ const nick=(document.getElementById('cmnick')||{}).value||'';
+ if(e.target.id==='cmwf'){
+  const m=document.getElementById('cmwe'),title=document.getElementById('cmt').value.trim(),body=document.getElementById('cmb').value.trim();
+  if(title.length<2){m.textContent='제목을 2자 이상 써 주세요.';return}
+  if(body.length<5){m.textContent='내용을 5자 이상 써 주세요.';return}
+  const kind=(e.target.querySelector('input[name=cmk]:checked')||{}).value||'tip',sk=document.getElementById('cmsk');
+  CMBUSY=true;document.getElementById('cmws').disabled=true;m.textContent='';
+  cmPost('write',{kind,title,body,skill_id:sk?+sk.value:null,nick:nick.trim()||undefined}).then(j=>{
+   for(const k in CML)delete CML[k];if(nick)CMME=undefined;location.hash='cp-'+j.id;
+  }).catch(err=>{m.textContent=err.message;document.getElementById('cmws').disabled=false}).then(()=>{CMBUSY=false});
+  return;
+ }
+ const m=document.getElementById('cmce'),body=document.getElementById('cmcb').value.trim(),id=+location.hash.slice(4);
+ if(!body){m.textContent='댓글 내용을 써 주세요.';return}
+ CMBUSY=true;
+ cmPost('comment',{post_id:id,body,nick:nick.trim()||undefined}).then(()=>{delete CMP[id];for(const k in CML)delete CML[k];if(nick)CMME=undefined;render()}).catch(err=>{m.textContent=err.message}).then(()=>{CMBUSY=false});
+},true);
+V.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-cmmore],[data-cmlike],[data-cmdel],[data-cmrep]');if(!b)return;
+ if(b.dataset.cmmore!==undefined){const a=b.dataset.cmmore,sk=/^s\d+$/.test(a)?+a.slice(1):null;b.disabled=true;cmLoad(CMK[a]?a:null,sk,true);return}
+ if(!SESSION)return;
+ const pid=+location.hash.slice(4);
+ if(b.dataset.cmlike){b.disabled=true;cmPost('like',{post_id:+b.dataset.cmlike}).then(j=>{const d=CMP[pid];if(d&&d.post){d.post.likes=j.likes;d.post.liked=j.liked}}).catch(err=>{CMMSG=err.message}).then(()=>render());return}
+ const kind=b.dataset.cmdel||b.dataset.cmrep,del=!!b.dataset.cmdel,id=+b.dataset.cmid;
+ if(!confirm(del?'정말 지울까요? 되돌릴 수 없어요.':'이 '+(kind==='post'?'글':'댓글')+'을 신고할까요? 회원 3명이 신고하면 자동으로 숨겨져요.'))return;
+ b.disabled=true;
+ cmPost(del?'delete':'report',{kind,id}).then(()=>{for(const k in CML)delete CML[k];
+  if(del&&kind==='post'){delete CMP[pid];location.hash='cm';return}
+  CMMSG=del?'지웠어요.':'신고했어요. 고마워요.';delete CMP[pid];render();
+ }).catch(err=>{CMMSG=err.message;render()});
+});
 function render(){
  const h=location.hash.slice(1)||'home';
  let html;
@@ -816,6 +932,9 @@ function render(){
  else if(h.startsWith('i-'))html=indexTopic(h.slice(2));
  else if(h.startsWith('k-'))html=kskill(h.slice(2));
  else if(h.startsWith('w-'))html=whTopic(h.slice(2));
+ else if(h==='cm'||h.startsWith('cm-'))html=community(h.slice(3));
+ else if(h.startsWith('cp-'))html=cmPostView(h.slice(3));
+ else if(h==='cw'||h.startsWith('cw-'))html=cmWrite(h.slice(3));
  else html=home();
  if(/^(idx|wh|i-|w-)/.test(h))html=`<form id="ms" role="search" class="msearch"><input id="mq" type="search" placeholder="스킬 검색 (예: 상세페이지, 경쟁사)" aria-label="스킬 검색" autocomplete="off"><button class="ibtn" type="submit">검색</button></form>`+html;
  V.innerHTML=html;
@@ -884,7 +1003,7 @@ const reRender=()=>{const q=document.getElementById('q');const keep=q?q.value:''
 const OAUTH_BACK=()=>{try{const p=JSON.parse(localStorage.getItem('bsb_oauth')||'null');if(p&&p.id&&Date.now()-p.t<15*60e3){localStorage.removeItem('bsb_oauth');location.replace('oauth.html?authorization_id='+encodeURIComponent(p.id));return true}if(p)localStorage.removeItem('bsb_oauth')}catch(e){}return false};
 {const aid=new URLSearchParams(location.search).get('authorization_id');if(aid)location.replace('oauth.html?authorization_id='+encodeURIComponent(aid))}
 if(SBC)SBC.auth.onAuthStateChange((ev,s)=>{
- SESSION=s||null;if(s&&OAUTH_BACK())return;for(const k in DET)delete DET[k];
+ SESSION=s||null;if(s&&OAUTH_BACK())return;for(const k in DET)delete DET[k];CMME=undefined;for(const k in CMP)delete CMP[k];for(const k in CML)delete CML[k];
  setTimeout(()=>loadMe().then(()=>{
   if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname+(member?'#my':location.hash));
   else if(ev==='SIGNED_IN'&&member&&(!location.hash||location.hash==='#join'))location.hash='my';

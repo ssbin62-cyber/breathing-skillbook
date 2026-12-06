@@ -705,25 +705,28 @@ function my(){
  <button class="btn line" id="out" style="margin-top:20px">${SBC?'로그아웃':'로그아웃 (시범판 초기화)'}</button>`;
 }
 const MCP='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-mcp';
-let CONN,CONNURL='',CONNKEY='',CONNMSG='';
+let CONN,CONNMSG='';
 function loadConn(){CONN=null;fetch(MCP+'?fn=status',{headers:{Authorization:'Bearer '+SESSION.access_token}}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{CONN=j}).catch(()=>{CONN={error:1}}).then(()=>{if(location.hash==='#my')render()})}
-function connHow(){return `<details${CONNURL?' open':''}><summary>Claude·ChatGPT에 연결하는 방법</summary>
+const urlBox=()=>`<p style="display:flex;gap:8px;align-items:center"><code style="flex:1;overflow-wrap:anywhere;padding:10px;border:2px solid var(--ink);border-radius:12px">${esc(MCP)}</code><button class="ibtn" data-copy>복사</button></p>`;
+function connHow(){return `<details><summary>Claude·ChatGPT에 연결하는 방법</summary>
  <p><a href="#guide" data-x="g">그림으로 보는 연결 안내</a></p>
- <h3>Claude (claude.ai 웹·데스크톱 앱, 무료 요금제도 1개까지 가능)</h3><ol class="plain"><li>왼쪽 메뉴의 <b>사용자 지정</b>(Customize) → <b>커넥터</b>(Connectors)로 가요.</li><li><b>+</b> 버튼 → <b>사용자 지정 커넥터 추가</b>(Add custom connector)를 눌러요.</li><li>주소(URL)에 위의 <b>내 커넥터 주소</b>를 붙여넣고 <b>계속</b>(Continue)을 눌러요. 이름은 <b>브리딩 스킬북</b>으로 해요.</li><li>로그인 방식은 <b>로그인 없음</b>(No sign-in)을 고르고 <b>추가</b>(Add)를 눌러요.</li><li>새 대화에서 "쇼핑몰 상세페이지 만들 때 쓸 스킬 추천해 줘"처럼 물어보세요. 처음 한 번은 도구를 써도 되는지 물으면 <b>허용</b>을 눌러요.</li></ol>
- <p style="color:var(--sub);overflow-wrap:anywhere">연결이 안 되면: 주소 칸에는 <b>${esc(MCP)}</b> 만 넣고, 로그인 방식에서 <b>API 키</b>(API key)를 골라 <b>내 열쇠</b>(bsb_로 시작)를 넣어 보세요.</p>
- <h3>ChatGPT (웹)</h3><ol class="plain"><li><b>chatgpt.com/plugins</b> 로 가서 <b>+</b> → <b>사용자 지정 MCP 서버 추가</b>(Add custom MCP server)를 눌러요.</li><li>이름에 <b>브리딩 스킬북</b>, 서버 주소(Server URL)에 위의 <b>내 커넥터 주소</b>를 붙여넣어요.</li><li>인증은 <b>인증 없음</b>(No authentication)을 고르고, 경고 화면에서 <b>이해하고 계속</b>(I understand and want to continue) → <b>플러그인으로 만들기</b>(Create as a plugin)를 눌러요.</li><li>만든 플러그인을 <b>설치</b>한 뒤 새 대화에서 물어보세요.</li></ol></details>`}
+ <h3>Claude (claude.ai 웹·데스크톱 앱, 무료 요금제도 1개까지 가능)</h3><ol class="plain"><li>왼쪽 메뉴의 <b>사용자 지정</b>(Customize) → <b>커넥터</b>(Connectors)로 가요.</li><li><b>+</b> 버튼 → <b>사용자 지정 커넥터 추가</b>(Add custom connector)를 눌러요.</li><li>이름은 <b>브리딩 스킬북</b>, 주소(URL)에 위의 <b>커넥터 주소</b>를 붙여넣고 <b>추가</b>(Add)를 눌러요. 고급 설정은 비워 둬요.</li><li>목록에서 브리딩 스킬북의 <b>연결</b>(Connect)을 누르면 스킬북 화면이 떠요. 로그인하고 <b>연결하기</b>를 눌러요.</li><li>새 대화에서 "쇼핑몰 상세페이지 만들 때 쓸 스킬 추천해 줘"처럼 물어보세요. 처음 한 번은 도구를 써도 되는지 물으면 <b>허용</b>을 눌러요.</li></ol>
+ <h3>ChatGPT (웹)</h3><ol class="plain"><li><b>설정</b> → <b>앱과 커넥터</b>(Apps & Connectors) → <b>고급 설정</b>에서 <b>개발자 모드</b>를 켜요.</li><li><b>만들기</b>(Create)를 눌러 이름에 <b>브리딩 스킬북</b>, 주소(MCP Server URL)에 위의 <b>커넥터 주소</b>를 넣고, 인증은 <b>OAuth</b>를 골라요.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>를 눌러요.</li></ol>
+ <h3>Gemini · 다른 AI</h3><p>"사용자 지정 커넥터"나 "MCP 서버"를 넣는 곳에 같은 주소를 넣고, 로그인 방식은 <b>OAuth</b>(자동)를 고르면 돼요.</p></details>`}
 function connBox(){
  const pitch=`<p><b>Claude나 ChatGPT에게 "쇼핑몰 상세페이지에 쓸 스킬 뭐가 좋아?"라고 물으면, 스킬북의 이번 주 순위와 사용법으로 바로 답해요.</b></p>`;
- if(!SBC||!SESSION)return has('pro')?`<div class="notice">${pitch}로그인하면 내 커넥터 주소를 받을 수 있어요.</div>`:upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.');
+ if(!SBC||!SESSION)return has('pro')?`<div class="notice">${pitch}로그인하면 AI에 연결할 수 있어요.</div>`:upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.');
  if(CONN===undefined){loadConn();return `<div class="notice">커넥터 정보를 불러오는 중이에요.</div>`}
  if(CONN===null)return `<div class="notice">커넥터 정보를 불러오는 중이에요.</div>`;
  if(CONN.error)return `<div class="notice">커넥터 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</div>`;
  if(!CONN.allowed)return upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.');
- let h=`<div class="notice">${pitch}무료 체험 중에는 누구나 써 볼 수 있어요. 체험이 끝나면 프로 요금제에서만 돼요.</div>`;
- if(CONNURL)h+=`<p><b>내 커넥터 주소</b> (이 화면을 벗어나면 다시 볼 수 없어요. 남에게 알려 주지 마세요)</p><p style="display:flex;gap:8px;align-items:center"><code style="flex:1;overflow-wrap:anywhere;padding:10px;border:2px solid var(--ink);border-radius:12px">${esc(CONNURL)}</code><button class="ibtn" data-copy>복사</button></p><p style="color:var(--sub);margin-bottom:4px">내 열쇠 (아래 '연결이 안 되면'에서만 써요)</p><p style="display:flex;gap:8px;align-items:center"><code style="flex:1;overflow-wrap:anywhere;padding:10px;border:2px solid var(--line);border-radius:12px">${esc(CONNKEY)}</code><button class="ibtn" data-copy>복사</button></p>`;
- else if(CONN.key)h+=`<p>주소를 이미 받았어요 (끝자리 <span class="num">${esc(CONN.key.key_tail)}</span>${CONN.key.last_used?` · 마지막 사용 ${fmt(new Date(CONN.key.last_used))}`:' · 아직 쓰지 않음'}). 주소를 잃어버렸거나 남에게 보였다면 새로 받으세요. 새로 받으면 이전 주소는 바로 못 써요.</p><button class="btn line" id="connnew">새 주소 받기</button>`;
- else h+=`<button class="btn" id="connnew">내 커넥터 주소 받기</button>`;
- if(CONNMSG)h+=`<p class="msg err">${esc(CONNMSG)}</p>`;
+ const L=Array.isArray(CONN.connections)?CONN.connections:[];
+ let h=`<div class="notice">${pitch}무료 체험 중에는 누구나 써 볼 수 있어요. 체험이 끝나면 프로 요금제에서만 돼요.</div>
+ <p><b>커넥터 주소</b> (모든 회원이 같은 주소예요. 연결할 때 스킬북 로그인 화면이 떠요)</p>${urlBox()}
+ <p style="color:var(--sub)">스킬북 아이디 하나로 Claude, ChatGPT, Gemini 등 <b>AI 서비스마다 한 계정씩</b> 함께 연결할 수 있어요. 같은 서비스의 다른 계정으로 새로 연결하면 이전 연결은 바로 끊겨요.</p>
+ <h3>연결된 AI</h3>`;
+ h+=L.length?`<ul class="plain">${L.map(c=>`<li><b>${esc(c.name)}</b> · ${fmt(new Date(c.since))}부터 · 마지막 사용 ${fmt(new Date(c.last))} <button class="ibtn" data-cut="${esc(c.svc)}">연결 끊기</button></li>`).join('')}</ul>`:`<p>아직 연결된 AI가 없어요.</p>`;
+ if(CONNMSG)h+=`<p class="msg">${esc(CONNMSG)}</p>`;
  return h+connHow();
 }
 const LP=[['google','구글'],['kakao','카카오'],['custom:naver','네이버']];
@@ -777,20 +780,22 @@ const scr=(title,body)=>`<div class="scr" aria-hidden="true"><div class="scr-top
 const gstep=(n,t,p,pic)=>`<li class="gstep"><div class="gtxt"><span class="gn num">${n}</span><div><b>${t}</b><p>${p}</p></div></div>${pic}</li>`;
 function guide(){
  const A=[
-  gstep(1,'스킬북 내 정보에서 커넥터 주소를 받아요','로그인 후 <b>내 정보</b> → <b>AI 커넥터</b>에서 <b>주소 받기</b>를 눌러 복사해요. 프로 요금제(무료 체험 중 포함) 기능이에요.',
-   scr('브리딩 스킬북 · 내 정보',`<div class="m-card"><small>내 커넥터 주소</small><span class="m-hl">https://…skillbook-mcp?key=bsb_…</span><span class="m-btn">복사</span></div>`)),
+  gstep(1,'커넥터 주소를 복사해요','아래 주소를 복사해요. 모든 회원이 같은 주소이고, 누구인지는 연결할 때 스킬북 로그인으로 확인해요. 프로 요금제(무료 체험 중 포함) 기능이에요.',
+   scr('브리딩 스킬북 · 커넥터 주소',`<div class="m-card"><small>커넥터 주소</small><span class="m-hl">https://…supabase.co/functions/v1/skillbook-mcp</span><span class="m-btn">복사</span></div>`)),
   gstep(2,'Claude 사용자 지정 → 커넥터 → +','claude.ai 왼쪽 메뉴 <b>사용자 지정</b>(Customize) → <b>커넥터</b>(Connectors) → <b>+</b> → <b>사용자 지정 커넥터 추가</b>(Add custom connector)를 눌러요.',
    scr('claude.ai · 커넥터',`<div class="m-row"><b>커넥터</b><span class="m-plus m-hl">+</span></div><div class="m-menu"><span class="m-hl">사용자 지정 커넥터 추가</span></div>`)),
-  gstep(3,'주소를 붙여넣고, 로그인 없음으로 추가','이름은 <b>브리딩 스킬북</b>, 주소 칸에 복사한 주소를 붙여넣고 로그인 방식은 <b>로그인 없음</b>(No sign-in)을 골라 <b>추가</b>를 눌러요.',
-   scr('사용자 지정 커넥터 추가',`<div class="m-in">브리딩 스킬북</div><div class="m-in m-hl">https://…skillbook-mcp?key=bsb_…</div><div class="m-row"><span class="m-btn">추가</span></div>`)),
-  gstep(4,'하고 싶은 일을 말하면 스킬을 골라 바로 써요','새 대화에서 "스마트스토어 상세페이지 만들어 줘, 스킬북 스킬로"처럼 말하면, 스킬북이 맞는 스킬을 고르고 그 자리에서 불러와 일을 해요. 처음 한 번 <b>허용</b>을 눌러 주세요.',
+  gstep(3,'주소를 붙여넣고 추가','이름은 <b>브리딩 스킬북</b>, 주소 칸에 복사한 주소를 붙여넣고 <b>추가</b>를 눌러요. 고급 설정은 비워 둬요.',
+   scr('사용자 지정 커넥터 추가',`<div class="m-in">브리딩 스킬북</div><div class="m-in m-hl">https://…/functions/v1/skillbook-mcp</div><div class="m-row"><span class="m-btn">추가</span></div>`)),
+  gstep(4,'연결을 누르고 스킬북에 로그인','목록에서 브리딩 스킬북의 <b>연결</b>(Connect)을 누르면 스킬북 화면이 떠요. 스킬북에 로그인하고 <b>연결하기</b>를 눌러요. 스킬북 아이디 하나는 AI 서비스마다 한 계정에서만 쓸 수 있어요.',
+   scr('브리딩 스킬북 · AI 연결',`<div class="m-card"><small>Claude에 스킬북을 연결할까요?</small><span class="m-btn m-hl">연결하기</span></div>`)),
+  gstep(5,'하고 싶은 일을 말하면 스킬을 골라 바로 써요','새 대화에서 "스마트스토어 상세페이지 만들어 줘, 스킬북 스킬로"처럼 말하면, 스킬북이 맞는 스킬을 고르고 그 자리에서 불러와 일을 해요. 처음 한 번 <b>허용</b>을 눌러 주세요.',
    scr('새 대화',`<div class="m-chat me">스킬북 스킬로 신상품 상세페이지 만들어 줘</div><div class="m-chat ai">스킬북에서 1위 상세페이지 스킬을 불러왔어요. 사진과 가격을 알려 주세요.</div>`))];
  return `<h1>그림으로 따라 하는 연결 안내</h1><p class="lead">컴퓨터를 잘 몰라도 그림만 보고 따라 하면 돼요. 화면 그림은 이해를 돕는 간단한 그림이라, 실제 화면과 글자가 조금 다를 수 있어요.</p>
  <div class="notice"><b>스킬은 따로 내려받거나 설치하지 않아요.</b> 커넥터 하나만 연결하면, AI가 일할 때마다 스킬북에서 맞는 스킬을 그때그때 불러와 써요. 그래서 늘 최신 스킬과 순위가 반영되고, 회원 기간이 끝나면 스킬북 스킬도 바로 멈춰요.</div>
- <h2 id="g-a">Claude에 스킬북 연결하기 <small class="gsm">약 2분</small></h2><ol class="guide">${A.join('')}</ol>
- <p><a class="btn" href="${member?'#my':'#join'}">${member?'내 정보에서 커넥터 주소 받기':'무료로 시작하기'}</a></p>
+ <h2 id="g-a">Claude에 스킬북 연결하기 <small class="gsm">약 2분</small></h2><p><b>커넥터 주소</b></p>${urlBox()}<ol class="guide">${A.join('')}</ol>
+ <p><a class="btn" href="${member?'#my':'#join'}">${member?'내 정보에서 연결된 AI 보기':'무료로 시작하기'}</a></p>
  <p style="color:var(--sub)">ChatGPT 연결 방법은 <a href="${member?'#my':'#join'}">내 정보 → AI 커넥터</a>의 '연결하는 방법'에 있어요. 스킬 화면에 <b>Claude 앱에 기본 탑재</b>라고 적힌 스킬은 Claude에 원래 들어 있어서, 설정 → 기능에서 <b>코드 실행과 파일 만들기</b>만 켜면 돼요.</p>
- <h2 id="g-c">개발자용 (Claude Code)</h2><p>터미널에서 아래 한 줄로 같은 커넥터를 연결해요. <b>내 커넥터 주소</b> 자리에 내 정보에서 받은 주소를 넣어요.</p><pre class="cmd">claude mcp add --transport http breathing-skillbook "내 커넥터 주소"</pre>
+ <h2 id="g-c">개발자용 (Claude Code)</h2><p>터미널에서 아래 한 줄로 연결하고, Claude Code 안에서 <b>/mcp</b> → 브리딩 스킬북 → <b>Authenticate</b>를 눌러 스킬북에 로그인해요.</p><pre class="cmd">claude mcp add --transport http breathing-skillbook ${esc(MCP)}</pre>
  <p style="color:var(--sub)">막히면 이 페이지 주소를 Claude에게 보여 주고 "이대로 연결하는 법 알려 줘"라고 물어봐도 돼요.</p>`;
 }
 function render(){
@@ -861,9 +866,9 @@ V.addEventListener('click',e=>{
  if(b.dataset.link&&SBC){b.disabled=true;LINKMSG='';SBC.auth.linkIdentity({provider:b.dataset.link,options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error){b.disabled=false;LINKMSG=/manual linking/i.test(error.message||'')?'계정 연결 기능이 아직 꺼져 있어요.':'연결을 시작하지 못했어요. 잠시 뒤 다시 해 주세요.';render()}}).catch(()=>{b.disabled=false});return}
  if(b.dataset.cycle){cycle=b.dataset.cycle;save();render();return}
  if(b.dataset.plan){plan=b.dataset.plan;save();render();const xm=document.getElementById('xm');if(xm)xm.textContent=planOf(plan).name+' 요금제로 바꿨어요. 순위표에서 차이를 확인해 보세요.';return}
- if(b.id==='connnew'&&SESSION){if(CONN&&CONN.key&&!confirm('새 주소를 받으면 지금 쓰는 주소는 바로 못 써요. 계속할까요?'))return;b.disabled=true;CONNMSG='';fetch(MCP+'?fn=issue',{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token}}).then(r=>r.json().then(j=>{if(!r.ok||!j.url)throw new Error(j.error||'');CONNURL=j.url;CONNKEY=j.key;CONN={...CONN,key:{key_tail:j.key.slice(-4)}}})).catch(err=>{CONNMSG=err.message||'주소를 받지 못했어요. 잠시 뒤 다시 해 주세요.'}).then(()=>render());return}
+ if(b.dataset.cut&&SESSION){if(!confirm('이 AI 연결을 끊을까요? 다시 쓰려면 그 AI에서 연결을 다시 해야 해요.'))return;b.disabled=true;CONNMSG='';fetch(MCP+'?fn=disconnect',{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token,'Content-Type':'application/json'},body:JSON.stringify({svc:b.dataset.cut})}).then(r=>{if(!r.ok)throw 0;CONNMSG='연결을 끊었어요.'}).catch(()=>{CONNMSG='연결을 끊지 못했어요. 잠시 뒤 다시 해 주세요.'}).then(()=>{CONN=undefined;render()});return}
  if(b.id==='cancel'){cancelled=true;card=false;save();render();document.getElementById('xm').textContent='자동결제를 해지했어요. 체험 기간까지는 계속 쓸 수 있어요.'}
- if(b.id==='out'&&SBC){SBC.auth.signOut().catch(()=>{}).then(()=>{SESSION=null;ME=null;member=false;CONN=undefined;CONNURL='';CONNKEY='';for(const k in DET)delete DET[k];location.hash='home';render()});return}
+ if(b.id==='out'&&SBC){SBC.auth.signOut().catch(()=>{}).then(()=>{SESSION=null;ME=null;member=false;CONN=undefined;CONNMSG='';for(const k in DET)delete DET[k];location.hash='home';render()});return}
  if(b.id==='out'){member=false;card=false;cancelled=false;trialEnd='';try{localStorage.removeItem('bsb')}catch(err){}location.hash='home';render()}
 });
 V.addEventListener('input',e=>{if(e.target.id==='q')runSearch(e.target.value)});
@@ -875,8 +880,11 @@ V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data
 window.addEventListener('hashchange',render);
 render();
 const reRender=()=>{const q=document.getElementById('q');const keep=q?q.value:'';render();if(keep){const q2=document.getElementById('q');if(q2){q2.value=keep;runSearch(keep)}}};
+// AI 커넥터 연결 중 로그인하러 왔다면, 로그인 뒤 연결 허락 화면(oauth.html)으로 돌려보낸다
+const OAUTH_BACK=()=>{try{const p=JSON.parse(localStorage.getItem('bsb_oauth')||'null');if(p&&p.id&&Date.now()-p.t<15*60e3){localStorage.removeItem('bsb_oauth');location.replace('oauth.html?authorization_id='+encodeURIComponent(p.id));return true}if(p)localStorage.removeItem('bsb_oauth')}catch(e){}return false};
+{const aid=new URLSearchParams(location.search).get('authorization_id');if(aid)location.replace('oauth.html?authorization_id='+encodeURIComponent(aid))}
 if(SBC)SBC.auth.onAuthStateChange((ev,s)=>{
- SESSION=s||null;for(const k in DET)delete DET[k];
+ SESSION=s||null;if(s&&OAUTH_BACK())return;for(const k in DET)delete DET[k];
  setTimeout(()=>loadMe().then(()=>{
   if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname+(member?'#my':location.hash));
   else if(ev==='SIGNED_IN'&&member&&(!location.hash||location.hash==='#join'))location.hash='my';

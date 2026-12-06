@@ -45,7 +45,7 @@ async function userOf(req: Request) {
 }
 
 // 커넥터 요청의 출입증 확인. 실패하면 401로 다시 로그인하게 한다.
-type Gate = { ok: true; user_id: string; plan: boolean; lim: number; svc: string } | { ok: false; msg: string };
+type Gate = { ok: true; token: string; user_id: string; plan: boolean; lim: number; svc: string } | { ok: false; msg: string };
 async function gateOf(req: Request): Promise<Gate> {
   const u = await userOf(req);
   if (!u) return { ok: false, msg: "스킬북 로그인이 필요해요." };
@@ -56,7 +56,7 @@ async function gateOf(req: Request): Promise<Gate> {
   if (!g.ok) return { ok: false, msg: g.why === "replaced"
     ? `같은 스킬북 아이디로 ${g.svc}에 새 연결이 생겨서 이 연결은 끊겼어요. 스킬북 아이디 하나는 AI 서비스마다 한 계정에서만 쓸 수 있어요.`
     : "연결이 끊겼어요. 커넥터를 다시 연결해 주세요." };
-  return { ok: true, user_id: u.user.id, plan: !!g.plan, lim: Number(g.lim) || 3, svc: g.svc };
+  return { ok: true, token: bearerOf(req), user_id: u.user.id, plan: !!g.plan, lim: Number(g.lim) || 3, svc: g.svc };
 }
 const unauthorized = (msg: string) =>
   new Response(JSON.stringify({ error: "invalid_token", error_description: msg }), {
@@ -160,6 +160,17 @@ const TOOLS = [
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
+  {
+    name: "request_skill",
+    title: "없는 스킬 요청하기",
+    description: "스킬북에서 맞는 스킬을 못 찾았을 때 부르세요. 필요한 일을 넣으면 스킬북이 그 자리에서 GitHub에서 맞는 스킬을 찾아 안전 검사를 하고, 한국어 설명을 붙여 스킬북에 바로 넣은 뒤 찾은 스킬 목록을 돌려줍니다(1분쯤 걸림, 회원당 하루 5번). recommend_skills·search_skills 결과가 없거나 맞지 않을 때, 또는 사용자가 '이런 스킬 없어?', '찾아서 넣어 줘'라고 하면 부르세요. 받은 번호는 바로 skill_detail·use_skill에 쓸 수 있어요.",
+    inputSchema: {
+      type: "object",
+      properties: { task: { type: "string", description: "필요한 스킬이 해 줄 일 (사용자 말 그대로, 예: '네이버 블로그 글 자동으로 써 주는 스킬')" } },
+      required: ["task"],
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
 ];
 
 const OKW = sql`k.ko_summary is not null and not coalesce(k.risky,false) and coalesce(k.review_verdict,'') <> 'block'
@@ -191,7 +202,7 @@ async function searchSkills(a: any) {
       (select min(e.rank) from skillbook.index_entries e where e.week = ${w} and e.rank is not null and (e.skill_id = c.id or c.id = any(e.set_members))) rnk
     from c where c.hit > 0
     order by c.hit desc, c.score desc nulls last, c.id limit ${lim}`;
-  if (!rows.length) return `"${q}"에 맞는 스킬을 찾지 못했어요. 더 짧은 낱말로 다시 찾거나 list_topics로 주제를 먼저 보세요.`;
+  if (!rows.length) return `"${q}"에 맞는 스킬을 찾지 못했어요. 더 짧은 낱말로 다시 찾거나 list_topics로 주제를 먼저 보세요. 그래도 없으면 request_skill로 새 스킬을 요청하면 스킬북이 바로 찾아 넣어 드려요.`;
   const lines = rows.map((r: any, i: number) =>
     `${i + 1}. [${r.id}] ${r.name} — ${r.ko_summary}\n   주제: ${r.topic ?? "-"}${r.rnk ? ` · 이번 주 ${r.rnk}위` : ""} · 쓸모 ${r.useful ?? "-"}/5 · GitHub 별 ${r.stars ?? 0}` +
     (r.review_verdict === "caution" ? `\n   주의: ${r.review_reason}` : "") +
@@ -217,7 +228,7 @@ async function recommendSkills(a: any, uid: string) {
     const n = String(x.name).toLowerCase(); if (seen.has(n)) return false; seen.add(n); return true;
   }).slice(0, 3);
   if (!items.length && mine) return `내 스킬함에서 "${q}"에 맞는 스킬을 찾지 못했어요. my_skills로 담긴 스킬을 보여 주고 고르게 하거나, only_my_skills 없이 다시 불러 전체에서 추천하세요.`;
-  if (!items.length) return `"${q}"에 맞는 스킬을 찾지 못했어요. 핵심 낱말(예: 블로그, 엑셀, 상세페이지)을 넣어 다시 불러 주세요.`;
+  if (!items.length) return `"${q}"에 맞는 스킬을 찾지 못했어요. 핵심 낱말(예: 블로그, 엑셀, 상세페이지)을 넣어 다시 불러 주세요. 그래도 없으면 request_skill로 새 스킬을 요청하면 스킬북이 바로 찾아 넣어 드려요.`;
   const ids = items.map((x: any) => Number(x.id));
   const det = await sql`select skill_id, who, prompts, steps from skillbook.details where skill_id = any(${ids}::bigint[]) and failed is null`;
   const D = new Map(det.map((d: any) => [Number(d.skill_id), d]));
@@ -366,6 +377,24 @@ async function useSkill(a: any) {
   return { t: head + "──── 스킬 원본 시작 ────\n" + f.body + "\n──── 스킬 원본 끝 ────", e: false };
 }
 
+// ───────── 없는 스킬 요청: skillbook-request 함수가 GitHub에서 찾아 안전 검사 후 바로 넣는다 ─────────
+const REQ = "https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-request";
+async function requestSkill(a: any, token: string) {
+  const q = String(a.task ?? a.query ?? "").trim().slice(0, 120);
+  if (q.length < 2) return { t: "어떤 일을 해 주는 스킬이 필요한지 문장으로 넣어 주세요.", e: true };
+  const r = await fetch(REQ, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ q, via: "connector" }) });
+  const j: any = await r.json().catch(() => ({ error: "잠시 뒤 다시 시도해 주세요." }));
+  if (j.error) return { t: j.error, e: !j.refused };
+  const items: any[] = Array.isArray(j.items) ? j.items : [];
+  const left = j.left == null ? "" : `\n오늘 남은 요청: ${j.left}번`;
+  if (!items.length) return { t: `GitHub에서도 "${q}"에 딱 맞는 스킬을 찾지 못했어요.${j.held ? ` 찾은 것 중 ${j.held}개는 안전 검사에 걸려 넣지 않았어요.` : ""} 이 낱말은 스킬북 수집 목록에 넣어 두어 앞으로 계속 찾아요. 다른 말로 다시 요청해 볼 수도 있어요.${left}`, e: false };
+  const nw = items.filter((x) => x.fresh).length;
+  const lines = items.map((x, i) =>
+    `${i + 1}. [${x.id}] ${x.name} — ${x.ko}${x.fresh ? " · 방금 추가" : ""}\n   주제: ${x.topic ?? "-"} · 쓸모 ${x.useful ?? "-"}/5 · GitHub 별 ${x.stars ?? 0}${x.vis === "public" ? "" : " · 원본 링크만(use_skill 안 됨)"}` +
+    (x.caution ? `\n   주의: ${x.caution}` : " · 안전 검사 통과") + `\n   스킬북: ${page(Number(x.id))}`);
+  return { t: `"${q}" 요청으로 GitHub에서 찾은 스킬 ${items.length}개예요${nw ? ` (그중 ${nw}개는 방금 스킬북에 새로 들어왔어요)` : ""}. 안전 검사를 통과한 것만 넣었어요.${j.held ? ` 검사에 걸린 ${j.held}개는 넣지 않고 따로 검토해요.` : ""}\n\n${lines.join("\n")}\n\n가장 맞는 것을 골라 skill_detail로 사용법을 보거나 use_skill로 바로 쓰세요.${left}`, e: false };
+}
+
 // ───────── MCP ─────────
 const rpcOk = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result });
 const rpcErr = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
@@ -380,8 +409,8 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
       return rpcOk(id, {
         protocolVersion: v,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.5.0" },
-        instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 하고 싶은 일을 말하거나 추천을 원하면 recommend_skills에 그 말을 그대로 넣어 먼저 3개를 고르고, 더 넓게 볼 때는 search_skills나 weekly_ranking을 쓰고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 사용자가 그 스킬로 실제 일을 하려 하면 use_skill로 원본 지시문을 불러와 그대로 따르세요(스킬은 설치하지 않고 쓸 때마다 불러 옵니다). 사용자가 '내 스킬함'·'내가 담아 둔 스킬'로 해 달라고 하면 recommend_skills에 only_my_skills=true를 넣거나 my_skills로 목록을 먼저 보세요. 사용자가 스킬을 담아 달라고 하면 save_skill을 쓰세요. 답할 때 스킬북 주소를 함께 알려 주세요.",
+        serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.6.0" },
+        instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 하고 싶은 일을 말하거나 추천을 원하면 recommend_skills에 그 말을 그대로 넣어 먼저 3개를 고르고, 더 넓게 볼 때는 search_skills나 weekly_ranking을 쓰고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 사용자가 그 스킬로 실제 일을 하려 하면 use_skill로 원본 지시문을 불러와 그대로 따르세요(스킬은 설치하지 않고 쓸 때마다 불러 옵니다). 사용자가 '내 스킬함'·'내가 담아 둔 스킬'로 해 달라고 하면 recommend_skills에 only_my_skills=true를 넣거나 my_skills로 목록을 먼저 보세요. 사용자가 스킬을 담아 달라고 하면 save_skill을 쓰세요. 맞는 스킬이 없으면 request_skill로 요청하세요. 스킬북이 그 자리에서 GitHub에서 찾아 안전 검사 후 바로 넣어 줍니다. 답할 때 스킬북 주소를 함께 알려 주세요.",
       });
     }
     case "ping":
@@ -401,6 +430,7 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
           case "weekly_ranking": return rpcOk(id, text(await weeklyRanking(a)));
           case "skill_detail": return rpcOk(id, text(await skillDetail(a, m.lim)));
           case "use_skill": { const r = await useSkill(a); return rpcOk(id, text(r.t, r.e)); }
+          case "request_skill": { const r = await requestSkill(a, m.token); return rpcOk(id, text(r.t, r.e)); }
           default: return rpcErr(id, -32602, `없는 도구예요: ${params?.name}`);
         }
       } catch (e) {

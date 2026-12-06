@@ -694,6 +694,27 @@ function search(){
  <div class="ask-ex" aria-label="이렇게 적어 보세요">${ASK_EX.map(x=>`<button type="button" class="ibtn" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
  <div id="sr"></div>`;
 }
+// 찾는 스킬이 없을 때: 요청하면 그 자리에서 GitHub에서 찾아 안전 검사 후 스킬북에 넣는다 (엣지함수 skillbook-request)
+const REQ='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-request';
+function reqBox(q){
+ if(!SESSION)return '';
+ return `<div class="notice" id="rqbox" style="margin-top:24px"><b>찾는 스킬이 없나요?</b><p style="margin:6px 0 12px">요청하면 지금 바로 GitHub에서 찾아 안전 검사를 하고, 한국어 설명을 붙여 스킬북에 넣어 드려요. 1분쯤 걸려요. (하루 5번)</p><button class="btn" type="button" data-req="${esc(q.trim())}">이 일에 맞는 스킬 찾아서 넣어 주세요</button><div id="rqout" role="status" aria-live="polite"></div></div>`;
+}
+function runRequest(btn){
+ const q=btn.dataset.req,o=document.getElementById('rqout');if(!q||!o||!SESSION)return;
+ btn.disabled=true;btn.textContent='찾는 중이에요…';
+ o.innerHTML=`<p style="margin:12px 0 0">GitHub에서 "${esc(q)}"에 맞는 스킬을 찾고, 안전 검사와 한국어 설명까지 붙이는 중이에요. 창을 닫지 말고 잠시만 기다려 주세요.</p>`;
+ fetch(REQ,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+SESSION.access_token},body:JSON.stringify({q})})
+ .then(r=>r.json().catch(()=>({error:'잠시 뒤 다시 해 주세요.'})))
+ .then(j=>{
+  btn.textContent='요청 완료';
+  if(j.error){o.innerHTML=`<p class="msg err" style="margin:12px 0 0">${esc(j.error)}</p>`;if(!j.refused)btn.disabled=false,btn.textContent='다시 요청하기';return}
+  const items=(Array.isArray(j.items)?j.items:[]),nw=items.filter(c=>c.fresh).length;
+  const held=+j.held||0,left=j.left==null?'':` · 오늘 남은 요청 ${+j.left}번`;
+  if(!items.length){o.innerHTML=`<p style="margin:12px 0 0">GitHub에서도 딱 맞는 스킬을 찾지 못했어요.${held?` 찾은 것 중 ${held}개는 안전 검사에 걸려 넣지 않았어요.`:''} 이 낱말은 수집 목록에 넣어 두었으니, 매일 도는 수집기가 계속 찾아볼게요.${left}</p>`;return}
+  o.innerHTML=`<h2 style="margin-top:20px">요청해서 찾은 스킬 <span class="num">${items.length}</span>개</h2><p style="color:var(--sub);font-size:14px">${nw?`<b style="color:var(--ink)">${nw}개는 방금 스킬북에 새로 들어왔어요.</b> `:''}안전 검사를 통과한 스킬만 넣었어요.${held?` 검사에 걸린 ${held}개는 넣지 않고 따로 검토해요.`:''}${left}</p><ol class="stations" style="--c:var(--ink)">${items.map((c,k)=>whCard(fromCard(c),k+1).replace('<a class="nm"',c.fresh?'<span class="chip new" style="margin-bottom:4px">방금 추가</span><br><a class="nm"':'<a class="nm"')).join('')}</ol>`;
+ }).catch(()=>{btn.disabled=false;btn.textContent='다시 요청하기';o.innerHTML='<p class="msg err" style="margin:12px 0 0">연결이 끊겼어요. 잠시 뒤 다시 해 주세요.</p>'});
+}
 function runSearch(q){
  const box=document.getElementById('sr');if(!box)return;
  const words=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -706,14 +727,14 @@ function runSearch(q){
    if(document.getElementById('q')?.value!==q)return;
    const seenN=new Set(),items=(r&&Array.isArray(r.items)?r.items:[]).filter(c=>{const n=String(c.name||'').toLowerCase();if(seenN.has(n))return false;seenN.add(n);return true});const wl=items.map(c=>({...fromCard(c),hits:+c.hits||0,matched:Array.isArray(c.matched)?c.matched.map(String):[],ranked:!!c.ranked}));
    const words=(r&&Array.isArray(r.words)?r.words:[]).map(String);
-   if(!wl.length){box.innerHTML=`<div class="notice">맞는 스킬을 못 찾았어요. "블로그", "엑셀", "상세페이지"처럼 하고 싶은 일의 핵심 낱말을 넣어 보세요.</div>`;return}
+   if(!wl.length){box.innerHTML=`<div class="notice">스킬북에서는 맞는 스킬을 못 찾았어요. "블로그", "엑셀", "상세페이지"처럼 핵심 낱말로 다시 찾아보거나, 아래에서 새 스킬을 요청해 보세요.</div>`+reqBox(q);return}
    const why=x=>`<p class="ko" style="font-size:14px;color:var(--sub)">맞은 말: ${x.matched.map(esc).join(' · ')}${x.ranked?' · <b style="color:var(--ink)">이번 주 순위 스킬</b>':''}</p>`;
    const card=(x,k,c)=>whCard(x,k).replace('</div></li>',why(x)+'</div></li>').replace('border-color:var(--line)',c?'border-color:var(--ink)':'border-color:var(--line)');
    const best=wl.slice(0,3),rest=wl.slice(3);
    box.innerHTML=`<p class="heard">이렇게 알아들었어요: ${words.map(w=>`<span class="chip">${esc(w)}</span>`).join(' ')}</p>
     <h2>가장 잘 맞는 3개</h2><ol class="stations best" style="--c:var(--ink)">${best.map((x,k)=>card(x,k+1,true)).join('')}</ol>
     ${rest.length?`<h2>더 찾은 스킬 <span class="num">${rest.length}</span>개</h2><ol class="stations" style="--c:var(--line)">${rest.map((x,k)=>card(x,k+4,false)).join('')}</ol>`:''}
-    ${wl.length>=cap&&!has('pro')?`<p style="color:var(--sub)">프로 요금제는 더 많이 볼 수 있어요.</p>`:''}`;
+    ${wl.length>=cap&&!has('pro')?`<p style="color:var(--sub)">프로 요금제는 더 많이 볼 수 있어요.</p>`:''}${reqBox(q)}`;
   }).catch(()=>{box.innerHTML='<div class="notice">검색하지 못했어요. 잠시 뒤 다시 해 주세요.</div>'})},450);
   return;
  }
@@ -1122,6 +1143,7 @@ V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data
  fetch(API+'?fn=rate',{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token,'Content-Type':'application/json'},body:JSON.stringify({id:+b.dataset.vid,vote:+b.dataset.vote})})
  .then(r=>r.ok?r.json():null).then(j=>{if(j)VOTES[+b.dataset.vid]=j}).catch(()=>{}).then(()=>render())});
 V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-jump]');if(!b)return;e.preventDefault();const t=document.getElementById(b.dataset.jump);if(t)t.scrollIntoView({behavior:'smooth'})});
+V.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('[data-req]');if(r)runRequest(r)});
 V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const q=document.getElementById('q');if(q){q.value=b.dataset.ask;runSearch(q.value);q.focus()}else{PENDQ=b.dataset.ask;location.hash='search'}});
 window.addEventListener('hashchange',render);
 render();

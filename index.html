@@ -142,7 +142,14 @@ footer{margin-top:56px;border-top:2px solid var(--ink);padding:20px 0 40px;font-
 .m-chat{padding:7px 10px;border-radius:10px;max-width:90%}.m-chat.me{background:var(--soft);justify-self:end}.m-chat.ai{border:1px solid var(--line)}.cmd{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:16px;overflow-x:auto}
 .cml,.cmc{list-style:none;padding:0;margin:0}.cmi{border-bottom:1px solid var(--line);padding:14px 0}.cmlink{display:grid;gap:4px;text-decoration:none;color:var(--ink)}.cmlink .cmk{justify-self:start}.cmt{font-size:19px;font-weight:800;overflow-wrap:anywhere}.cmpv{color:var(--sub);font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .cmi .meta,.cmpost .meta,.cmc .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px;color:var(--sub);margin-top:6px}
-.chip.cmk.tip{color:var(--blue);border-color:var(--blue)}.chip.cmk.idea{color:var(--amber);border-color:var(--amber)}.chip.cmk.question{color:var(--ok);border-color:var(--ok)}
+.chip.cmk.tip{color:var(--blue);border-color:var(--blue)}.chip.cmk.idea{color:var(--amber);border-color:var(--amber)}.chip.cmk.question{color:var(--ok);border-color:var(--ok)}.chip.cmk.result{color:var(--red);border-color:var(--red)}
+.cmthumb{width:100%;max-width:220px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--line);margin-top:4px}
+.cmimgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:16px 0}.cmimgs figure{margin:0}.cmimgs img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}.cmimgs figcaption{font-weight:800;font-size:14px;margin-top:4px}
+.rgrid{list-style:none;padding:0;margin:10px 0 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.rcard{display:grid;gap:6px;text-decoration:none;color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px}.rcard .meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--sub)}
+.rimgs{display:grid;gap:4px}.rimgs.two{grid-template-columns:1fr 1fr}.rim{position:relative;display:block}.rim img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}.rim em{position:absolute;left:6px;top:6px;background:var(--ink);color:var(--bg);font-style:normal;font-weight:800;font-size:12px;padding:1px 8px;border-radius:10px}
+.imgs{display:flex;flex-wrap:wrap;gap:10px}.imgp{display:grid;gap:4px;width:130px}.imgp img{width:130px;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.imgp select{font:inherit;font-size:14px;min-height:36px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)}
+.alr{list-style:none;padding:0;margin:0}.alr li{border-bottom:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.alr li.new{background:var(--soft);padding:10px;border-radius:10px}.alr .t{font-weight:800}.alr .ko{color:var(--sub);font-size:15px}.alr small{color:var(--sub)}
+.ibtn.fol{margin:0 0 10px}
 .cmbody{font-size:17px;line-height:1.75;margin:16px 0;overflow-wrap:anywhere}.cmc li{border-bottom:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
 .cmskill{display:grid;gap:2px;border:2px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink)}.cmskill small{color:var(--sub)}
 .lnk{background:none;border:0;padding:4px;color:var(--sub);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
@@ -337,7 +344,7 @@ function liveCard(e){
 function liveSection(tn,color){
  const t=liveTopic(tn);if(!t)return '';
  const es=t.entries,cap=has('basic')?10:3;
- return `<h2>${esc(tn)} TOP <span class="num">${es.length}</span></h2><ol class="stations" style="--c:${color}">${es.slice(0,cap).map(liveCard).join('')}</ol>${es.length>cap?upBox('basic',`${esc(tn)} 4~${es.length}위는 기본 요금제부터 볼 수 있어요.`):''}`;
+ return `<h2>${esc(tn)} TOP <span class="num">${es.length}</span></h2>${followBtn(tn)}<ol class="stations" style="--c:${color}">${es.slice(0,cap).map(liveCard).join('')}</ol>${es.length>cap?upBox('basic',`${esc(tn)} 4~${es.length}위는 기본 요금제부터 볼 수 있어요.`):''}`;
 }
 const whCard=(s,n)=>`<li class="st"><span class="stop num" style="border-color:var(--line);font-size:18px">${n}</span><div class="card"><a class="nm" href="#k-${+s.wid}">${esc(s.name)}</a>${s.caution?`<p class="ko" style="color:var(--red)">주의: ${esc(s.caution)}</p>`:''}<p class="ko">${esc(s.ko)}</p><div class="meta">${s.caution?'':'<span class="chip safe" title="자동 검사와 AI 검토에서 위험한 동작이 나오지 않았어요">✓ 안전 검사 통과</span>'}<span class="chip">${esc(s.topic)}</span><span class="chip">별 <span class="num">${s.star.toLocaleString('ko-KR')}</span>개</span>${s.copies>1?`<span class="chip">복사본 <span class="num">${s.copies}</span>곳</span>`:''}<span class="chip">${s.vis==='public'?esc(s.lic||'라이선스 있음'):'원본 링크만'}</span><a class="chip" href="${ghUrl(s)}">원본 보기</a></div></div></li>`;
 const BUNDLES=[
@@ -597,8 +604,8 @@ function kskill(id){
  if(!s&&CARDS[id])s=fromCard(CARDS[id]);
  if(!s)return `<h1>스킬을 찾지 못했어요</h1><p><a href="#idx">전체 주제 지수로</a></p>`;
  const hero=`<div class="hero" style="--c:var(--ink)"><p style="margin:10px 0 0;font-weight:700;color:var(--sub)">${esc(s.topic)}${e?` · <span class="num">${+e.rank}</span>위`:''}</p><h1 style="font-family:Figtree,sans-serif;overflow-wrap:anywhere">${esc(s.name)}</h1><p class="lead" style="color:var(--ink)">${esc(s.ko)}</p></div>`;
- if(!member)return hero+lockBox()+cmSkillBox(id);
- let h=hero;
+ if(!member)return hero+lockBox()+resultBox(id)+cmSkillBox(id);
+ let h=hero+saveBtn(id);
  if(s.repo)h+=`<div class="facts"><div class="fact"><small>쓸모 점수</small><span class="num">${s.useful?+s.useful:'-'}</span>/5</div><div class="fact"><small>GitHub 별</small><span class="num">${s.star.toLocaleString('ko-KR')}</span>개</div><div class="fact"><small>라이선스</small><span class="t">${s.vis==='public'?esc(s.lic||'있음'):'확인 안 됨 (원본 링크만)'}</span></div></div>`;
  if(s.caution)h+=`<div class="notice"><b>주의</b><br>${esc(s.caution)}</div>`;
  else h+=`<div class="safebox"><b>✓ 안전 검사 통과</b><span>모든 스킬은 들어올 때 자동 검사기가 원본을 훑어 위험한 명령, 몰래 정보를 내보내는 코드, 숨긴 지시를 찾아요. 걸린 스킬은 AI가 원본을 다시 읽고 판단해서, 위험하면 숨기고 애매하면 빨간 주의 표시를 붙여요. 이 스킬은 두 단계에서 문제가 나오지 않았어요.</span></div>`;
@@ -625,6 +632,7 @@ function kskill(id){
   h+=`<div class="notice">${esc(d.why||'설명을 만들지 못했어요.')}</div>`;
  }else h+=`<div class="notice">상세 설명을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>`;
  h+=voteBox(id);
+ h+=resultBox(id);
  h+=cmSkillBox(id);
  h+=`<div class="notice"><b>이 스킬을 쓰려면</b> 스킬북 커넥터를 한 번 연결하고, AI에게 "스킬북 스킬로 ○○ 해 줘"라고 말하면 돼요. <a href="#guide">그림으로 보는 연결 안내</a></div>`;
  if(s.repo)h+=`<h2>원본 정보</h2><table><tr><th>저장소</th><td><a href="${ghUrl(s)}">${esc(s.repo)}</a></td></tr><tr><th>집계</th><td>${LIVE?kdate(LIVE.week)+' 주간 지수':''}</td></tr></table>`;
@@ -761,6 +769,7 @@ function my(){
  <div class="facts"><div class="fact"><small>지금 요금제</small><span class="t">${P.name} · ${C.amt}${C.unit}</span></div><div class="fact"><small>무료 체험 남은 날</small><span class="num">${left}</span>일</div><div class="fact"><small>체험 끝나는 날</small><span class="t">${fmt(end)}</span></div><div class="fact"><small>자동결제</small><span class="t">${card&&!cancelled?'등록됨 · '+C.every+' '+C.amt+'원':'아직 없음'}</span></div></div>
  <h2>요금제 바꿔 보기</h2><p style="color:var(--sub)">시범판에서는 눌러서 바로 바꿔 보며 차이를 확인할 수 있어요.</p>
  <div class="tabs">${PLANS.map(x=>`<button class="ibtn" data-plan="${x.id}" ${x.id===plan?'aria-current="true"':''}>${x.name}</button>`).join('')}</div>${cycleTabs()}
+ <p><a class="btn line" href="#box">⭐ 내 스킬함 · 관심 주제 새 소식${MEST&&MEST.unread?` (${MEST.unread})`:''}</a></p>
  <h2>AI 커넥터 <small style="font-size:15px;color:var(--sub)">시험판</small></h2>${connBox()}
  <p><a class="btn line" href="#bundles">한국 업무 세트 보기</a></p>
  ${card&&!cancelled?`<p>체험이 끝나는 날부터 ${C.every} 같은 날 <b class="num">${C.amt}</b>원이 결제돼요.</p><button class="btn line" id="cancel">자동결제 해지하기</button>`:
@@ -866,7 +875,7 @@ function guide(){
 }
 // ===== 스킬 커뮤니티: 사용법·아이디어·질문 (읽기는 누구나, 쓰기는 로그인 회원) =====
 const CMAPI='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-community';
-const CMK={tip:'사용법',idea:'아이디어',question:'질문'};
+const CMK={tip:'사용법',idea:'아이디어',question:'질문',result:'써 본 결과'};
 const CML={},CMP={};let CMME,CMMSG='',CMBUSY=false;
 const cmHead=()=>SESSION?{Authorization:'Bearer '+SESSION.access_token}:{};
 const cmGet=q=>fetch(CMAPI+'?'+new URLSearchParams(q),{headers:cmHead()}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j&&j.error||'HTTP '+r.status);return j}));
@@ -883,13 +892,13 @@ function cmLoad(kind,skill,more){
  cmGet(q).then(j=>{CML[k]=more&&cur?{...j,posts:cur.posts.concat(j.posts)}:j}).catch(e=>{CML[k]={error:e.message,posts:[]}}).then(()=>{if(/^#cm/.test(location.hash))render()});
 }
 function cmCard(p){
- return `<li class="cmi"><a class="cmlink" href="#cp-${+p.id}"><span class="chip cmk ${esc(p.kind)}">${CMK[p.kind]||''}</span><span class="cmt">${esc(p.title)}</span><span class="cmpv">${esc(p.preview)}</span></a><div class="meta">${cmWho(p)}<span>${cmAgo(p.created_at)}</span>${p.skill_name?`<a class="chip" href="#k-${+p.skill_id}">${esc(p.skill_name)}</a>`:''}<span>♥ <span class="num">${+p.likes}</span></span><span>댓글 <span class="num">${+p.comments}</span></span></div></li>`;
+ return `<li class="cmi"><a class="cmlink" href="#cp-${+p.id}"><span class="chip cmk ${esc(p.kind)}">${CMK[p.kind]||''}</span><span class="cmt">${esc(p.title)}</span><span class="cmpv">${esc(p.preview)}</span>${p.images&&p.images[0]?`<img class="cmthumb" src="${imgUrl(p.images[0].p)}" alt="" loading="lazy">`:''}</a><div class="meta">${cmWho(p)}<span>${cmAgo(p.created_at)}</span>${p.skill_name?`<a class="chip" href="#k-${+p.skill_id}">${esc(p.skill_name)}</a>`:''}<span>♥ <span class="num">${+p.likes}</span></span><span>댓글 <span class="num">${+p.comments}</span></span></div></li>`;
 }
 function community(arg){
  // arg: '' | 'tip' | 'idea' | 'question' | 's123' (스킬별)
  const skill=/^s\d+$/.test(arg)?+arg.slice(1):null,kind=CMK[arg]?arg:null;
  const k=cmKey(kind,skill),L=CML[k];if(L===undefined)cmLoad(kind,skill);
- const tabs=skill?'':`<div class="cyc" role="group" aria-label="글 종류">${[['','전체'],['tip','사용법'],['idea','아이디어'],['question','질문']].map(([v,l])=>`<a class="ibtn" href="#cm${v?'-'+v:''}" ${(kind||'')===v?'aria-current="true"':''}>${l}</a>`).join('')}</div>`;
+ const tabs=skill?'':`<div class="cyc" role="group" aria-label="글 종류">${[['','전체'],['result','써 본 결과'],['tip','사용법'],['idea','아이디어'],['question','질문']].map(([v,l])=>`<a class="ibtn" href="#cm${v?'-'+v:''}" ${(kind||'')===v?'aria-current="true"':''}>${l}</a>`).join('')}</div>`;
  const write=`<a class="btn" href="#cw${skill?'-'+skill:''}" style="margin:8px 0 18px">${skill?'이 스킬 이야기 쓰기':'글쓰기'}</a>`;
  let h=skill?`<p style="margin:16px 0 0"><a href="#cm">← 커뮤니티 전체</a></p><h1>${L&&L.skill_name?esc(L.skill_name):'스킬'} 이야기</h1><p class="lead">이 스킬을 써 본 회원들의 사용법·아이디어·질문이에요.${L&&L.skill_name?` <a href="#k-${skill}">스킬 설명 보기</a>`:''}</p>`
   :`<h1>스킬 커뮤니티</h1><p class="lead">스킬을 이렇게 써 봤다, 이렇게 엮으면 좋다, 이건 어떻게 하냐. 회원끼리 나누는 곳이에요.</p>`;
@@ -908,7 +917,7 @@ function cmPostView(id){
  if(!d)return back+`<p>불러오는 중이에요…</p>`;
  if(d.error)return back+`<h1>글을 볼 수 없어요</h1><p>${esc(d.error)}</p>`;
  const p=d.post,me=SESSION&&member,admin=CMME&&CMME.admin;
- let h=back+`<article class="cmpost"><p class="meta" style="margin:14px 0 6px"><span class="chip cmk ${esc(p.kind)}">${CMK[p.kind]||''}</span>${p.skill_name?`<a class="chip" href="#k-${+p.skill_id}">${esc(p.skill_name)}</a>`:''}${p.hidden?'<span class="chip err">숨긴 글</span>':''}</p><h1 style="overflow-wrap:anywhere">${esc(p.title)}</h1><p class="meta">${cmWho(p)}<span>${cmAgo(p.created_at)}</span></p><div class="cmbody">${cmText(p.body)}</div>`;
+ let h=back+`<article class="cmpost"><p class="meta" style="margin:14px 0 6px"><span class="chip cmk ${esc(p.kind)}">${CMK[p.kind]||''}</span>${p.skill_name?`<a class="chip" href="#k-${+p.skill_id}">${esc(p.skill_name)}</a>`:''}${p.hidden?'<span class="chip err">숨긴 글</span>':''}</p><h1 style="overflow-wrap:anywhere">${esc(p.title)}</h1><p class="meta">${cmWho(p)}<span>${cmAgo(p.created_at)}</span></p><div class="cmbody">${cmText(p.body)}</div>${(p.images||[]).length?`<div class="cmimgs">${p.images.map(x=>`<figure><a href="${imgUrl(x.p)}" target="_blank" rel="noopener"><img src="${imgUrl(x.p)}" alt="${x.l==='before'?'쓰기 전':x.l==='after'?'쓴 뒤':'결과'} 사진" loading="lazy"></a>${x.l?`<figcaption>${x.l==='before'?'쓰기 전':'쓴 뒤'}</figcaption>`:''}</figure>`).join('')}</div>`:''}`;
  if(p.skill_name&&p.skill_ko)h+=`<a class="card cmskill" href="#k-${+p.skill_id}"><small>이 글의 스킬</small><b>${esc(p.skill_name)}</b><span class="ko">${esc(p.skill_ko)}</span></a>`;
  h+=`<div class="votes" style="margin:16px 0">${me?`<button class="ibtn vote${p.liked?' on':''}" data-cmlike="${+p.id}" aria-pressed="${!!p.liked}">♥ 도움 됐어요 <span class="num">${+p.likes}</span></button>`:`<span class="chip">♥ <span class="num">${+p.likes}</span></span>`}${me&&(p.mine||admin)?`<button class="ibtn" data-cmdel="post" data-cmid="${+p.id}">지우기</button>`:''}${me&&!p.mine?`<button class="ibtn" data-cmrep="post" data-cmid="${+p.id}">신고</button>`:''}</div></article>`;
  h+=`<p class="msg" id="cmm" role="status">${esc(CMMSG)}</p>`;CMMSG='';
@@ -919,21 +928,103 @@ function cmPostView(id){
  }else h+=`<div class="notice">회원이 되면 댓글을 달고 도움 된 글에 ♥를 누를 수 있어요. <a href="#join">무료로 시작하기</a></div>`;
  return h;
 }
-function cmWrite(skill){
- skill=+skill||null;
+function cmWrite(arg){
+ const res=/-r$/.test(arg||''),skill=parseInt(arg,10)||null;
+ if(CMIMGS.wfor!==arg){CMIMGS.forEach(x=>URL.revokeObjectURL(x.url));CMIMGS=[];CMIMGS.wfor=arg}
  const head=`<p style="margin:16px 0 0"><a href="${skill?'#cm-s'+skill:'#cm'}">← 커뮤니티</a></p><h1>글쓰기</h1>`;
  if(!SESSION||!member)return head+`<div class="notice">글은 회원만 쓸 수 있어요. 읽기는 누구나 할 수 있어요.</div><a class="btn" href="#join">무료로 시작하기</a>`;
  if(CMME===undefined)cmLoadMe();
  let sname='';if(skill){const L=CML[cmKey(null,skill)];if(L&&L.skill_name)sname=L.skill_name;else if(CARDS[skill])sname=CARDS[skill].name;else{if(L===undefined)cmLoad(null,skill);sname='스킬 #'+skill}}
- return head+`<form id="cmwf"><fieldset class="cmkinds"><legend class="f">어떤 글인가요?</legend>${[['tip','사용법','이렇게 써 봤어요'],['idea','아이디어','이렇게 쓰면 좋겠어요'],['question','질문','이건 어떻게 해요?']].map(([v,l,s],i)=>`<label class="check"><input type="radio" name="cmk" value="${v}" ${i===0?'checked':''}><span><b>${l}</b> · ${s}</span></label>`).join('')}</fieldset>
+ return head+`<form id="cmwf"><fieldset class="cmkinds"><legend class="f">어떤 글인가요?</legend>${[...(skill?[['result','써 본 결과','전후 사진과 함께 결과 보여 주기']]:[]),['tip','사용법','이렇게 써 봤어요'],['idea','아이디어','이렇게 쓰면 좋겠어요'],['question','질문','이건 어떻게 해요?']].map(([v,l,s],i)=>`<label class="check"><input type="radio" name="cmk" value="${v}" ${(res?v==='result':i===0)?'checked':''}><span><b>${l}</b> · ${s}</span></label>`).join('')}</fieldset>
  ${skill?`<p class="notice" style="margin:8px 0">연결된 스킬: <b>${esc(sname)}</b> <input type="hidden" id="cmsk" value="${skill}"></p>`:`<p style="color:var(--sub);font-size:14px">특정 스킬 이야기라면 스킬 설명 화면의 "이 스킬 이야기 쓰기"로 들어오면 스킬이 함께 연결돼요.</p>`}
  ${CMME&&!CMME.has_nick?`<label class="f" for="cmnick">별명 (처음 한 번만, 2~12자)</label><input id="cmnick" type="text" maxlength="12" placeholder="예: 꽃집사장" style="margin-bottom:12px">`:CMME?`<p style="margin:4px 0 12px">글쓴이: <b>${esc(CMME.nick)}</b></p>`:''}
  <label class="f" for="cmt">제목</label><input id="cmt" type="text" maxlength="80" placeholder="예: 상세페이지 스킬로 30분 만에 상품 10개 올린 방법">
  <label class="f" for="cmb" style="margin-top:12px">내용</label><textarea id="cmb" rows="10" maxlength="3000" placeholder="어떤 일에, 어떻게 말해서, 어떤 결과가 나왔는지 쓰면 다른 회원에게 큰 도움이 돼요."></textarea>
+ <div id="cmimgw" style="margin-top:12px">${imgPicker()}</div>
  <p style="color:var(--sub);font-size:14px">광고·개인정보(전화번호, 주소 등)는 올리지 말아 주세요. 신고가 3번 쌓이면 글이 자동으로 숨겨져요.</p>
  <button class="btn" type="submit" id="cmws">올리기</button><p class="msg err" id="cmwe" role="status"></p></form>`;
 }
 const cmSkillBox=id=>`<div class="notice"><b>써 본 회원들의 이야기</b><br>이 스킬을 어떻게 썼는지, 어떤 아이디어가 있는지 나눠요. <a href="#cm-s${+id}">이야기 보기</a> · <a href="#cw-${+id}">이 스킬 이야기 쓰기</a></div>`;
+// ===== 내 스킬함 · 관심 주제 알림 (회원만, 엣지함수 skillbook-me) · 써 본 결과 사진 =====
+const MEAPI='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-me';
+const IMGBASE='https://pqqkugazcwmscwcoviww.supabase.co/storage/v1/object/public/community/';
+const imgUrl=p=>IMGBASE+String(p).split('/').map(encodeURIComponent).join('/');
+let MEST,MEBOX,MEALR,MEMSG='';const RES={};
+const meGet=fn=>fetch(MEAPI+'?fn='+fn,{headers:cmHead()}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j&&j.error||'HTTP '+r.status);return j}));
+const mePost=(fn,body)=>fetch(MEAPI+'?fn='+fn,{method:'POST',headers:{...cmHead(),'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(r=>r.json().catch(()=>({})).then(j=>{if(!r.ok)throw new Error(j&&j.error||'잠시 뒤 다시 해 주세요.');return j}));
+function meLoad(){if(!SESSION||!member){MEST=null;return}MEST=null;meGet('state').then(j=>{MEST={saved:new Set((j.saved||[]).map(Number)),follows:new Set(j.follows||[]),unread:+j.unread||0}}).catch(()=>{MEST={saved:new Set(),follows:new Set(),unread:0,error:1}}).then(()=>render())}
+const meOn=()=>SESSION&&member&&MEST;
+const saveBtn=id=>meOn()?`<div class="votes" style="margin:12px 0"><button class="ibtn vote${MEST.saved.has(+id)?' on':''}" data-save="${+id}" aria-pressed="${MEST.saved.has(+id)}">${MEST.saved.has(+id)?'★ 내 스킬함에 담김':'☆ 내 스킬함에 담기'}</button>${MEST.saved.has(+id)?'<a class="ibtn" href="#box">내 스킬함 보기</a>':''}</div>`:'';
+const followBtn=tn=>meOn()?`<button class="ibtn vote fol${MEST.follows.has(tn)?' on':''}" data-follow="${esc(tn)}" aria-pressed="${MEST.follows.has(tn)}">${MEST.follows.has(tn)?'🔔 알림 받는 중':'🔔 이 주제 새 소식 받기'}</button>`:'';
+// 써 본 결과(사진 붙은 글) — 스킬 설명 화면
+function resultBox(id){
+ id=+id;const R=RES[id];
+ if(R===undefined){RES[id]=null;cmGet({fn:'results',skill:id}).then(j=>{RES[id]=j.posts||[]}).catch(()=>{RES[id]=[]}).then(()=>{if(location.hash==='#k-'+id)render()})}
+ const up=SESSION&&member?`<a class="ibtn" href="#cw-${id}-r">📷 내 결과 올리기</a>`:'';
+ let h=`<h2>써 본 결과</h2>`;
+ if(!R)return h+`<p style="color:var(--sub)">불러오는 중이에요…</p>`;
+ if(!R.length)return h+`<p style="color:var(--sub)">아직 올라온 결과 사진이 없어요.${SESSION&&member?' 써 보셨다면 전후 사진을 첫 번째로 올려 주세요.':''}</p>${up}`;
+ h+=`<ul class="rgrid">${R.map(p=>{const im=p.images||[],b=im.find(x=>x.l==='before'),a=im.find(x=>x.l==='after');const pair=b&&a?[b,a]:[im[0]];
+  return `<li><a href="#cp-${+p.id}" class="rcard"><span class="rimgs${pair.length>1?' two':''}">${pair.map(x=>`<span class="rim"><img src="${imgUrl(x.p)}" alt="${x.l==='before'?'쓰기 전':x.l==='after'?'쓴 뒤':'결과'} 사진" loading="lazy">${x.l?`<em>${x.l==='before'?'전':'후'}</em>`:''}</span>`).join('')}</span><b>${esc(p.title)}</b><span class="meta">${cmWho(p)}<span>${cmAgo(p.created_at)}</span><span>♥ <span class="num">${+p.likes}</span></span></span></a></li>`}).join('')}</ul>${up}`;
+ return h;
+}
+// 내 스킬함 화면 (#box): 새 소식, 알림 받는 주제, 담은 스킬
+function myBox(){
+ const head=`<h1>내 스킬함</h1><p class="lead">담아 둔 스킬과 관심 주제 새 소식을 모아 봐요.</p>`;
+ if(!SESSION||!member)return head+`<div class="notice">내 스킬함은 회원만 쓸 수 있어요.</div><a class="btn" href="#join">무료로 시작하기</a>`;
+ if(MEBOX===undefined){MEBOX=null;meGet('saved').then(j=>{MEBOX=j.items||[]}).catch(e=>{MEBOX={error:e.message}}).then(()=>{if(location.hash==='#box')render()})}
+ if(MEALR===undefined){MEALR=null;meGet('alerts').then(j=>{MEALR=j.items||[];if(MEST&&MEST.unread)mePost('seen').then(()=>{if(MEST)MEST.unread=0;render()}).catch(()=>{})}).catch(()=>{MEALR=[]}).then(()=>{if(location.hash==='#box')render()})}
+ let h=head+`<p class="msg" role="status">${esc(MEMSG)}</p>`;MEMSG='';
+ h+=`<h2>관심 주제 새 소식</h2>`;
+ if(!MEST||!MEST.follows.size)h+=`<p style="color:var(--sub)">아직 알림 받는 주제가 없어요. 아래에서 주제를 고르거나, 주제 순위 화면의 <b>🔔 이 주제 새 소식 받기</b>를 누르세요. 주제에 새 1위가 나오거나 TOP 10에 새 스킬이 들어오면 여기에 알려 드려요.</p>`;
+ else if(!MEALR)h+=`<p>불러오는 중이에요…</p>`;
+ else if(!MEALR.length)h+=`<p style="color:var(--sub)">최근 30일 동안 새 소식이 없어요. 순위는 매일 새벽에 다시 매기고, 바뀌면 여기에 나와요.</p>`;
+ else h+=`<ul class="alr">${MEALR.map(a=>`<li${a.unread?' class="new"':''}><span class="chip ${a.kind==='top1'?'new':''}">${a.kind==='top1'?'새 1위':'새로 '+(+a.rank)+'위'}</span> <span class="t">${esc(a.topic)}</span> · <a href="#k-${+a.skill_id}">${esc(a.name)}</a><br><span class="ko">${esc(a.ko||'')}</span> <small>${cmAgo(a.at)}</small></li>`).join('')}</ul>`;
+ h+=`<h2>알림 받는 주제</h2>`;
+ if(MEST&&MEST.follows.size)h+=`<div class="votes">${[...MEST.follows].map(t=>`<button class="ibtn vote on" data-follow="${esc(t)}" aria-label="${esc(t)} 알림 끄기">${esc(t)} ✕</button>`).join('')}</div>`;
+ if(LIVE){const left=LIVE.index.map(t=>t.topic).filter(t=>!(MEST&&MEST.follows.has(t)));
+  if(left.length)h+=`<form id="folf" class="msearch" style="margin-top:12px"><select id="folt" aria-label="알림 받을 주제 고르기" style="flex:1;min-height:44px;font:inherit;border:2px solid var(--ink);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink)"><option value="">주제 고르기…</option>${left.map(t=>`<option>${esc(t)}</option>`).join('')}</select><button class="ibtn" type="submit">알림 받기</button></form>`}
+ h+=`<p style="color:var(--sub);font-size:14px">새 소식은 이 화면과 위쪽 <b>내 정보</b> 버튼의 숫자로 알려 드려요. 메일은 보내지 않아요.</p>`;
+ h+=`<h2>담아 둔 스킬 ${Array.isArray(MEBOX)?`<span class="num">${MEBOX.length}</span>`:''}</h2>`;
+ if(!MEBOX)h+=`<p>불러오는 중이에요…</p>`;
+ else if(MEBOX.error)h+=`<div class="notice">불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>`;
+ else if(!MEBOX.length)h+=`<p style="color:var(--sub)">아직 담은 스킬이 없어요. 스킬 설명 화면에서 <b>☆ 내 스킬함에 담기</b>를 누르세요.</p>`;
+ else h+=`<ol class="stations" style="--c:var(--ink)">${MEBOX.map((s,i)=>`<li class="st"><span class="stop num">${i+1}</span><div class="card"><a class="nm" href="#k-${+s.id}">${esc(s.name)}</a><p class="ko">${esc(s.ko||'')}</p><div class="meta"><span class="chip">${esc(s.topic||'')}</span>${s.rank?`<span class="chip new">이번 주 <span class="num">${+s.rank}</span>위</span>`:''}${s.caution?'<span class="chip" style="color:var(--red);border-color:var(--red)">주의</span>':''}<button class="lnk" data-save="${+s.id}" data-off="1">빼기</button></div></div></li>`).join('')}</ol>`;
+ h+=`<div class="notice"><b>AI에서 바로 쓰기</b><br>스킬북 커넥터를 연결한 AI에게 <b>"내 스킬함에 있는 스킬로 ○○ 해 줘"</b>라고 말하면 여기 담긴 스킬 중에서 골라 바로 써요. "이 스킬 내 스킬함에 담아 줘"라고 말해도 담겨요. <a href="#guide">커넥터 연결 안내</a></div>`;
+ return h;
+}
+V.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-save],[data-follow]');if(!b||!SESSION)return;
+ b.disabled=true;
+ if(b.dataset.save){const id=+b.dataset.save,on=b.dataset.off?false:!(MEST&&MEST.saved.has(id));
+  mePost('save',{skill_id:id,on}).then(j=>{if(MEST){j.saved?MEST.saved.add(id):MEST.saved.delete(id)}if(Array.isArray(MEBOX)&&!j.saved)MEBOX=MEBOX.filter(x=>+x.id!==id);else MEBOX=undefined}).catch(err=>{MEMSG=err.message;alert(err.message)}).then(()=>render());return}
+ const t=b.dataset.follow,on=!(MEST&&MEST.follows.has(t));
+ mePost('follow',{topic:t,on}).then(j=>{if(MEST){j.follow?MEST.follows.add(t):MEST.follows.delete(t)}MEALR=undefined}).catch(err=>{alert(err.message)}).then(()=>render());
+});
+V.addEventListener('submit',e=>{
+ if(e.target.id!=='folf')return;e.preventDefault();e.stopImmediatePropagation();
+ const t=document.getElementById('folt').value;if(!t)return;
+ mePost('follow',{topic:t,on:true}).then(()=>{if(MEST)MEST.follows.add(t);MEALR=undefined}).catch(err=>{MEMSG=err.message}).then(()=>render());
+},true);
+// 사진 줄이기: 긴 쪽 1600px, webp(안 되면 jpg)로 → 보통 300KB 안팎
+const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  c.toBlob(b=>{if(b&&b.type==='image/webp'&&b.size<=2e6)ok(b);else c.toBlob(b2=>b2&&b2.size<=2e6?ok(b2):no(new Error('사진이 너무 커요. 다른 사진을 골라 주세요.')),'image/jpeg',.82)},'image/webp',.8)};
+ im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('사진을 열지 못했어요. jpg·png 사진을 골라 주세요.'))};im.src=u});
+let CMIMGS=[];
+const imgPicker=()=>`<fieldset class="cmkinds"><legend class="f">결과 사진 <small style="color:var(--sub);font-weight:400">(4장까지, 전·후를 고르면 스킬 화면에 나란히 보여요)</small></legend>
+ <div class="imgs">${CMIMGS.map((x,i)=>`<div class="imgp"><img src="${x.url}" alt="고른 사진 ${i+1}"><select data-imgl="${i}" aria-label="사진 ${i+1} 종류"><option value="">설명 없음</option><option value="before" ${x.l==='before'?'selected':''}>쓰기 전</option><option value="after" ${x.l==='after'?'selected':''}>쓴 뒤</option></select><button type="button" class="lnk" data-imgx="${i}">빼기</button></div>`).join('')}</div>
+ ${CMIMGS.length<4?`<label class="ibtn" style="margin-top:8px;cursor:pointer">📷 사진 고르기<input type="file" id="cmimg" accept="image/jpeg,image/png,image/webp" multiple hidden></label>`:''}
+ <p style="color:var(--sub);font-size:14px;margin:6px 0 0">얼굴·전화번호·주소 같은 개인정보가 보이지 않게 가려 주세요. 사진은 올리기 전에 자동으로 줄여요.</p></fieldset>`;
+const imgRefresh=()=>{const w=document.getElementById('cmimgw');if(w)w.innerHTML=imgPicker()};
+V.addEventListener('change',e=>{
+ if(e.target.id==='cmimg'){const fs=[...e.target.files].slice(0,4-CMIMGS.length);for(const f of fs)CMIMGS.push({f,url:URL.createObjectURL(f),l:CMIMGS.length===0?'before':CMIMGS.length===1?'after':''});imgRefresh();return}
+ if(e.target.dataset&&e.target.dataset.imgl!==undefined){const x=CMIMGS[+e.target.dataset.imgl];if(x)x.l=e.target.value}
+});
+V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-imgx]');if(!b)return;const i=+b.dataset.imgx;URL.revokeObjectURL(CMIMGS[i].url);CMIMGS.splice(i,1);imgRefresh()});
+async function upImages(m){const out=[];for(let i=0;i<CMIMGS.length;i++){m.textContent=`사진 올리는 중… (${i+1}/${CMIMGS.length})`;const x=CMIMGS[i];const b=await shrink(x.f);
+ const r=await fetch(CMAPI+'?fn=image',{method:'POST',headers:{...cmHead(),'Content-Type':b.type},body:b});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'사진을 올리지 못했어요.');out.push({p:j.path,l:x.l})}m.textContent='';return out}
+
 V.addEventListener('submit',e=>{
  if(e.target.id!=='cmwf'&&e.target.id!=='cmcf')return;
  e.preventDefault();e.stopImmediatePropagation();if(CMBUSY)return;
@@ -943,9 +1034,10 @@ V.addEventListener('submit',e=>{
   if(title.length<2){m.textContent='제목을 2자 이상 써 주세요.';return}
   if(body.length<5){m.textContent='내용을 5자 이상 써 주세요.';return}
   const kind=(e.target.querySelector('input[name=cmk]:checked')||{}).value||'tip',sk=document.getElementById('cmsk');
+  if(kind==='result'&&!CMIMGS.length){m.textContent='써 본 결과 글에는 결과 사진을 1장 이상 붙여 주세요.';return}
   CMBUSY=true;document.getElementById('cmws').disabled=true;m.textContent='';
-  cmPost('write',{kind,title,body,skill_id:sk?+sk.value:null,nick:nick.trim()||undefined}).then(j=>{
-   for(const k in CML)delete CML[k];if(nick)CMME=undefined;location.hash='cp-'+j.id;
+  upImages(m).then(images=>cmPost('write',{kind,title,body,images,skill_id:sk?+sk.value:null,nick:nick.trim()||undefined})).then(j=>{
+   for(const k in CML)delete CML[k];if(sk)delete RES[+sk.value];CMIMGS.forEach(x=>URL.revokeObjectURL(x.url));CMIMGS=[];if(nick)CMME=undefined;location.hash='cp-'+j.id;
   }).catch(err=>{m.textContent=err.message;document.getElementById('cmws').disabled=false}).then(()=>{CMBUSY=false});
   return;
  }
@@ -989,11 +1081,13 @@ function render(){
  else if(h==='cm'||h.startsWith('cm-'))html=community(h.slice(3));
  else if(h.startsWith('cp-'))html=cmPostView(h.slice(3));
  else if(h==='cw'||h.startsWith('cw-'))html=cmWrite(h.slice(3));
+ else if(h==='box')html=myBox();
  else html=home();
  if(/^(idx|wh|i-|w-)/.test(h))html=`<form id="ms" role="search" class="msearch"><input id="mq" type="search" placeholder="스킬 검색 (예: 상세페이지, 경쟁사)" aria-label="스킬 검색" autocomplete="off"><button class="ibtn" type="submit">검색</button></form>`+html;
  V.innerHTML=html;
  if(h==='search'&&PENDQ){const q=document.getElementById('q');if(q){q.value=PENDQ;runSearch(PENDQ)}PENDQ=''}
- const a=document.getElementById('acct');a.textContent=member?'내 정보':'무료 시작';a.href=member?'#my':'#join';
+ if(SESSION&&member&&MEST===undefined)meLoad();
+ const a=document.getElementById('acct'),nu=MEST&&MEST.unread;a.textContent=member?(nu?`내 정보 🔔${nu>99?'99+':nu}`:'내 정보'):'무료 시작';a.href=member?(nu?'#box':'#my'):'#join';a.setAttribute('aria-label',member?(nu?`새 소식 ${nu}개, 내 스킬함`:'내 정보'):'무료 시작');
  window.scrollTo(0,0);
 }
 document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF}</p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>설명은 브리딩 스킬북이 직접 썼어요. 사이트에는 스킬 원문을 싣지 않고, AI 커넥터는 오픈소스 라이선스가 확인된 스킬만 출처·라이선스와 함께 원본 그대로 전해요. 각 스킬의 저작권은 원작자에게 있어요.</p><p><a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보처리방침</b></a></p>`;
@@ -1058,7 +1152,7 @@ const reRender=()=>{const q=document.getElementById('q');const keep=q?q.value:''
 const OAUTH_BACK=()=>{try{const p=JSON.parse(localStorage.getItem('bsb_oauth')||'null');if(p&&p.id&&Date.now()-p.t<15*60e3){localStorage.removeItem('bsb_oauth');location.replace('oauth.html?authorization_id='+encodeURIComponent(p.id));return true}if(p)localStorage.removeItem('bsb_oauth')}catch(e){}return false};
 {const aid=new URLSearchParams(location.search).get('authorization_id');if(aid)location.replace('oauth.html?authorization_id='+encodeURIComponent(aid))}
 if(SBC)SBC.auth.onAuthStateChange((ev,s)=>{
- SESSION=s||null;if(s&&OAUTH_BACK())return;for(const k in DET)delete DET[k];CMME=undefined;for(const k in CMP)delete CMP[k];for(const k in CML)delete CML[k];
+ SESSION=s||null;if(s&&OAUTH_BACK())return;for(const k in DET)delete DET[k];CMME=undefined;MEST=undefined;MEBOX=undefined;MEALR=undefined;for(const k in CMP)delete CMP[k];for(const k in CML)delete CML[k];
  setTimeout(()=>loadMe().then(()=>{
   if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname+(member?'#my':location.hash));
   else if(ev==='SIGNED_IN'&&member&&(!location.hash||location.hash==='#join'))location.hash='my';

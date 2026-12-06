@@ -73,10 +73,34 @@ const TOOLS = [
     description: "사용자가 하고 싶은 일을 문장 그대로 넣으면(예: '스마트스토어 상세페이지 만들고 싶어요'), 스킬북이 낱말과 비슷한 말을 알아듣고 가장 잘 맞는 스킬 3개를 골라 각각 왜 맞는지, 처음 쓰는 순서, 바로 쓰는 문장까지 한 번에 알려 줍니다. 사용자가 '이 일에 맞는 스킬 찾아 줘', '추천해 줘'라고 하면 가장 먼저 부르세요.",
     inputSchema: {
       type: "object",
-      properties: { task: { type: "string", description: "하고 싶은 일 (사용자 말 그대로, 예: '블로그 글 쓰고 싶어요')" } },
+      properties: {
+        task: { type: "string", description: "하고 싶은 일 (사용자 말 그대로, 예: '블로그 글 쓰고 싶어요')" },
+        only_my_skills: { type: "boolean", description: "true면 사용자의 '내 스킬함'에 담긴 스킬 중에서만 고릅니다. 사용자가 '내 스킬함에 있는 걸로', '내가 담아 둔 스킬로'라고 하면 true로 부르세요." },
+      },
       required: ["task"],
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "my_skills",
+    title: "내 스킬함",
+    description: "사용자가 스킬북 사이트나 save_skill로 '내 스킬함'에 담아 둔 스킬 목록(번호·이름·설명·이번 주 순위)을 보여 줍니다. 사용자가 '내 스킬함', '내가 담아 둔 스킬', '즐겨찾기한 스킬'을 말하면 부르세요. 할 일이 함께 있으면 recommend_skills에 only_my_skills=true로 부르는 게 더 좋아요.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "save_skill",
+    title: "내 스킬함에 담기·빼기",
+    description: "스킬을 사용자의 '내 스킬함'에 담거나(remove 없음) 뺍니다(remove=true). 사용자가 '이거 담아 줘', '즐겨찾기 해 줘', '스킬함에서 빼 줘'라고 할 때만 부르세요. 담은 스킬은 스킬북 사이트의 내 스킬함에도 같이 보여요.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "integer", description: "스킬 번호 (예: 12345)" },
+        remove: { type: "boolean", description: "true면 내 스킬함에서 뺍니다" },
+      },
+      required: ["id"],
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
     name: "search_skills",
@@ -186,15 +210,24 @@ async function searchSkills(a: any) {
   return `"${q}" 검색 결과 ${rows.length}개 (낱말이 많이 맞는 순, 같으면 쓸모·인기순)\n\n${lines.join("\n")}\n\n자세한 사용법은 skill_detail에 번호를 넣어 보세요.`;
 }
 
-async function recommendSkills(a: any) {
+async function recommendSkills(a: any, uid: string) {
   const q = String(a.task ?? a.query ?? "").trim().slice(0, 100);
   if (!q) return "하고 싶은 일을 문장으로 넣어 주세요. 예: '스마트스토어 상세페이지 만들고 싶어요'";
-  const [r] = await sql`select public.skillbook_find(${q}, 12) j`;
+  const mine = a.only_my_skills === true;
+  let box: Set<number> | null = null;
+  if (mine) {
+    const ids = await sql`select skill_id from skillbook.saved where user_id = ${uid}`;
+    if (!ids.length) return `내 스킬함이 비어 있어요. 스킬북 사이트(${SITE})의 스킬 화면에서 '내 스킬함에 담기'를 누르거나, 마음에 드는 스킬을 save_skill로 담아 달라고 하세요. 지금은 only_my_skills 없이 다시 불러 전체에서 추천할 수 있어요.`;
+    box = new Set(ids.map((x: any) => Number(x.skill_id)));
+  }
+  const [r] = await sql`select public.skillbook_find(${q}, ${mine ? 200 : 12}) j`;
   const words: string[] = Array.isArray(r.j?.words) ? r.j.words : [];
   const seen = new Set<string>();
   const items = (Array.isArray(r.j?.items) ? r.j.items : []).filter((x: any) => {
+    if (box && !box.has(Number(x.id))) return false;
     const n = String(x.name).toLowerCase(); if (seen.has(n)) return false; seen.add(n); return true;
   }).slice(0, 3);
+  if (!items.length && mine) return `내 스킬함에서 "${q}"에 맞는 스킬을 찾지 못했어요. my_skills로 담긴 스킬을 보여 주고 고르게 하거나, only_my_skills 없이 다시 불러 전체에서 추천하세요.`;
   if (!items.length) return `"${q}"에 맞는 스킬을 찾지 못했어요. 핵심 낱말(예: 블로그, 엑셀, 상세페이지)을 넣어 다시 불러 주세요. 그래도 없으면 request_skill로 새 스킬을 요청하면 스킬북이 바로 찾아 넣어 드려요.`;
   const ids = items.map((x: any) => Number(x.id));
   const det = await sql`select skill_id, who, prompts, steps from skillbook.details where skill_id = any(${ids}::bigint[]) and failed is null`;
@@ -211,7 +244,30 @@ async function recommendSkills(a: any) {
     t += `\n   스킬북: ${page(Number(x.id))}`;
     return t;
   });
-  return `"${q}" → 알아들은 낱말: ${words.join(", ")}\n가장 잘 맞는 스킬 3개예요.\n\n${out.join("\n\n")}\n\n더 자세한 사용법은 skill_detail, 바로 일을 시작하려면 use_skill에 번호를 넣으세요.`;
+  return `"${q}" → 알아들은 낱말: ${words.join(", ")}\n${mine ? "내 스킬함에서 " : ""}가장 잘 맞는 스킬 ${items.length}개예요.\n\n${out.join("\n\n")}\n\n더 자세한 사용법은 skill_detail, 바로 일을 시작하려면 use_skill에 번호를 넣으세요.`;
+}
+
+async function mySkills(uid: string) {
+  const [r] = await sql`select skillbook.saved_list(${uid}::uuid) j`;
+  const L: any[] = Array.isArray(r.j) ? r.j : [];
+  if (!L.length) return `내 스킬함이 비어 있어요. 스킬북 사이트(${SITE})의 스킬 화면에서 '내 스킬함에 담기'를 누르거나, 마음에 드는 스킬을 담아 달라고 말해 주세요.`;
+  return `내 스킬함 ${L.length}개 (최근에 담은 순)\n\n` + L.map((x, i) =>
+    `${i + 1}. [${x.id}] ${x.name} — ${x.ko ?? ""}\n   주제: ${x.topic ?? "-"}${x.rank ? ` · 이번 주 ${x.rank}위` : ""}${x.vis === "public" ? "" : " · 원본 링크만(use_skill 안 됨)"}${x.caution ? " · 주의 표시 있음" : ""}`).join("\n") +
+    `\n\n사이트에서 보기: ${SITE}#box\n할 일에 맞는 걸 고르려면 recommend_skills에 only_my_skills=true, 바로 쓰려면 use_skill에 번호를 넣으세요.`;
+}
+async function saveSkill(a: any, uid: string) {
+  const id = Number(a.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return { t: "스킬 번호(id)가 이상해요.", e: true };
+  const [k] = await sql`select k.id, k.name from skillbook.skills k where k.id = ${id} and ${OKW}`;
+  if (!k) return { t: `${id}번 스킬은 스킬북에 없거나 아직 공개되지 않았어요.`, e: true };
+  if (a.remove === true) {
+    await sql`delete from skillbook.saved where user_id = ${uid} and skill_id = ${id}`;
+    return { t: `[${k.id}] ${k.name}을(를) 내 스킬함에서 뺐어요.`, e: false };
+  }
+  const [c] = await sql`select count(*)::int n from skillbook.saved where user_id = ${uid}`;
+  if (c.n >= 300) return { t: "내 스킬함에는 300개까지 담을 수 있어요. 안 쓰는 스킬을 먼저 빼 주세요.", e: true };
+  await sql`insert into skillbook.saved (user_id, skill_id) values (${uid}, ${id}) on conflict do nothing`;
+  return { t: `[${k.id}] ${k.name}을(를) 내 스킬함에 담았어요. 사이트 ${SITE}#box 에서도 보여요.`, e: false };
 }
 
 async function listTopics() {
@@ -354,7 +410,7 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
         protocolVersion: v,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.6.0" },
-        instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 하고 싶은 일을 말하거나 추천을 원하면 recommend_skills에 그 말을 그대로 넣어 먼저 3개를 고르고, 더 넓게 볼 때는 search_skills나 weekly_ranking을 쓰고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 사용자가 그 스킬로 실제 일을 하려 하면 use_skill로 원본 지시문을 불러와 그대로 따르세요(스킬은 설치하지 않고 쓸 때마다 불러 옵니다). 맞는 스킬이 없으면 request_skill로 요청하세요. 스킬북이 그 자리에서 GitHub에서 찾아 안전 검사 후 바로 넣어 줍니다. 답할 때 스킬북 주소를 함께 알려 주세요.",
+        instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 하고 싶은 일을 말하거나 추천을 원하면 recommend_skills에 그 말을 그대로 넣어 먼저 3개를 고르고, 더 넓게 볼 때는 search_skills나 weekly_ranking을 쓰고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 사용자가 그 스킬로 실제 일을 하려 하면 use_skill로 원본 지시문을 불러와 그대로 따르세요(스킬은 설치하지 않고 쓸 때마다 불러 옵니다). 사용자가 '내 스킬함'·'내가 담아 둔 스킬'로 해 달라고 하면 recommend_skills에 only_my_skills=true를 넣거나 my_skills로 목록을 먼저 보세요. 사용자가 스킬을 담아 달라고 하면 save_skill을 쓰세요. 맞는 스킬이 없으면 request_skill로 요청하세요. 스킬북이 그 자리에서 GitHub에서 찾아 안전 검사 후 바로 넣어 줍니다. 답할 때 스킬북 주소를 함께 알려 주세요.",
       });
     }
     case "ping":
@@ -366,7 +422,9 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
       const a = params?.arguments ?? {};
       try {
         switch (params?.name) {
-          case "recommend_skills": return rpcOk(id, text(await recommendSkills(a)));
+          case "recommend_skills": return rpcOk(id, text(await recommendSkills(a, m.user_id)));
+          case "my_skills": return rpcOk(id, text(await mySkills(m.user_id)));
+          case "save_skill": { const r = await saveSkill(a, m.user_id); return rpcOk(id, text(r.t, r.e)); }
           case "search_skills": return rpcOk(id, text(await searchSkills(a)));
           case "list_topics": return rpcOk(id, text(await listTopics()));
           case "weekly_ranking": return rpcOk(id, text(await weeklyRanking(a)));

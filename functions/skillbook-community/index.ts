@@ -9,6 +9,9 @@
 //   POST ?fn=report  {kind:'post'|'comment', id}   서로 다른 회원 3명이 신고하면 자동으로 숨김
 //   POST ?fn=delete  {kind:'post'|'comment', id}   글쓴이 본인 또는 관리자
 //   POST ?fn=nick    {nick}
+//   GET  ?fn=results&skill=123            이 스킬을 써 본 결과(사진 있는 글) 최신 12개
+//   POST ?fn=image   (몸통 = 사진 파일, Content-Type image/jpeg|png|webp, 2MB까지)  → {path}
+//        글쓰기 때 images:[{p:path, l:'before'|'after'|''}] (4장까지, 내가 올린 사진만)
 import postgres from "npm:postgres@3.4.4";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
@@ -41,7 +44,27 @@ const tidy = (s: unknown, max: number) =>
 const linkCount = (s: string) => (s.match(/https?:\/\/|www\./gi) ?? []).length;
 const BAD = /(카지노|토토사이트|바카라|슬롯사이트|대출\s*문의|불법\s*대출|성인\s*용품|야동|텔레그램\s*@)/i;
 const NICK = /^[0-9A-Za-z가-힣_.\- ]{2,12}$/;
-const KINDS = ["tip", "idea", "question"];
+const KINDS = ["tip", "idea", "question", "result"];
+const SB_URL = Deno.env.get("SUPABASE_URL")!, SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const IMG = { maxBytes: 2 * 1024 * 1024, perDay: 20, perPost: 4 };
+const MIME: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+// 파일 앞부분으로 진짜 사진인지 확인
+function sniff(b: Uint8Array) {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP") return "image/webp";
+  return null;
+}
+// 글에 붙일 사진 확인: 내가 올렸고 아직 다른 글에 안 쓰인 것만
+async function cleanImages(raw: unknown, uid: string) {
+  if (!Array.isArray(raw)) return [];
+  const want = raw.slice(0, IMG.perPost).map((x: any) => ({ p: String(x?.p ?? ""), l: ["before", "after"].includes(x?.l) ? x.l : "" }))
+    .filter((x) => /^u\/[0-9a-f-]{36}\/[0-9a-z-]+\.(jpg|png|webp)$/.test(x.p));
+  if (!want.length) return [];
+  const ok = await sql`select path from skillbook.images where user_id = ${uid} and post_id is null and path = any(${want.map((x) => x.p)}::text[])`;
+  const set = new Set(ok.map((r) => r.path));
+  return want.filter((x, i) => set.has(x.p) && want.findIndex((y) => y.p === x.p) === i);
+}
 const defaultNick = (uid: string) => "회원" + uid.replace(/-/g, "").slice(-4).toUpperCase();
 const nickOf = (nick: string | null, uid: string) => nick || defaultNick(uid);
 
@@ -68,7 +91,7 @@ Deno.serve(async (req) => {
         const skill = Number(u.searchParams.get("skill")) || null;
         const before = Number(u.searchParams.get("before")) || null;
         const rows = await sql`
-          select p.id, p.kind, p.title, left(p.body, 140) as preview, p.created_at, p.skill_id, s.name as skill_name,
+          select p.id, p.kind, p.title, left(p.body, 140) as preview, p.created_at, p.skill_id, s.name as skill_name, p.images,
                  coalesce(m.nick, '') as nick, p.user_id,
                  (select count(*) from skillbook.post_likes l where l.post_id = p.id)::int as likes,
                  (select count(*) from skillbook.comments c where c.post_id = p.id and not c.hidden)::int as comments,
@@ -92,7 +115,7 @@ Deno.serve(async (req) => {
         if (!Number.isSafeInteger(id) || id <= 0) return out({ error: "글 번호가 이상해요" }, 400);
         const admin = uid ? (await sql`select skillbook.is_admin(${uid}) as a`)[0].a : false;
         const [p] = await sql`
-          select p.id, p.kind, p.title, p.body, p.created_at, p.edited_at, p.skill_id, s.name as skill_name, s.ko_summary as skill_ko,
+          select p.id, p.kind, p.title, p.body, p.created_at, p.edited_at, p.skill_id, s.name as skill_name, s.ko_summary as skill_ko, p.images,
                  p.user_id, coalesce(m.nick, '') as nick, coalesce(m.is_admin, false) as by_admin, p.hidden,
                  (select count(*) from skillbook.post_likes l where l.post_id = p.id)::int as likes,
                  exists (select 1 from skillbook.post_likes l where l.post_id = p.id and l.user_id = ${uid}) as liked
@@ -109,13 +132,25 @@ Deno.serve(async (req) => {
         const comments = cs.map((c) => ({ ...c, nick: nickOf(c.nick, c.user_id), mine: c.user_id === uid, user_id: undefined }));
         return out({ post, comments, admin }, 200, uid ? 0 : 20);
       }
+      if (fn === "results") {
+        const skill = Number(u.searchParams.get("skill"));
+        if (!Number.isSafeInteger(skill) || skill <= 0) return out({ error: "스킬 번호가 이상해요" }, 400);
+        const rows = await sql`
+          select p.id, p.kind, p.title, left(p.body, 100) as preview, p.created_at, p.images, p.user_id, coalesce(m.nick, '') as nick,
+                 coalesce(m.is_admin, false) as by_admin,
+                 (select count(*) from skillbook.post_likes l where l.post_id = p.id)::int as likes
+          from skillbook.posts p left join skillbook.members m on m.user_id = p.user_id
+          where p.skill_id = ${skill} and not p.hidden and p.images <> '[]'::jsonb
+          order by p.id desc limit 12`;
+        return out({ posts: rows.map((r) => ({ ...r, nick: nickOf(r.nick, r.user_id), user_id: undefined })) }, 200, uid ? 0 : 30);
+      }
       if (fn === "me") {
         if (!uid) return out({ error: "로그인이 필요해요" }, 401);
         const [m] = await sql`select nick, is_admin from skillbook.members where user_id = ${uid}`;
         if (!m) return out({ error: "회원이 아니에요" }, 403);
         return out({ nick: nickOf(m.nick, uid), has_nick: !!m.nick, admin: !!m.is_admin });
       }
-      return out({ error: "fn은 list, post, me 중 하나예요" }, 400);
+      return out({ error: "fn은 list, post, results, me 중 하나예요" }, 400);
     }
 
     if (req.method !== "POST") return out({ error: "안 되는 방법이에요" }, 405);
@@ -124,6 +159,23 @@ Deno.serve(async (req) => {
     const [me] = await sql`select user_id, is_admin from skillbook.members where user_id = ${user.id}`;
     if (!me) return out({ error: "회원만 쓸 수 있어요" }, 403);
     const admin = !!me.is_admin;
+    if (fn === "image") {
+      const buf = new Uint8Array(await req.arrayBuffer());
+      if (!buf.length) return out({ error: "사진이 비어 있어요" }, 400);
+      if (buf.length > IMG.maxBytes) return out({ error: "사진은 한 장에 2MB까지 올릴 수 있어요." }, 413);
+      const mime = sniff(buf);
+      if (!mime) return out({ error: "jpg, png, webp 사진만 올릴 수 있어요." }, 400);
+      const [c] = await sql`select count(*)::int n from skillbook.images where user_id = ${user.id} and at > now() - interval '1 day'`;
+      if (!admin && c.n >= IMG.perDay) return out({ error: `사진은 하루에 ${IMG.perDay}장까지 올릴 수 있어요.` }, 429);
+      const path = `u/${user.id}/${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}.${MIME[mime]}`;
+      const r = await fetch(`${SB_URL}/storage/v1/object/community/${path}`, {
+        method: "POST", body: buf,
+        headers: { Authorization: `Bearer ${SERVICE}`, apikey: SERVICE, "Content-Type": mime, "Cache-Control": "max-age=31536000", "x-upsert": "false" },
+      });
+      if (!r.ok) { console.error("upload", r.status, await r.text()); return out({ error: "사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요." }, 502); }
+      await sql`insert into skillbook.images (path, user_id, bytes) values (${path}, ${user.id}, ${buf.length})`;
+      return out({ path });
+    }
     const b = await req.json().catch(() => ({}));
 
     if (fn === "nick") {
@@ -149,7 +201,11 @@ Deno.serve(async (req) => {
         if (!admin && linkCount(body) > LIMIT.links) return out({ error: "링크는 글 하나에 3개까지 넣을 수 있어요." }, 400);
         let skill = Number(b?.skill_id) || null;
         if (skill) { const [k] = await sql`select 1 from skillbook.skills where id = ${skill}`; if (!k) skill = null; }
-        const [r] = await sql`insert into skillbook.posts (user_id, kind, skill_id, title, body) values (${user.id}, ${kind}, ${skill}, ${title}, ${body}) returning id`;
+        const images = await cleanImages(b?.images, user.id);
+        if (kind === "result" && !images.length) return out({ error: "써 본 결과 글에는 결과 사진을 1장 이상 붙여 주세요." }, 400);
+        if (kind === "result" && !skill) return out({ error: "써 본 결과는 스킬 설명 화면의 '결과 올리기'로 들어와 스킬을 연결해 주세요." }, 400);
+        const [r] = await sql`insert into skillbook.posts (user_id, kind, skill_id, title, body, images) values (${user.id}, ${kind}, ${skill}, ${title}, ${body}, ${sql.json(images)}) returning id`;
+        if (images.length) await sql`update skillbook.images set post_id = ${r.id} where user_id = ${user.id} and path = any(${images.map((x) => x.p)}::text[])`;
         return out({ id: r.id });
       }
       if (!admin && q.cd >= LIMIT.commentDay) return out({ error: "댓글은 하루에 40개까지 달 수 있어요." }, 429);

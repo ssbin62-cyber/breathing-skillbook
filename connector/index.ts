@@ -1,8 +1,12 @@
-// 브리딩 스킬북 AI 커넥터 (시험판) — MCP 서버 (Supabase Edge Function: skillbook-mcp)
-// Claude·ChatGPT에 "사용자 지정 커넥터"로 이 주소를 넣으면 스킬북을 바로 불러 쓴다.
-//   POST ?key=bsb_...            MCP (Streamable HTTP, 상태 없음, JSON 응답)
-//   POST ?fn=issue  (로그인 토큰) 내 열쇠 새로 발급 (이전 열쇠는 바로 못 씀)
-//   GET  ?fn=status (로그인 토큰) 내 열쇠 상태
+// 브리딩 스킬북 AI 커넥터 — MCP 서버 (Supabase Edge Function: skillbook-mcp)
+// Claude·ChatGPT·Gemini 등에 "사용자 지정 커넥터"로 이 주소를 넣으면, 스킬북 로그인 화면이 떠서 연결된다.
+// 인증: Supabase Auth의 OAuth 2.1 서버가 연결마다 따로 출입증(짧은 토큰 + 갱신 토큰)을 준다.
+//   POST (Authorization: Bearer <OAuth 토큰>)  MCP (Streamable HTTP, 상태 없음, JSON 응답)
+//   GET  /.well-known/oauth-protected-resource  출입증 받는 곳 안내 (MCP 클라이언트가 자동으로 읽음)
+//   GET  ?fn=status      (사이트 로그인 토큰) 쓸 수 있는지 + 서비스별 연결 목록
+//   POST ?fn=disconnect  (사이트 로그인 토큰) 연결 끊기 ({svc} 없으면 전부)
+// 규칙: 스킬북 아이디 하나는 AI 서비스마다 연결 1개. 같은 서비스에 새로 연결하면 그 서비스의 이전 연결은 끊긴다.
+//       서로 다른 서비스(Claude와 ChatGPT 등)는 함께 써도 된다. 하루 사용량 상한은 없다 (sql/connector_oauth.sql).
 import postgres from "npm:postgres@3.4.4";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
@@ -10,41 +14,56 @@ const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
 const SELF = "https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-mcp";
 const SITE = "https://ssbin62-cyber.github.io/breathing-skillbook/";
+const ISSUER = "https://pqqkugazcwmscwcoviww.supabase.co/auth/v1";
+const PRM = `${SELF}/.well-known/oauth-protected-resource`;
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "content-type, authorization, x-api-key, mcp-protocol-version, mcp-session-id",
+  "Access-Control-Allow-Headers": "content-type, authorization, mcp-protocol-version, mcp-session-id",
+  "Access-Control-Expose-Headers": "www-authenticate, mcp-session-id",
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 
-async function sha256(s: string) {
-  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+const bearerOf = (req: Request) => {
+  const t = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  return t.split(".").length === 3 ? t : "";
+};
+function claimsOf(token: string): any {
+  try {
+    const b = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b + "=".repeat((4 - (b.length % 4)) % 4)), (c) => c.charCodeAt(0))));
+  } catch { return {}; }
 }
-function newKey() {
-  const A = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-  const r = crypto.getRandomValues(new Uint8Array(32));
-  return "bsb_" + [...r].map((x) => A[x % A.length]).join("");
-}
+// 토큰 검사 (Supabase가 서명·만료·세션이 살아 있는지 확인)
 async function userOf(req: Request) {
-  const h = req.headers.get("authorization") ?? "";
-  const token = h.startsWith("Bearer ") ? h.slice(7) : "";
-  if (!token || token.split(".").length !== 3) return null;
+  const token = bearerOf(req);
+  if (!token) return null;
   const { data, error } = await auth.auth.getUser(token);
-  return error ? null : data.user;
+  return error ? null : { user: data.user, claims: claimsOf(token) };
 }
 
-// 열쇠로 회원 찾기: { user, ok(지금 쓸 수 있나) }
-async function memberOfKey(key: string | null) {
-  if (!key || !/^bsb_[A-Za-z0-9]{20,64}$/.test(key)) return null;
-  const h = await sha256(key);
-  const [r] = await sql`
-    update skillbook.connector_keys set last_used = now(), uses = uses + 1 where key_hash = ${h}
-    returning user_id, skillbook.connector_ok(user_id) as ok, skillbook.member_limit(user_id) as lim`;
-  return r ?? null;
+// 커넥터 요청의 출입증 확인. 실패하면 401로 다시 로그인하게 한다.
+type Gate = { ok: true; user_id: string; plan: boolean; lim: number; svc: string } | { ok: false; msg: string };
+async function gateOf(req: Request): Promise<Gate> {
+  const u = await userOf(req);
+  if (!u) return { ok: false, msg: "스킬북 로그인이 필요해요." };
+  const sid = u.claims.session_id, cid = u.claims.client_id;
+  if (!sid || !cid) return { ok: false, msg: "AI 커넥터 연결로 받은 출입증이 아니에요. 커넥터를 다시 연결해 주세요." };
+  const [r] = await sql`select skillbook.connector_gate(${u.user.id}::uuid, ${sid}::uuid) g`;
+  const g = r.g ?? {};
+  if (!g.ok) return { ok: false, msg: g.why === "replaced"
+    ? `같은 스킬북 아이디로 ${g.svc}에 새 연결이 생겨서 이 연결은 끊겼어요. 스킬북 아이디 하나는 AI 서비스마다 한 계정에서만 쓸 수 있어요.`
+    : "연결이 끊겼어요. 커넥터를 다시 연결해 주세요." };
+  return { ok: true, user_id: u.user.id, plan: !!g.plan, lim: Number(g.lim) || 3, svc: g.svc };
 }
+const unauthorized = (msg: string) =>
+  new Response(JSON.stringify({ error: "invalid_token", error_description: msg }), {
+    status: 401,
+    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store",
+      "WWW-Authenticate": `Bearer resource_metadata="${PRM}", error="invalid_token", error_description="login required"` },
+  });
 
 // ───────── 도구 ─────────
 const TOOLS = [
@@ -296,7 +315,7 @@ const rpcOk = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result })
 const rpcErr = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
 const text = (t: string, isError = false) => ({ content: [{ type: "text", text: t }], isError });
 
-async function handle(msg: any, key: string | null) {
+async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
   const { id, method, params } = msg ?? {};
   if (id === undefined || id === null) return null; // 알림(notification)은 답하지 않음
   switch (method) {
@@ -305,7 +324,7 @@ async function handle(msg: any, key: string | null) {
       return rpcOk(id, {
         protocolVersion: v,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.3.0" },
+        serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.4.0" },
         instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 하고 싶은 일을 말하거나 추천을 원하면 recommend_skills에 그 말을 그대로 넣어 먼저 3개를 고르고, 더 넓게 볼 때는 search_skills나 weekly_ranking을 쓰고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 사용자가 그 스킬로 실제 일을 하려 하면 use_skill로 원본 지시문을 불러와 그대로 따르세요(스킬은 설치하지 않고 쓸 때마다 불러 옵니다). 답할 때 스킬북 주소를 함께 알려 주세요.",
       });
     }
@@ -314,9 +333,7 @@ async function handle(msg: any, key: string | null) {
     case "tools/list":
       return rpcOk(id, { tools: TOOLS });
     case "tools/call": {
-      const m = await memberOfKey(key);
-      if (!m) return rpcOk(id, text(`스킬북 열쇠가 없거나 맞지 않아요. ${SITE}#my 에서 로그인한 뒤 'AI 커넥터 주소'를 새로 받아 커넥터 주소를 바꿔 주세요.`, true));
-      if (!m.ok) return rpcOk(id, text(`AI 커넥터는 프로 요금제(또는 무료 체험 중) 회원만 쓸 수 있어요. ${SITE}#my 에서 요금제를 확인해 주세요.`, true));
+      if (!m.plan) return rpcOk(id, text(`AI 커넥터는 프로 요금제(또는 무료 체험 중) 회원만 쓸 수 있어요. ${SITE}#my 에서 요금제를 확인해 주세요.`, true));
       const a = params?.arguments ?? {};
       try {
         switch (params?.name) {
@@ -343,40 +360,44 @@ Deno.serve(async (req) => {
   const u = new URL(req.url);
   const fn = u.searchParams.get("fn");
   try {
-    // ── 사이트에서 쓰는 열쇠 관리 ──
-    if (fn === "issue" || fn === "status") {
-      const user = await userOf(req);
-      if (!user) return json({ error: "로그인이 필요해요" }, 401);
+    // ── MCP 클라이언트가 읽는 출입증 안내 (RFC 9728) ──
+    if (u.pathname.endsWith("/.well-known/oauth-protected-resource")) {
+      return json({ resource: SELF, authorization_servers: [ISSUER], bearer_methods_supported: ["header"],
+        scopes_supported: ["email"], resource_name: "브리딩 스킬북", resource_documentation: `${SITE}#guide` });
+    }
+    // ── 사이트 내 정보: 연결 상태 · 끊기 ──
+    if (fn === "status" || fn === "disconnect") {
+      const s = await userOf(req);
+      if (!s) return json({ error: "로그인이 필요해요" }, 401);
+      const user = s.user;
       await sql`insert into skillbook.members (user_id, email) values (${user.id}, ${user.email ?? null}) on conflict (user_id) do nothing`;
-      const [ok] = await sql`select skillbook.connector_ok(${user.id}) ok`;
-      if (fn === "status") {
-        const [k] = await sql`select key_tail, created_at, last_used, uses from skillbook.connector_keys where user_id = ${user.id}`;
-        return json({ allowed: ok.ok, key: k ?? null });
+      if (fn === "disconnect") {
+        if (req.method !== "POST") return json({ error: "POST만 돼요" }, 405);
+        let svc: string | null = null;
+        try { const b = await req.json(); if (b?.svc) svc = String(b.svc).slice(0, 80); } catch { /* 전부 */ }
+        const [r] = await sql`select skillbook.connector_cut(${user.id}::uuid, ${svc}) n`;
+        return json({ cut: r.n });
       }
-      if (req.method !== "POST") return json({ error: "POST만 돼요" }, 405);
-      if (!ok.ok) return json({ error: "프로 요금제(또는 무료 체험 중) 회원만 받을 수 있어요" }, 403);
-      const key = newKey();
-      await sql`insert into skillbook.connector_keys (user_id, key_hash, key_tail) values (${user.id}, ${await sha256(key)}, ${key.slice(-4)})
-        on conflict (user_id) do update set key_hash = excluded.key_hash, key_tail = excluded.key_tail, created_at = now(), last_used = null, uses = 0`;
-      return json({ key, url: `${SELF}?key=${key}` });
+      const [r] = await sql`select skillbook.connector_ok(${user.id}) ok, skillbook.connector_list(${user.id}::uuid) list`;
+      return json({ allowed: r.ok, url: SELF, connections: r.list ?? [] });
     }
     // ── MCP ──
     if (req.method === "GET") {
       if (req.headers.get("accept")?.includes("text/event-stream")) return new Response(null, { status: 405, headers: { ...CORS, Allow: "POST" } });
-      return json({ name: "브리딩 스킬북 AI 커넥터", how: "Claude나 ChatGPT의 '사용자 지정 커넥터'에 내 정보 화면의 주소를 넣으세요.", site: SITE });
+      return json({ name: "브리딩 스킬북 AI 커넥터", how: "Claude·ChatGPT 등의 '사용자 지정 커넥터'에 이 주소를 넣고, 뜨는 화면에서 스킬북에 로그인하세요.", site: SITE });
     }
     if (req.method === "DELETE") return new Response(null, { status: 405, headers: CORS });
     if (req.method !== "POST") return json({ error: "POST만 돼요" }, 405);
-    // 열쇠는 주소(?key=) 또는 머리글(Authorization: Bearer bsb_..., X-API-Key)로 받는다
-    const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
-    const key = u.searchParams.get("key") || (bearer.startsWith("bsb_") ? bearer : "") || req.headers.get("x-api-key") || null;
+    // 출입증(OAuth 토큰)이 없거나 끊긴 연결이면 401 → AI 쪽이 스킬북 로그인 화면을 띄운다
+    const g = await gateOf(req);
+    if (!g.ok) return unauthorized((g as { msg: string }).msg);
     let body: any;
     try { body = await req.json(); } catch { return json(rpcErr(null, -32700, "JSON이 아니에요"), 400); }
     if (Array.isArray(body)) {
-      const outs = (await Promise.all(body.map((m) => handle(m, key)))).filter(Boolean);
+      const outs = (await Promise.all(body.map((x) => handle(x, g)))).filter(Boolean);
       return outs.length ? json(outs) : new Response(null, { status: 202, headers: CORS });
     }
-    const r = await handle(body, key);
+    const r = await handle(body, g);
     return r ? json(r) : new Response(null, { status: 202, headers: CORS });
   } catch (e) {
     console.error(e);

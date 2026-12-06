@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AI 연결 허락 · 브리딩 스킬북</title>
+<style>
+/* AI 커넥터 연결 허락 화면. Supabase OAuth 서버가 ?authorization_id= 를 붙여 이리로 보낸다. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#f2f4f7);--sub:light-dark(#4a5260,#b5bcc8);--line:light-dark(#d9dde3,#2a3140);--soft:light-dark(#f4f6f8,#171c25);--red:#e6261f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR","Apple SD Gothic Neo",sans-serif}
+main{max-width:520px;margin:0 auto;padding:28px 18px 60px}
+.logo{font-weight:900;font-size:19px;text-decoration:none;color:inherit}
+h1{font-size:26px;line-height:1.35;margin:22px 0 10px}
+.box{border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0;background:var(--soft)}
+.box.warn{border-color:var(--red)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-size:18px;font-weight:900;cursor:pointer;text-decoration:none;margin-top:12px}
+.btn.line{background:var(--bg);color:var(--ink);border:2px solid var(--ink)}
+.btn[disabled]{opacity:.5}
+.sub{color:var(--sub);font-size:15px}
+ul{padding-left:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<a class="logo" href="./">브리딩 스킬북</a>
+<div id="v"><p>불러오는 중이에요…</p></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const URL_='https://pqqkugazcwmscwcoviww.supabase.co',PUB='sb_publishable_gh7ZzF-44DD-_VBB8lZidA_2CxuVkG8';
+const MCP=URL_+'/functions/v1/skillbook-mcp';
+const V=document.getElementById('v');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=d=>{try{return new Date(d).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return ''}};
+const show=h=>{V.innerHTML=h};
+const fail=m=>show(`<h1>연결하지 못했어요</h1><p>${esc(m)}</p><p class="sub">AI 앱으로 돌아가 커넥터 연결을 처음부터 다시 해 주세요.</p><a class="btn line" href="./#guide">연결 안내 보기</a>`);
+// AI 서비스 이름: 돌아갈 주소로 판단 (서버 sql/connector_oauth.sql 의 ai_service 와 같은 규칙)
+function svcOf(d){
+ const host=(()=>{try{return new URL(d.redirect_uri||'').hostname.toLowerCase()}catch(e){return ''}})();
+ if(/(^|\.)(claude\.ai|claude\.com|anthropic\.com)$/.test(host))return{svc:'claude',name:'Claude'};
+ if(/(^|\.)(chatgpt\.com|openai\.com)$/.test(host))return{svc:'chatgpt',name:'ChatGPT'};
+ if(/(^|\.)(gemini\.google\.com|google\.com|googleusercontent\.com)$/.test(host))return{svc:'gemini',name:'Gemini'};
+ const nm=(d.client&&(d.client.name||d.client.client_name))||'';
+ if(!host||host==='localhost'||host==='127.0.0.1'||host==='[::1]')return{svc:'app:'+((nm.toLowerCase().split(' ')[0])||'local'),name:nm||'내 컴퓨터의 AI 앱'};
+ return{svc:host,name:nm||host};
+}
+(async()=>{
+ const id=new URLSearchParams(location.search).get('authorization_id');
+ if(!id)return fail('연결 요청 정보가 없어요.');
+ if(!window.supabase)return fail('로그인 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.');
+ const sb=window.supabase.createClient(URL_,PUB,{auth:{flowType:'pkce',persistSession:true,detectSessionInUrl:false}});
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){
+  // 로그인하고 나면 사이트가 이 화면으로 다시 보내 준다
+  try{localStorage.setItem('bsb_oauth',JSON.stringify({id,t:Date.now()}))}catch(e){}
+  return show(`<h1>스킬북에 로그인해 주세요</h1><p>AI에 스킬북을 연결하려면 먼저 스킬북에 로그인해야 해요. 로그인하면 이 화면으로 돌아와요.</p><a class="btn" href="./#join">로그인하기</a>`);
+ }
+ if(!sb.auth.oauth)return fail('로그인 도구가 오래된 버전이에요. 새로고침해 주세요.');
+ const {data:d,error}=await sb.auth.oauth.getAuthorizationDetails(id);
+ if(error||!d)return fail(/expired|not.?found|invalid/i.test(error&&error.message||'')?'연결 요청 시간이 지났어요.':'연결 요청을 확인하지 못했어요.');
+ if(!d.authorization_id&&(d.redirect_url||d.redirect_to)){location.replace(d.redirect_url||d.redirect_to);return}
+ const ai=svcOf(d);
+ let st=null;try{const r=await fetch(MCP+'?fn=status',{headers:{Authorization:'Bearer '+session.access_token}});if(r.ok)st=await r.json()}catch(e){}
+ const email=(session.user&&session.user.email)||'';
+ if(st&&!st.allowed)return show(`<h1>AI 커넥터는 프로 요금제 기능이에요</h1><p>무료 체험 중이거나 프로 요금제 회원만 연결할 수 있어요.</p><a class="btn" href="./#plans">요금제 보기</a><button class="btn line" id="no">연결 취소</button>`),bindNo(sb,id);
+ const same=st&&Array.isArray(st.connections)?st.connections.find(c=>c.svc===ai.svc):null;
+ const others=st&&Array.isArray(st.connections)?st.connections.filter(c=>c.svc!==ai.svc):[];
+ show(`<h1><b>${esc(ai.name)}</b>에 스킬북을 연결할까요?</h1>
+ <div class="box"><p style="margin:0">스킬북 아이디: <b>${esc(email)}</b></p><p class="sub" style="margin:6px 0 0">연결하면 ${esc(ai.name)}가 스킬북에서 스킬을 찾고, 추천하고, 불러와 쓸 수 있어요. 스킬북 회원 정보는 바꾸지 않아요.</p></div>
+ <div class="box${same?' warn':''}"><b>스킬북 아이디 하나는 AI 서비스마다 한 계정에서만 쓸 수 있어요.</b>
+ ${same?`<p style="margin:6px 0 0">이미 ${esc(same.name)}에 연결돼 있어요 (${esc(day(same.since))}부터). 지금 연결하면 <b>그 연결은 바로 끊겨요.</b></p>`:`<p class="sub" style="margin:6px 0 0">나중에 다른 ${esc(ai.name)} 계정으로 연결하면 이 연결은 끊겨요.</p>`}
+ ${others.length?`<p class="sub" style="margin:6px 0 0">${others.map(o=>esc(o.name)).join(', ')} 연결은 그대로 함께 쓸 수 있어요.</p>`:''}</div>
+ <button class="btn" id="yes">연결하기</button><button class="btn line" id="no">취소</button><p id="m" class="sub" role="status"></p>`);
+ document.getElementById('yes').onclick=async e=>{e.target.disabled=true;document.getElementById('m').textContent='연결하는 중이에요…';
+  const {data:a,error:er}=await sb.auth.oauth.approveAuthorization(id);
+  if(er||!a)return fail('연결을 마치지 못했어요.');
+  location.replace(a.redirect_url||a.redirect_to)};
+ bindNo(sb,id);
+})().catch(()=>fail('잠시 문제가 생겼어요.'));
+function bindNo(sb,id){const b=document.getElementById('no');if(b)b.onclick=async()=>{b.disabled=true;const {data:a}=await sb.auth.oauth.denyAuthorization(id).catch(()=>({}));if(a&&(a.redirect_url||a.redirect_to))location.replace(a.redirect_url||a.redirect_to);else show('<h1>연결을 취소했어요</h1><p>이 창은 닫아도 돼요.</p>')}}
+</script>
+</body>
+</html>

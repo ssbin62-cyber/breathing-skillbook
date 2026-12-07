@@ -202,6 +202,16 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){.tabbar .ic{transition:none}}
 body.kb .tabbar{display:none}body.kb{padding-bottom:0}
 }
+.cmp th{white-space:normal}.cmp td{word-break:keep-all}.cmp td:first-child{font-weight:700}
+.exb{border:2px solid var(--line);border-radius:16px;padding:16px;margin:14px 0 22px}
+.exb .lb{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;background:var(--soft);margin-bottom:6px}
+.exb .af .lb{background:var(--ink);color:var(--bg)}
+.exb .bf,.exb .af{padding:12px 14px;border-radius:12px;background:var(--soft);margin:8px 0;white-space:pre-line;word-break:keep-all;font-size:16px}
+.exb .af{background:var(--bg);border:2px solid var(--ink)}
+.exb small{display:block;color:var(--sub);font-size:14px;margin-top:6px}
+.faq details{border-bottom:1px solid var(--line);padding:12px 2px}.faq summary{font-weight:700;cursor:pointer;min-height:32px}.faq details p{margin:8px 0 4px;color:var(--sub)}
+.ok{color:var(--ok);font-weight:700}
+@media(max-width:600px){.cmp thead{display:none}.cmp tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.cmp td{border:0;padding:3px 0}.cmp td:not(:first-child)::before{content:attr(data-l);display:block;font-size:13px;color:var(--sub)}}
 </style>
 </head>
 <body>
@@ -430,7 +440,7 @@ function home(){
  <p class="lead">${total?`<span class="num">${total.toLocaleString('ko-KR')}</span>개 스킬 중 `:''}매주 월요일 다시 순위를 매겨, 지금 쓸 만한 것만 보여 줘요.</p>
  <form id="ms" role="search" class="msearch hsearch"><input id="mq" type="search" enterkeyhint="search" placeholder="무엇을 하고 싶으세요?" aria-label="하고 싶은 일로 스킬 찾기" autocomplete="off"><button class="ibtn" type="submit">찾기</button></form>
  <div class="ask-ex" aria-label="이렇게 적어 보세요">${ASK_EX.slice(0,4).map(x=>`<button type="button" class="ibtn" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
- ${member?'<a class="btn hcta" href="#t-webapp">순위표 보러 가기</a>':'<a class="btn hcta" href="#join">한 달 무료로 시작하기</a><p class="bsub">카드 없이 가입해요 · 언제든 해지</p>'}
+ ${member?'<a class="btn hcta" href="#t-webapp">순위표 보러 가기</a>':'<a class="btn hcta" href="#join">카드 없이 30일 무료로 시작하기</a><p class="bsub">카드 등록 없이 가입해요 · 체험이 끝나도 저절로 결제되지 않아요 · <a href="#ex">가입 전에 결과 예시 보기</a></p>'}
  </section>
  <section class="bdemo" aria-label="쓰는 모습 예시">
   <p class="btag">AI에게 이렇게만 말하면 돼요 <span>(예시 화면)</span></p>
@@ -445,6 +455,8 @@ function home(){
   <li><b>안전 검사를 거쳐요</b><span>위험할 수 있거나 다른 스킬의 복사본이면 순위에서 빼요.</span></li>
   <li><b>원본 출처를 밝혀요</b><span>모든 스킬에 GitHub 저장소와 라이선스를 함께 보여 줘요.</span></li>
  </ul>
+ ${cmpFree()}
+ <p><a href="#ex">업무별 전/후 결과 예시</a> · <a href="#safe">안전·권한 안내</a> · <a href="#about">만든 사람과 자주 묻는 질문</a></p>
  <h2>노선별로 둘러보기</h2>
  <div class="fig" style="color:var(--ink)">${mapSvg()}</div>
  <div class="topics">${TOPICS.map(t=>{const n=SK.filter(s=>s.topic===t.id).length;return `<a class="tcard" href="#t-${t.id}"><span class="dot" style="background:${t.c}"></span><span><b>${t.name}</b><small>${t.sub} · <span class="num">${n}</span>개</small></span><span class="go" aria-hidden="true">›</span></a>`}).join('')}</div>
@@ -454,6 +466,85 @@ function home(){
  <p>가입할 땐 카드가 필요 없어요. 체험이 끝나기 전에 세 가지 중 고르고, 동의한 뒤 카드를 등록해요.</p>
  ${planCards()}
  <p><a href="#plans">요금제 자세히 비교하기</a></p>`;
+}
+// ===== 사업성 검토(2026-12-07)로 더한 안내: 무료 원본과 차이, 결과 예시, 안전·권한, 만든 사람·자주 묻는 질문 =====
+function cmpFree(){
+ const R=[['스킬 원본','무료 (GitHub 등에 공개)','같은 원본을 써요. 모든 스킬에 원본 주소를 그대로 보여 줘요'],
+  ['설명','영어, 개발자용','한국어로, 사장님 업무 말로'],
+  ['고르기','수만 개를 직접 찾아 비교','매주 순위를 매겨 지금 쓸 만한 것만'],
+  ['한국 업무','거의 없음','스마트스토어·블로그·HWP 공문서·정부지원사업·세금·식당 세트'],
+  ['쓰는 법','내려받아 설치','커넥터 하나 연결하면 AI가 그때그때 불러와 써요'],
+  ['안전','따로 확인해야 해요','수집할 때 위험한 명령을 검사해서 걸리면 숨겨요']];
+ return `<h2>스킬 원본은 무료예요. 그럼 뭐가 다른가요?</h2>
+ <p>스킬 원본은 GitHub 같은 곳에 무료로 공개돼 있고, 스킬북도 같은 원본을 써요. 스킬북은 그중에서 <b>고르고, 한국어로 풀고, 바로 쓰게</b> 해 드리는 데 값을 받아요.</p>
+ <table class="cmp"><thead><tr><th></th><th>무료 원본 사이트</th><th>브리딩 스킬북</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r[0]}</td><td data-l="무료 원본 사이트">${r[1]}</td><td data-l="브리딩 스킬북">${r[2]}</td></tr>`).join('')}</tbody></table>`;
+}
+const EXS=[
+ {t:'학원 홍보 문자',who:'학원 원장님',q:'겨울방학 특강 홍보 문자 만들어 줘',
+  bf:'메모: 중2 수학 겨울특강, 1/6 시작, 주 3회, 정원 8명, 12/20까지 신청하면 교재 무료',
+  af:'(광고) [○○수학] 겨울방학 중2 수학 특강 안내\n1월 6일(월) 시작 · 주 3회 · 반 정원 8명\n2학기 부족한 부분을 채우고 중3 1학기를 미리 봅니다.\n12월 20일까지 신청하면 교재를 무료로 드려요.\n상담·신청: 010-0000-0000\n수신거부 080-000-0000',
+  note:'광고 문자는 맨 앞 (광고) 표시와 수신거부 번호가 필요해요. AI에게 이 규칙도 지키라고 말하면 같이 넣어 줘요.'},
+ {t:'스마트스토어 상세페이지',who:'스마트스토어 판매자',q:'니트 가디건 상세페이지 만들어 줘',
+  bf:'메모: 울 30% 니트 가디건, 프리사이즈(55~77), 아이보리·차콜, 39,000원, 손세탁',
+  af:'① 첫 줄: "출근할 때도, 주말에도 걸치기만 하면 되는 가디건"\n② 이런 분께: 사무실 냉방이 추운 분, 체형 걱정 없이 입고 싶은 분\n③ 소재: 울 30% 혼방이라 따뜻하고 덜 무거워요\n④ 사이즈: 프리(55~77), 모델 키 165cm\n⑤ 색상: 아이보리 · 차콜\n⑥ 관리: 찬물 손세탁, 눕혀서 말리기\n⑦ 사진 자리: 앞·뒤·소매 확대·착용 컷',
+  note:'내 상품 사진과 특징만 바꿔 넣으면 같은 순서로 다시 만들어 줘요. 사진 편집은 이미지 스킬을 따로 써요.'},
+ {t:'정부지원사업 사업계획서 초안',who:'지원사업을 준비하는 사장님',q:'소상공인 지원사업 사업계획서 초안 써 줘',
+  bf:'메모: 김해 철물 도매 12년, 온라인 판매를 시작하려 함, 필요한 것: 쇼핑몰 구축·상품 사진',
+  af:'1. 사업 개요: 12년 운영한 철물 도매업의 온라인 판로 개척\n2. 현황과 문제: 매출의 대부분이 오프라인 거래처에 몰려 있음\n3. 추진 내용: 오픈마켓 입점, 상품 300종 사진·설명 정리\n4. 기대 효과: 새 거래처 확보, 매출처 분산\n5. 자금 쓰임: 쇼핑몰 구축, 촬영, 광고 (항목별 금액은 공고 양식에 맞춰 채움)',
+  note:'공고마다 양식이 달라서, 공고문의 목차를 AI에게 같이 붙여 넣으면 그 순서로 맞춰 써요. HWP 파일을 바로 만들지는 못해요. 나온 글을 한글(HWP) 양식 칸에 붙여 넣어 쓰면 돼요.'}];
+function examples(){
+ return `<h1>업무별 전/후 결과 예시</h1>
+ <p class="lead">가입하지 않아도 볼 수 있어요. 사장님이 메모 한 줄을 주면, 스킬을 쓴 AI가 어떤 모양으로 돌려주는지 보여 드려요.</p>
+ <div class="notice">아래는 이해를 돕기 위해 스킬북이 만든 <b>예시</b>예요. 실제 결과는 넣는 내용과 쓰는 AI에 따라 달라져요.</div>
+ ${EXS.map(x=>`<section class="exb"><h2 style="margin-top:0">${x.t}</h2><p style="color:var(--sub);margin:0 0 6px">${x.who} · AI에게 "${x.q}"</p>
+  <div class="bf"><span class="lb">전: 사장님이 주는 것</span>\n${x.bf}</div>
+  <div class="af"><span class="lb">후: AI가 만들어 준 것 (예시)</span>\n${x.af}</div>
+  <small>${x.note}</small>
+  <p style="margin:12px 0 0"><button type="button" class="ibtn" data-ask="${esc(x.q)}">이 일에 맞는 스킬 찾아보기</button></p></section>`).join('')}
+ ${cmpFree()}
+ <p style="margin-top:20px"><a class="btn" href="${member?'#bundles':'#join'}">${member?'한국 업무 세트 보러 가기':'카드 없이 30일 무료로 써 보기'}</a></p>`;
+}
+function safety(){
+ return `<h1>안전·권한 안내</h1>
+ <p class="lead">스킬북이 무엇을 받고, 무엇을 받지 않는지 그대로 적었어요.</p>
+ <h2>AI 커넥터를 연결하면</h2>
+ <ul class="plain">
+ <li><b>스킬북이 받는 권한은 '이메일 확인' 하나예요.</b> 연결할 때 스킬북에 로그인해서 누구인지만 확인해요(OAuth, 권한 범위 email). Claude·ChatGPT 계정의 비밀번호나 결제 정보는 스킬북에 오지 않아요.</li>
+ <li><b>대화 내용을 볼 수 없어요.</b> AI가 스킬북 도구를 부를 때 넘겨주는 짧은 말(예: "상세페이지 만들기")만 받아요. 대화 전체, 올린 파일, 고객 자료는 스킬북으로 오지 않아요.</li>
+ <li><b>할 일 문장은 저장하지 않아요.</b> 스킬을 고를 때 쓰고 버려요. 관리용으로 남는 건 '언제, 어느 AI에서, 어떤 도구를 불렀는지'뿐이에요. 없는 스킬을 요청한 경우에만 요청 문장을 남겨 스킬을 찾는 데 써요.</li>
+ <li><b>연결 표(토큰)는 AI 서비스가 갖고 있어요.</b> 스킬북 아이디 하나는 AI 서비스마다 한 계정에만 연결되고, 같은 서비스에서 새로 연결하면 이전 연결은 끊겨요. 내 정보 → AI 커넥터에서 연결을 확인하고 끊을 수 있어요.</li>
+ <li><b>회원 기간이 끝나면 바로 멈춰요.</b> 도구를 부를 때마다 회원 상태를 다시 확인해요.</li></ul>
+ <h2>스킬 자체는</h2>
+ <ul class="plain">
+ <li>GitHub 등에서 모을 때 위험할 수 있는 명령(파일 지우기, 비밀번호 빼내기, 몰래 외부로 보내기 같은 것)이 있는지 자동으로 1차 검사해요. 걸리면 순위와 검색에서 숨기고 다시 검토해요.</li>
+ <li>오픈소스 라이선스가 확인된 스킬만 원문을 전해요. 확인이 안 된 스킬은 원본 링크만 보여 줘요.</li>
+ <li>스킬은 AI에게 일하는 순서를 알려 주는 설명서예요. 그래도 고객 개인정보(주민번호, 계좌 등)는 AI에 넣기 전에 가리고 쓰시길 권해요.</li></ul>
+ <h2>사이트 회원 정보</h2>
+ <p>모으는 정보, 보관 기간, 맡기는 곳(Supabase·GitHub, 미국)은 <a href="privacy.html">개인정보처리방침</a>에 있어요. 탈퇴하면 바로 지워요.</p>
+ <p>더 궁금한 점은 <a href="#ask">문의하기</a>로 물어봐 주세요.</p>`;
+}
+const FAQ=[
+ ['무료 체험은 며칠이에요? 카드가 필요한가요?','30일이에요. 가입할 때 카드를 등록하지 않아요. 체험이 끝나기 7일 전과 1일 전에 알려 드리고, 직접 요금제를 고르고 카드를 등록한 경우에만 결제돼요. 그냥 두면 체험만 끝나고 돈은 나가지 않아요.'],
+ ['스킬 원본은 무료인데 왜 돈을 받나요?','원본은 무료가 맞고, 모든 스킬에 원본 주소를 보여 드려요. 스킬북은 수만 개 중에서 매주 쓸 만한 것을 고르고, 한국어로 풀고, 한국 업무 세트로 묶고, 커넥터로 바로 쓰게 해 드리는 데 값을 받아요.'],
+ ['환불은 어떻게 되나요?','결제 후 7일 안에 유료 기능을 쓰지 않았다면 전액 돌려드려요. 해지하면 이미 낸 기간까지는 계속 쓰고 다음 결제가 멈춰요. 자세한 내용은 이용약관 4번에 있어요. 지금은 시범 운영이라 실제 결제 자체가 없어요.'],
+ ['ChatGPT에서도 되나요?','Claude에서는 연결과 사용을 확인했어요. ChatGPT와 Gemini는 같은 방법(커스텀 커넥터, OAuth)으로 연결하도록 만들어 두었지만 아직 시험 중이에요. 안 되면 문의해 주세요.'],
+ ['HWP 공문서도 되나요?','AI가 HWP 파일을 바로 만들지는 못해요. 공문서·지원사업 서류 세트로 글을 만든 뒤 한글(HWP) 양식 칸에 붙여 넣어 쓰면 돼요.'],
+ ['고객 자료를 넣어도 되나요?','스킬북은 대화와 파일을 받지 않아요(안전·권한 안내 참고). 다만 쓰시는 AI 서비스에는 들어가니, 주민번호·계좌 같은 개인정보는 가리고 쓰시길 권해요.'],
+ ['강의 교재나 팀에서 써도 되나요?','스킬 원본은 각 저작자의 라이선스를 따라요. 스킬북의 한국어 설명과 순위를 강의에 소개하는 건 출처(브리딩 스킬북)를 밝히면 괜찮아요. 여러 명이 함께 쓰는 팀 요금제는 아직 없어요. 필요하면 문의해 주세요.']];
+function about(){
+ return `<h1>만든 사람과 자주 묻는 질문</h1>
+ <h2>누가 운영하나요</h2>
+ <p>브리딩 스킬북은 한국의 1인 개발자가 만들고 운영해요. 상호 <b>솔랩스</b>로 사업자등록을 준비하고 있고, <b>사업자등록을 마치기 전에는 실제 결제를 받지 않아요.</b> 등록을 마치면 사업자 정보를 이 페이지와 사이트 아래에 적을게요.</p>
+ <h2>혼자서 어떻게 매주 순위를 매기나요</h2>
+ <ul class="plain">
+ <li>스킬 모으기, 안전 1차 검사, 순위 계산은 자동 프로그램이 해요. 순위는 매주 월요일 새벽에 다시 매겨요.</li>
+ <li>순위는 실제 쓰임(설치 수·별 수), 회원 추천·비추천, 관리가 이어지는지를 함께 봐요. 계산 방법은 <a href="#home">첫 화면 '순위는 이렇게 매겨요'</a>에 있어요.</li>
+ <li>자동 검사에 걸린 스킬은 숨긴 뒤 사람이 다시 봐요.</li></ul>
+ <h2>오래 운영할 수 있나요</h2>
+ <p>사이트와 데이터 서버를 작게 운영해서 고정 비용이 낮아요. 그래도 만약 서비스를 닫게 되면 <b>30일 전에 알리고, 남은 기간 요금은 돌려드려요.</b></p>
+ <h2>자주 묻는 질문</h2>
+ <div class="faq">${FAQ.map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')}</div>
+ <p style="margin-top:16px">여기 없는 질문은 <a href="#ask">문의하기</a>나 <a href="#cm">커뮤니티</a>에 남겨 주세요. 되도록 하루 안에 답할게요.</p>`;
 }
 function lockBox(){return `<div class="lock"><div class="lk">잠겨 있어요</div><p>순위표와 상세 설명은 체험·구독 회원만 볼 수 있어요.<br>첫 달은 무료예요.</p><a class="btn" href="#join">한 달 무료로 열기</a></div>`}
 function topic(id){
@@ -837,8 +928,8 @@ const urlBox=()=>`<p style="display:flex;gap:8px;align-items:center"><code style
 function connHow(){return `<details><summary>Claude·ChatGPT에 연결하는 방법</summary>
  <p><a href="#guide" data-x="g">그림으로 보는 연결 안내</a></p>
  <h3>Claude (claude.ai 웹·데스크톱 앱, 무료 요금제도 1개까지 가능)</h3><ol class="plain"><li>왼쪽 메뉴의 <b>플러그인</b>을 눌러요.</li><li>오른쪽 위 <b>추가</b> → <b>커스텀 커넥터 추가</b>를 눌러요.</li><li>서버 URL에 위의 <b>커넥터 주소</b>를 붙여넣고, 이름은 <b>브리딩 스킬북</b>으로 해요. 로그인 방식이 <b>OAuth</b>로 저절로 잡히면 그대로 <b>추가</b>를 눌러요.</li><li>목록에서 브리딩 스킬북의 <b>연결</b>(Connect)을 누르면 스킬북 화면이 떠요. 로그인하고 <b>연결하기</b>를 눌러요.</li><li>새 대화에서 "쇼핑몰 상세페이지 만들 때 쓸 스킬 추천해 줘"처럼 물어보세요. 처음 한 번은 도구를 써도 되는지 물으면 <b>허용</b>을 눌러요.</li></ol>
- <h3>ChatGPT (웹)</h3><ol class="plain"><li><b>설정</b> → <b>앱과 커넥터</b>(Apps & Connectors) → <b>고급 설정</b>에서 <b>개발자 모드</b>를 켜요.</li><li><b>만들기</b>(Create)를 눌러 이름에 <b>브리딩 스킬북</b>, 주소(MCP Server URL)에 위의 <b>커넥터 주소</b>를 넣고, 인증은 <b>OAuth</b>를 골라요.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>를 눌러요.</li></ol>
- <h3>Gemini · 다른 AI</h3><p>"사용자 지정 커넥터"나 "MCP 서버"를 넣는 곳에 같은 주소를 넣고, 로그인 방식은 <b>OAuth</b>(자동)를 고르면 돼요.</p></details>`}
+ <h3>ChatGPT (웹) <small style="color:var(--sub);font-weight:500">시험 중</small></h3><ol class="plain"><li><b>설정</b> → <b>앱과 커넥터</b>(Apps & Connectors) → <b>고급 설정</b>에서 <b>개발자 모드</b>를 켜요.</li><li><b>만들기</b>(Create)를 눌러 이름에 <b>브리딩 스킬북</b>, 주소(MCP Server URL)에 위의 <b>커넥터 주소</b>를 넣고, 인증은 <b>OAuth</b>를 골라요.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>를 눌러요.</li></ol>
+ <h3>Gemini · 다른 AI <small style="color:var(--sub);font-weight:500">시험 중</small></h3><p>Claude는 연결과 사용을 확인했어요. ChatGPT·Gemini는 같은 방식으로 만들어 두었지만 아직 실제로 시험하지 못했어요. 안 되면 문의해 주세요. "사용자 지정 커넥터"나 "MCP 서버"를 넣는 곳에 같은 주소를 넣고, 로그인 방식은 <b>OAuth</b>(자동)를 고르면 돼요.</p></details>`}
 function connBox(){
  const pitch=`<p><b>Claude나 ChatGPT에게 "쇼핑몰 상세페이지에 쓸 스킬 뭐가 좋아?"라고 물으면, 스킬북의 이번 주 순위와 사용법으로 바로 답해요.</b></p>`;
  if(!SBC||!SESSION)return has('pro')?`<div class="notice">${pitch}로그인하면 AI에 연결할 수 있어요.</div>`:upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.');
@@ -1355,6 +1446,9 @@ function render(){
  else if(h==='plans')html=plans();
  else if(h==='bundles')html=bundles();
  else if(h==='guide')html=guide();
+ else if(h==='ex')html=examples();
+ else if(h==='safe')html=safety();
+ else if(h==='about')html=about();
  else if(h==='wh')html=warehouse();
  else if(h==='idx')html=allIndex();
  else if(h.startsWith('i-'))html=indexTopic(h.slice(2));
@@ -1385,7 +1479,7 @@ function render(){
  else window.scrollTo(0,0);
  LASTH=h;
 }
-document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF}</p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>설명은 브리딩 스킬북이 직접 썼어요. 사이트에는 스킬 원문을 싣지 않고, AI 커넥터는 오픈소스 라이선스가 확인된 스킬만 출처·라이선스와 함께 원본 그대로 전해요. 각 스킬의 저작권은 원작자에게 있어요.</p><p><a href="#ask"><b>문의하기</b></a> · <a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보처리방침</b></a></p>`;
+document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF}</p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>설명은 브리딩 스킬북이 직접 썼어요. 사이트에는 스킬 원문을 싣지 않고, AI 커넥터는 오픈소스 라이선스가 확인된 스킬만 출처·라이선스와 함께 원본 그대로 전해요. 각 스킬의 저작권은 원작자에게 있어요.</p><p><a href="#ex">결과 예시</a> · <a href="#safe">안전·권한 안내</a> · <a href="#about">만든 사람·자주 묻는 질문</a></p><p><a href="#ask"><b>문의하기</b></a> · <a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보처리방침</b></a></p>`;
 V.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('#gb,#kb,#nb');if(!b)return;const prov=b.id==='kb'?'kakao':b.id==='nb'?'custom:naver':'google';
  const m=document.getElementById('jm');m.className='msg err';

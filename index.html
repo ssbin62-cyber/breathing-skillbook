@@ -186,15 +186,19 @@ a.ibtn[aria-current]{background:var(--ink);color:var(--bg)}.ibtn .num{margin-lef
 .tabbar{display:none}
 @media(max-width:700px){
 .bar .ibtn{display:none}.bar{justify-content:center;height:54px}.bar .sp{display:none}
-.tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-.tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border-radius:12px;color:var(--sub);text-decoration:none;font-size:12px;font-weight:700;letter-spacing:-.2px;-webkit-tap-highlight-color:transparent;transition:color .15s}
-.tabbar a svg{width:24px;height:24px;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
-.tabbar a:active svg{transform:scale(.88)}
-.tabbar a[aria-current="page"]{color:var(--ink)}
+.tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(16px);backdrop-filter:saturate(1.8) blur(16px);border-top:1px solid var(--line);padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
+.tabbar a{--c:var(--ink);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;color:var(--sub);text-decoration:none;font-size:12px;font-weight:600;letter-spacing:-.2px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tabbar .ic{display:grid;place-items:center;width:58px;height:32px;border-radius:16px;transition:background .2s,transform .15s}
+.tabbar a svg{width:23px;height:23px}
+.tabbar a:active .ic{transform:scale(.92)}
+.tabbar a[aria-current="page"]{color:var(--ink);font-weight:900}
+.tabbar a[aria-current="page"] .ic{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
 .tabbar a[aria-current="page"] svg{stroke-width:2.4}
-.tabbar a[aria-current="page"]::before{content:"";position:absolute;top:-7px;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--ink)}
-.tabbar .dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:900}
-body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.tabbar a:focus-visible{outline:none}.tabbar a:focus-visible .ic{outline:3px solid var(--blue);outline-offset:1px}
+.tabbar .dot{position:absolute;top:2px;left:calc(50% + 8px);box-shadow:0 0 0 2px var(--bg);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:900}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#view .ask-ex{flex-wrap:nowrap;overflow-x:auto;margin-inline:-18px;padding:2px 18px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:18px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}#view .ask-ex::-webkit-scrollbar{display:none}#view .ask-ex .ibtn{flex:none;min-height:44px;scroll-snap-align:start}
+@media(prefers-reduced-motion:reduce){.tabbar .ic{transition:none}}
 body.kb .tabbar{display:none}body.kb{padding-bottom:0}
 }
 </style>
@@ -214,7 +218,7 @@ body.kb .tabbar{display:none}body.kb{padding-bottom:0}
 </div></header>
 <main class="wrap" id="view" style="padding-bottom:24px"></main>
 <footer class="wrap" id="foot"></footer>
-<nav class="tabbar" aria-label="메뉴"><a href="#idx" data-tab="idx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg><span>지수</span></a><a href="#wh" data-tab="wh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg><span>창고</span></a><a href="#search" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>검색</span></a><a href="#cm" data-tab="cm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>커뮤니티</span></a><a href="#join" data-tab="acct" id="acct2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>무료 시작</span></a></nav>
+<nav class="tabbar" aria-label="메뉴"><a href="#idx" data-tab="idx" style="--c:var(--red)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span><span>지수</span></a><a href="#wh" data-tab="wh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg></span><span>창고</span></a><a href="#search" data-tab="search" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span>검색</span></a><a href="#cm" data-tab="cm" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><span>커뮤니티</span></a><a href="#join" data-tab="acct" style="--c:var(--ink)" id="acct2"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span>무료 시작</span></a></nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -423,7 +427,7 @@ function home(){
  return `<section class="bh">
  <h1>할 일을 말하면,<br>맞는 AI 스킬을 골라 드려요</h1>
  <p class="lead">${total?`<span class="num">${total.toLocaleString('ko-KR')}</span>개 스킬 중 `:''}매주 월요일 다시 순위를 매겨, 지금 쓸 만한 것만 보여 줘요.</p>
- <form id="ms" role="search" class="msearch hsearch"><input id="mq" type="search" placeholder="무엇을 하고 싶으세요?" aria-label="하고 싶은 일로 스킬 찾기" autocomplete="off"><button class="ibtn" type="submit">찾기</button></form>
+ <form id="ms" role="search" class="msearch hsearch"><input id="mq" type="search" enterkeyhint="search" placeholder="무엇을 하고 싶으세요?" aria-label="하고 싶은 일로 스킬 찾기" autocomplete="off"><button class="ibtn" type="submit">찾기</button></form>
  <div class="ask-ex" aria-label="이렇게 적어 보세요">${ASK_EX.slice(0,4).map(x=>`<button type="button" class="ibtn" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
  ${member?'<a class="btn hcta" href="#t-webapp">순위표 보러 가기</a>':'<a class="btn hcta" href="#join">한 달 무료로 시작하기</a><p class="bsub">카드 없이 가입해요 · 언제든 해지</p>'}
  </section>
@@ -718,7 +722,7 @@ function search(){
  if(!member)return `<h1>검색</h1><p class="lead">하고 싶은 일을 적으면 맞는 스킬을 찾아줘요.</p>`+lockBox();
  if(!has('basic'))return `<h1>검색</h1><p class="lead">하고 싶은 일을 적으면 맞는 스킬을 찾아줘요.</p>`+upBox('basic','하고 싶은 일로 검색하는 기능은 기본 요금제부터 쓸 수 있어요.');
  return `<h1>하고 싶은 일로 찾기</h1><p class="lead">말하듯이 적어 보세요. 낱말을 알아듣고 비슷한 말까지 넓혀서, 가장 잘 맞는 스킬 3개부터 골라 드려요.</p>
- <form id="sf" role="search"><label class="f" for="q">무엇을 하고 싶으세요?</label><input id="q" type="search" placeholder="예: 블로그 글 쓰고 싶어요" autocomplete="off"></form>
+ <form id="sf" role="search"><label class="f" for="q">무엇을 하고 싶으세요?</label><input id="q" type="search" enterkeyhint="search" placeholder="예: 블로그 글 쓰고 싶어요" autocomplete="off"></form>
  <div class="ask-ex" aria-label="이렇게 적어 보세요">${ASK_EX.map(x=>`<button type="button" class="ibtn" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
  <div id="sr"></div>`;
 }
@@ -1363,7 +1367,7 @@ function render(){
  else if(h==='admin')html=adminPage();
  else if(h==='asks')html=asksPage();
  else html=home();
- if(/^(idx|wh|i-|w-)/.test(h))html=`<form id="ms" role="search" class="msearch"><input id="mq" type="search" placeholder="스킬 검색 (예: 상세페이지, 경쟁사)" aria-label="스킬 검색" autocomplete="off"><button class="ibtn" type="submit">검색</button></form>`+html;
+ if(/^(idx|wh|i-|w-)/.test(h))html=`<form id="ms" role="search" class="msearch"><input id="mq" type="search" enterkeyhint="search" placeholder="스킬 검색 (예: 상세페이지, 경쟁사)" aria-label="스킬 검색" autocomplete="off"><button class="ibtn" type="submit">검색</button></form>`+html;
  V.innerHTML=html;
  if(h==='search'&&PENDQ){const q=document.getElementById('q');if(q){q.value=PENDQ;runSearch(PENDQ)}PENDQ=''}
  if(SESSION&&member&&MEST===undefined)meLoad();
@@ -1373,7 +1377,7 @@ function render(){
  else{a.textContent=member?(nu?`내 정보 🔔${nu>99?'99+':nu}`:'내 정보'):'무료 시작';a.href=member?(nu?'#box':'#my'):'#join';a.setAttribute('aria-label',member?(nu?`새 소식 ${nu}개, 내 스킬함`:'내 정보'):'무료 시작')}
  {const t=/^(idx|i-|k-)/.test(h)?'idx':/^(wh|w-)/.test(h)?'wh':h==='search'?'search':/^(cm|cp-|cw)/.test(h)?'cm':/^(my|join|box|ask|asks|admin|plans)$/.test(h)?'acct':'';
   document.querySelectorAll('.tabbar a').forEach(x=>{if(x.dataset.tab===t)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
-  const b=document.getElementById('acct2');if(b){const c=(a.textContent.match(/(\d+\+?)/)||[])[1];b.href=a.getAttribute('href');b.setAttribute('aria-label',a.getAttribute('aria-label')||'');b.querySelector('span').textContent=member?'내 정보':'무료 시작';let d=b.querySelector('.dot');if(c){if(!d){d=document.createElement('b');d.className='dot';b.appendChild(d)}d.textContent=c}else if(d)d.remove()}}
+  const b=document.getElementById('acct2');if(b){const c=(a.textContent.match(/(\d+\+?)/)||[])[1];b.href=a.getAttribute('href');b.setAttribute('aria-label',a.getAttribute('aria-label')||'');b.querySelector('span:not(.ic)').textContent=member?'내 정보':'무료 시작';let d=b.querySelector('.dot');if(c){if(!d){d=document.createElement('b');d.className='dot';b.appendChild(d)}d.textContent=c}else if(d)d.remove()}}
  // 같은 화면을 다시 그릴 때(버튼·자동 새로고침)는 보던 위치 그대로, 다른 화면으로 갈 때만 맨 위로
  V.style.minHeight='';clearTimeout(MHT);
  if(same){if(V.offsetHeight<oldH-1){V.style.minHeight=oldH+'px';MHT=setTimeout(()=>{V.style.minHeight=''},8000)}window.scrollTo(0,keepY)}
@@ -1437,7 +1441,7 @@ V.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('[data
 V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const q=document.getElementById('q');if(q){q.value=b.dataset.ask;runSearch(q.value);q.focus()}else{PENDQ=b.dataset.ask;location.hash='search'}});
 window.addEventListener('hashchange',render);
 // 폰에서 글자 입력 중(키보드가 올라온 동안)에는 아래 탭 메뉴를 숨겨 입력칸을 가리지 않게
-{const typing=e=>{const t=e.target;return t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|range|file)$/.test(t.type)))};document.addEventListener('focusin',e=>{if(typing(e))document.body.classList.add('kb')});document.addEventListener('focusout',e=>{if(typing(e))setTimeout(()=>{if(!typing({target:document.activeElement}))document.body.classList.remove('kb')},60)})}
+{const typing=e=>{const t=e.target;return t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|range|file)$/.test(t.type)))};document.addEventListener('focusin',e=>{if(!typing(e))return;document.body.classList.add('kb');const t=e.target;if(/^(q|mq)$/.test(t.id)&&matchMedia('(max-width:700px)').matches)setTimeout(()=>{const hd=document.querySelector('header');const y=t.getBoundingClientRect().top+scrollY-(hd?hd.offsetHeight:0)-48;if(y>scrollY+4)scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},280)});document.addEventListener('focusout',e=>{if(typing(e))setTimeout(()=>{if(!typing({target:document.activeElement}))document.body.classList.remove('kb')},60)})}
 render();
 const reRender=()=>{const q=document.getElementById('q');const keep=q?q.value:'';render();if(keep){const q2=document.getElementById('q');if(q2){q2.value=keep;runSearch(keep)}}};
 // AI 커넥터 연결 중 로그인하러 왔다면, 로그인 뒤 연결 허락 화면(oauth.html)으로 돌려보낸다

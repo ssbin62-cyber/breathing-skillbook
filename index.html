@@ -1320,8 +1320,10 @@ V.addEventListener('click',e=>{
   t.disabled=true;deskPost('reply',{id,reply}).then(()=>done(id,'답변을 저장했어요. 회원의 내 문의 화면에 보여요.')).catch(err=>{t.disabled=false;ASKNOTE[id]=err.message;render()});return}
  if(t.dataset.ast){const [id,status]=t.dataset.ast.split(':');t.disabled=true;deskPost('reply',{id:+id,status}).then(()=>done(+id,'')).catch(err=>{t.disabled=false;ASKNOTE[+id]=err.message;render()})}
 });
+let LASTH=null,MHT=0;
 function render(){
  const h=location.hash.slice(1)||'home';
+ const same=h===LASTH,keepY=window.scrollY,oldH=V.offsetHeight;
  let html;
  if(h==='home')html=home();
  else if(h.startsWith('t-'))html=topic(h.slice(2));
@@ -1354,7 +1356,11 @@ function render(){
  const a=document.getElementById('acct'),nu=MEST&&MEST.unread,na=HELLO?(HELLO.admin?+HELLO.new_asks||0:+HELLO.answers||0):0;
  if(member&&na&&!nu){a.textContent=`내 정보 ✉${na>99?'99+':na}`;a.href=HELLO.admin?'#asks':'#ask';a.setAttribute('aria-label',HELLO.admin?`새 문의 ${na}건, 문의함`:`문의 답변 ${na}건, 내 문의`)}
  else{a.textContent=member?(nu?`내 정보 🔔${nu>99?'99+':nu}`:'내 정보'):'무료 시작';a.href=member?(nu?'#box':'#my'):'#join';a.setAttribute('aria-label',member?(nu?`새 소식 ${nu}개, 내 스킬함`:'내 정보'):'무료 시작')}
- window.scrollTo(0,0);
+ // 같은 화면을 다시 그릴 때(버튼·자동 새로고침)는 보던 위치 그대로, 다른 화면으로 갈 때만 맨 위로
+ V.style.minHeight='';clearTimeout(MHT);
+ if(same){if(V.offsetHeight<oldH-1){V.style.minHeight=oldH+'px';MHT=setTimeout(()=>{V.style.minHeight=''},8000)}window.scrollTo(0,keepY)}
+ else window.scrollTo(0,0);
+ LASTH=h;
 }
 document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF}</p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>설명은 브리딩 스킬북이 직접 썼어요. 사이트에는 스킬 원문을 싣지 않고, AI 커넥터는 오픈소스 라이선스가 확인된 스킬만 출처·라이선스와 함께 원본 그대로 전해요. 각 스킬의 저작권은 원작자에게 있어요.</p><p><a href="#ask"><b>문의하기</b></a> · <a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보처리방침</b></a></p>`;
 V.addEventListener('click',e=>{

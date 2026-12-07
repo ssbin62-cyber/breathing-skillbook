@@ -195,6 +195,7 @@ a.ibtn[aria-current]{background:var(--ink);color:var(--bg)}.ibtn .num{margin-lef
 .tabbar a[aria-current="page"]::before{content:"";position:absolute;top:-7px;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--ink)}
 .tabbar .dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:900}
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body.kb .tabbar{display:none}body.kb{padding-bottom:0}
 }
 </style>
 </head>
@@ -1435,6 +1436,8 @@ V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data
 V.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('[data-req]');if(r)runRequest(r)});
 V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const q=document.getElementById('q');if(q){q.value=b.dataset.ask;runSearch(q.value);q.focus()}else{PENDQ=b.dataset.ask;location.hash='search'}});
 window.addEventListener('hashchange',render);
+// 폰에서 글자 입력 중(키보드가 올라온 동안)에는 아래 탭 메뉴를 숨겨 입력칸을 가리지 않게
+{const typing=e=>{const t=e.target;return t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|range|file)$/.test(t.type)))};document.addEventListener('focusin',e=>{if(typing(e))document.body.classList.add('kb')});document.addEventListener('focusout',e=>{if(typing(e))setTimeout(()=>{if(!typing({target:document.activeElement}))document.body.classList.remove('kb')},60)})}
 render();
 const reRender=()=>{const q=document.getElementById('q');const keep=q?q.value:'';render();if(keep){const q2=document.getElementById('q');if(q2){q2.value=keep;runSearch(keep)}}};
 // AI 커넥터 연결 중 로그인하러 왔다면, 로그인 뒤 연결 허락 화면(oauth.html)으로 돌려보낸다

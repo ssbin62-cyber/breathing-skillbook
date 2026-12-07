@@ -103,6 +103,13 @@ label.f{display:grid;gap:6px;font-weight:700}
 input::placeholder{color:var(--sub);opacity:.7}
 input[type=tel]:focus,input[type=text]:focus,input[type=search]:focus,input[type=email]:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 20%,transparent)}
 input[type=tel],input[type=text],input[type=search],input[type=email]{font:inherit;font-size:18px;min-height:54px;padding:0 14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+.sbars{display:grid;gap:8px;margin:10px 0 18px}.sbar{display:grid;grid-template-columns:minmax(0,11em) 1fr 5.5em;gap:10px;align-items:center;font-size:15px}.sbar .sl{overflow-wrap:anywhere}.sbar b.num{text-align:right;white-space:nowrap}.sbar .st2{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.sbar .st2 i{display:block;height:100%;background:var(--blue);border-radius:7px}.sbar small{grid-column:2/4;color:var(--sub);font-size:13px;margin-top:-6px}
+.dchart{margin:10px 0 18px;color:var(--blue)}.dchart figcaption{color:var(--ink);margin-bottom:4px}.dchart rect{fill:currentColor}.dchart svg{display:block;height:120px;color:var(--blue)}.dlab{display:flex;justify-content:space-between;font-size:13px;color:var(--sub)}
+.facts.f3{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:560px){.facts.f3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 24px}.cols h3{font-size:16px;margin:8px 0 0}
+.admgo{display:grid;gap:10px;margin:16px 0}.admgo .tcard b{display:block;font-size:18px}
+.wrapt{flex-wrap:wrap;overflow:visible}.wrapt .ibtn{white-space:nowrap;flex:0 0 auto}.askk label{gap:6px}.askk input{position:absolute;opacity:0;width:1px;height:1px}.askk label:has(input:checked){background:var(--ink);color:var(--bg)}.askk label:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.askcard{border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0}.askcard .tabs .ibtn{min-height:40px}
 .check{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;font-size:16px}
 .check input{width:26px;height:26px;margin:2px 0 0}
 .msg{font-weight:700;color:var(--ok);min-height:1.6em}
@@ -733,6 +740,7 @@ function runSearch(q){
    if(document.getElementById('q')?.value!==q)return;
    const seenN=new Set(),items=(r&&Array.isArray(r.items)?r.items:[]).filter(c=>{const n=String(c.name||'').toLowerCase();if(seenN.has(n))return false;seenN.add(n);return true});const wl=items.map(c=>({...fromCard(c),hits:+c.hits||0,matched:Array.isArray(c.matched)?c.matched.map(String):[],ranked:!!c.ranked}));
    const words=(r&&Array.isArray(r.words)?r.words:[]).map(String);
+   logSearch(q,wl.length);
    if(!wl.length){box.innerHTML=`<div class="notice">스킬북에서는 맞는 스킬을 못 찾았어요. "블로그", "엑셀", "상세페이지"처럼 핵심 낱말로 다시 찾아보거나, 아래에서 새 스킬을 요청해 보세요.</div>`+reqBox(q);return}
    const why=x=>`<p class="ko" style="font-size:14px;color:var(--sub)">맞은 말: ${x.matched.map(esc).join(' · ')}${x.ranked?' · <b style="color:var(--ink)">이번 주 순위 스킬</b>':''}</p>`;
    const card=(x,k,c)=>whCard(x,k).replace('</div></li>',why(x)+'</div></li>').replace('border-color:var(--line)',c?'border-color:var(--ink)':'border-color:var(--line)');
@@ -746,6 +754,7 @@ function runSearch(q){
  }
  const wh=whAll().filter(s=>{const hay=(s.name+' '+s.ko+' '+s.topic).toLowerCase();return words.every(w=>hay.includes(w))});
  const whCap=has('pro')?wh.length:20;
+ logSearch(q,hits.length+wh.length);
  let out=hits.length?`<p><b class="num">${hits.length}</b>개를 순위표에서 찾았어요</p><ol class="stations" style="--c:var(--ink)">${hits.map(s=>`<li class="st"><span class="stop num" style="border-color:${topicOf(s.topic).hex}">${s.rank}</span><a class="card" href="#${s.id}"><span class="nm">${esc(s.name)}</span><p class="ko">${esc(topicOf(s.topic).name)} · ${esc(s.ko)}</p></a></li>`).join('')}</ol>`:'';
  if(wh.length)out+=`<h2>스킬 창고에서 <span class="num">${wh.length}</span>개</h2><ol class="stations" style="--c:var(--line)">${wh.slice(0,whCap).map((s,k)=>whCard(s,k+1)).join('')}</ol>`+(wh.length>whCap?upBox('pro',`나머지 ${wh.length-whCap}개는 프로 요금제에서 볼 수 있어요.`):'');
  box.innerHTML=out||`<div class="notice">맞는 스킬을 못 찾았어요. "상품", "디자인", "조사"처럼 짧게 적어 보세요.</div>`;
@@ -768,8 +777,22 @@ function join(){
  <button class="btn" type="submit">${joinStep>0?'체험 시작하기':'인증번호 받기'}</button><p class="msg err" id="jm" role="status"></p></form>
  <div class="notice">체험이 끝나기 7일 전과 1일 전에 가격·결제일·해지 방법을 알려드리고, 동의하신 분만 카드를 등록해 이어서 써요. 동의하지 않으면 자동으로 결제되지 않아요.</div>`;
 }
+function adminMy(){
+ const na=HELLO&&+HELLO.new_asks||0;
+ return `<h1>관리자</h1>${ME?`<p>로그인: <b>${esc(ME.email||'')}</b></p>`:''}
+ <div class="notice">관리자 계정이에요. 모든 기능이 기한 없이 열려 있어서 무료 체험·요금제는 보이지 않아요.</div>
+ <div class="admgo"><a class="tcard" href="#admin"><span></span><span><b>📊 이용 통계</b><small>방문·가입·검색·인기 스킬·AI 커넥터 사용·전환</small></span><span aria-hidden="true">›</span></a>
+ <a class="tcard" href="#asks"><span></span><span><b>📮 문의함${na?` · 새 문의 ${na}건`:''}</b><small>사이트로 들어온 문의 읽고 답하기</small></span><span aria-hidden="true">›</span></a>
+ <a class="tcard" href="#cm"><span></span><span><b>💬 커뮤니티 관리</b><small>글·댓글 지우기 (글 화면에서 바로)</small></span><span aria-hidden="true">›</span></a></div>
+ <p><a class="btn line" href="#box">⭐ 내 스킬함 · 관심 주제 새 소식${MEST&&MEST.unread?` (${MEST.unread})`:''}</a></p>
+ <h2>AI 커넥터</h2>${connBox()}
+ ${linkBox()}
+ <p class="msg" id="xm" role="status"></p>
+ <button class="btn line" id="out" style="margin-top:20px">로그아웃</button>`;
+}
 function my(){
  if(!member)return join();
+ if(isAdm())return adminMy();
  const end=new Date(trialEnd);const left=Math.max(0,Math.ceil((end-today())/864e5));const P=planOf(plan),C=costOf(P,cycle);
  return `<h1>내 이용 정보</h1>${ME?`<p>로그인: <b>${esc(ME.email||'')}</b></p>`:''}
  <div class="facts"><div class="fact"><small>지금 요금제</small><span class="t">${P.name} · ${C.amt}${C.unit}</span></div><div class="fact"><small>무료 체험 남은 날</small><span class="num">${left}</span>일</div><div class="fact"><small>체험 끝나는 날</small><span class="t">${fmt(end)}</span></div><div class="fact"><small>자동결제</small><span class="t">${card&&!cancelled?'등록됨 · '+C.every+' '+C.amt+'원':'아직 없음'}</span></div></div>
@@ -778,6 +801,7 @@ function my(){
  <p><a class="btn line" href="#box">⭐ 내 스킬함 · 관심 주제 새 소식${MEST&&MEST.unread?` (${MEST.unread})`:''}</a></p>
  <h2>AI 커넥터 <small style="font-size:15px;color:var(--sub)">시험판</small></h2>${connBox()}
  <p><a class="btn line" href="#bundles">한국 업무 세트 보기</a></p>
+ <p><a class="btn line" href="#ask">✉ 문의하기 · 내 문의${HELLO&&HELLO.answers?` (새 답변 ${HELLO.answers})`:''}</a></p>
  ${card&&!cancelled?`<p>체험이 끝나는 날부터 ${C.every} 같은 날 <b class="num">${C.amt}</b>원이 결제돼요.</p><button class="btn line" id="cancel">자동결제 해지하기</button>`:
  `<h2>체험 후에도 계속 쓰려면</h2><form id="cf"><label class="check"><input type="checkbox" id="ok1"><span><b>체험이 끝나는 ${fmt(end)}부터 ${C.every} ${C.amt}원(${P.name}, ${cycle==='y'?'1년 결제':'매달 결제'})이 자동결제되는 것</b>에 동의해요. 언제든 이 화면에서 바로 해지하거나 요금제를 바꿀 수 있어요.</span></label>
  <button class="btn" type="submit">토스페이먼츠로 카드 등록하기</button><p class="msg" id="cm" role="status"></p></form>`}
@@ -802,7 +826,7 @@ function connBox(){
  if(CONN.error)return `<div class="notice">커넥터 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</div>`;
  if(!CONN.allowed)return upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.');
  const L=Array.isArray(CONN.connections)?CONN.connections:[];
- let h=`<div class="notice">${pitch}무료 체험 중에는 누구나 써 볼 수 있어요. 체험이 끝나면 프로 요금제에서만 돼요.</div>
+ let h=`<div class="notice">${pitch}${isAdm()?'관리자 계정은 기한 없이 쓸 수 있어요.':'무료 체험 중에는 누구나 써 볼 수 있어요. 체험이 끝나면 프로 요금제에서만 돼요.'}</div>
  <p><b>커넥터 주소</b> (모든 회원이 같은 주소예요. 연결할 때 스킬북 로그인 화면이 떠요)</p>${urlBox()}
  <p style="color:var(--sub)">스킬북 아이디 하나로 Claude, ChatGPT, Gemini 등 <b>AI 서비스마다 한 계정씩</b> 함께 연결할 수 있어요. 같은 서비스의 다른 계정으로 새로 연결하면 이전 연결은 바로 끊겨요.</p>
  <h3>연결된 AI</h3>`;
@@ -1066,6 +1090,159 @@ V.addEventListener('click',e=>{
   CMMSG=del?'지웠어요.':'신고했어요. 고마워요.';delete CMP[pid];render();
  }).catch(err=>{CMMSG=err.message;render()});
 });
+// ───────── 운영 창구: 이용 기록 · 문의 · 관리자 통계 (엣지함수 skillbook-desk) ─────────
+const DESK='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-desk';
+const VID=(()=>{try{let v=localStorage.getItem('bsb_vid');if(!v||!/^[a-z0-9]{8,40}$/.test(v)){v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^a-z0-9]/g,'').slice(0,32);localStorage.setItem('bsb_vid',v)}return v}catch(e){return ''}})();
+const NOLOG=()=>{try{return localStorage.getItem('bsb_admin')==='1'}catch(e){return false}};
+function logEv(kind,v,n,meta,auth){
+ if(!VID||(NOLOG()&&kind!=='login'))return;
+ const h={'Content-Type':'application/json'};if(auth&&SESSION)h.Authorization='Bearer '+SESSION.access_token;
+ try{fetch(DESK+'?fn=ev',{method:'POST',headers:h,keepalive:true,body:JSON.stringify({vid:VID,kind,v,n,meta})}).catch(()=>{})}catch(e){}
+}
+{let ref='';try{const r=document.referrer?new URL(document.referrer):null;if(r&&r.host!==location.host)ref=r.host.replace(/^www\./,'')}catch(e){}
+ const utm=new URLSearchParams(location.search).get('utm_source')||'';
+ logEv('visit',null,null,{ref,dev:matchMedia('(max-width:700px)').matches?'m':'d',utm});}
+let LASTPG='';
+function logPage(h){if(h===LASTPG)return;LASTPG=h;logEv('page',h.slice(0,120))}
+function logSearch(q,n){clearTimeout(logSearch.t);logSearch.t=setTimeout(()=>{const v=q.trim().slice(0,120);if(v)logEv('search',v,n)},1500)}
+// 로그인 방법: 버튼을 누를 때 적어 두었다가 로그인되면 한 번 기록
+const markLogin=p=>{try{localStorage.setItem('bsb_lm',JSON.stringify({p,t:Date.now()}))}catch(e){}};
+function logLogin(viaCode){
+ let p=null;try{const x=JSON.parse(localStorage.getItem('bsb_lm')||'null');localStorage.removeItem('bsb_lm');if(x&&Date.now()-x.t<60*60e3)p=x.p}catch(e){}
+ if(!p&&viaCode&&SESSION&&SESSION.user)p=String((SESSION.user.app_metadata||{}).provider||'email');
+ if(!p||p==='link')return;p=p.replace('custom:','');logEv('login',p,null,null,true);
+}
+let HELLO=null;
+function loadHello(){if(!SESSION){HELLO=null;return Promise.resolve()}
+ return fetch(DESK+'?fn=hello',{headers:{Authorization:'Bearer '+SESSION.access_token}}).then(r=>r.ok?r.json():null).then(j=>{HELLO=j;if(j&&j.admin){try{localStorage.setItem('bsb_admin','1')}catch(e){}}}).catch(()=>{HELLO=null})}
+const isAdm=()=>!!(HELLO&&HELLO.admin);
+const deskGet=q=>fetch(DESK+'?'+new URLSearchParams(q),{headers:SESSION?{Authorization:'Bearer '+SESSION.access_token}:{}}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j&&j.error||'HTTP '+r.status);return j}));
+const deskPost=(fn,b)=>fetch(DESK+'?fn='+fn,{method:'POST',headers:{'Content-Type':'application/json',...(SESSION?{Authorization:'Bearer '+SESSION.access_token}:{})},body:JSON.stringify(b)}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j&&j.error||'HTTP '+r.status);return j}));
+const dt=s=>{const d=new Date(s);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const n0=x=>(+x||0).toLocaleString('ko-KR');
+
+// ── 문의하기 (누구나) + 내 문의 (회원) ──
+const ASKK=['이용 방법','결제·환불','오류 신고','스킬 제안','제휴·기타'];
+let MYASK,ASKMSG='';
+function askPage(){
+ const logged=!!(SBC&&SESSION);
+ if(logged&&MYASK===undefined){MYASK=null;deskGet({fn:'myasks'}).then(j=>{MYASK=j.items||[];if(HELLO)HELLO.answers=0}).catch(()=>{MYASK=[]}).then(()=>{if(location.hash==='#ask')render()})}
+ let h=`<h1>문의하기</h1><p class="lead">궁금한 점, 불편한 점, 바라는 스킬을 남겨 주세요. 운영자가 직접 읽고 답해요.</p>
+ <form id="askf"><p class="f" style="margin:0;font-weight:700">무엇에 대한 문의인가요?</p><div class="tabs wrapt askk" role="radiogroup" aria-label="문의 종류" style="margin:6px 0 14px">${ASKK.map((k,i)=>`<label class="ibtn"><input type="radio" name="askk" value="${k}" ${i===0?'checked':''}> ${k}</label>`).join('')}</div>
+ ${logged?`<p style="color:var(--sub)">답변은 이 화면의 <b>내 문의</b>에 보여 드려요. (${esc(ME&&ME.email||'')})</p>`:`<label class="f" for="aske">답변 받을 이메일</label><input id="aske" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">`}
+ <label class="f" for="askb" style="margin-top:12px">내용</label><textarea id="askb" rows="7" maxlength="3000" placeholder="어떤 화면에서 무엇을 하려다 어떤 일이 있었는지 적어 주시면 빨리 도와드릴 수 있어요."></textarea>
+ <input id="askhp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+ ${logged?'':`<label class="check" style="margin-top:10px"><input type="checkbox" id="askok"><span>답변을 위해 이메일과 문의 내용을 모으는 데 동의해요 (필수). 답변 뒤 1년이 지나면 지워요. <a href="privacy.html" target="_blank">개인정보 처리</a></span></label>`}
+ <button class="btn" type="submit" style="margin-top:14px">문의 보내기</button><p class="msg" id="askm" role="status">${esc(ASKMSG)}</p></form>`;
+ if(logged){
+  h+=`<h2>내 문의</h2>`;
+  if(MYASK==null)h+=`<p>불러오는 중이에요…</p>`;
+  else if(!MYASK.length)h+=`<p style="color:var(--sub)">아직 보낸 문의가 없어요.</p>`;
+  else h+=MYASK.map(q=>`<section class="notice" style="border-left-color:${q.reply?'var(--ok)':'var(--line)'}"><p style="margin:0 0 6px"><span class="chip">${esc(q.kind)}</span> <small style="color:var(--sub)">${fmt(new Date(q.at))}</small> ${q.reply?`<b style="color:var(--ok)">답변 왔어요${q.unread?' · 새 답변':''}</b>`:'<small style="color:var(--sub)">답변 기다리는 중</small>'}</p>
+   <p style="white-space:pre-wrap;margin:0">${esc(q.body)}</p>${q.reply?`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)"><b>운영자 답변</b> <small style="color:var(--sub)">${fmt(new Date(q.replied_at))}</small><p style="white-space:pre-wrap;margin:4px 0 0">${esc(q.reply)}</p></div>`:''}</section>`).join('');
+ }
+ return h;
+}
+
+// ── 관리자: 이용 통계 ──
+let STD=30;const ST={};
+const PGN={home:'첫 화면',search:'검색',join:'가입·로그인',my:'내 정보',plans:'요금제',bundles:'업종별 세트',guide:'커넥터 연결 안내',wh:'스킬 창고',idx:'지수(순위)',cm:'커뮤니티',cw:'글쓰기',box:'내 스킬함',changes:'이번 주 변동',ask:'문의하기',admin:'관리자 통계',asks:'문의함'};
+function pgName(v,st){
+ if(PGN[v])return PGN[v];
+ const m=/^([a-z]+)-(.+)$/.exec(v||'');if(!m)return v;
+ if(m[1]==='k'){const s=(st&&st.top_skills||[]).find(x=>String(x.id)===m[2]);return '스킬: '+(s&&s.name||m[2]+'번')}
+ if(m[1]==='t'||m[1]==='i'||m[1]==='w'){const t=typeof TOPICS!=='undefined'&&TOPICS.find(x=>x.id===m[2]);return ({t:'주제 ',i:'지수 ',w:'창고 '}[m[1]])+(t?t.name:m[2])}
+ if(m[1]==='s')return '스킬: '+m[2];if(m[1]==='cp')return '커뮤니티 글 '+m[2];if(m[1]==='cm')return '커뮤니티 '+m[2];
+ return v;
+}
+const PROV={email:'이메일',google:'구글',kakao:'카카오',naver:'네이버','custom:naver':'네이버',phone:'휴대폰'};
+const bars=(rows,unit)=>{const mx=Math.max(1,...rows.map(r=>+r[1]||0));return `<div class="sbars">${rows.map(r=>`<div class="sbar"><span class="sl">${r[0]}</span><span class="st2"><i style="width:${Math.max(2,Math.round((+r[1]||0)/mx*100))}%"></i></span><b class="num">${n0(r[1])}${unit||''}</b>${r[2]?`<small>${r[2]}</small>`:''}</div>`).join('')}</div>`};
+function dayChart(daily,key,label){
+ const D=daily||[];const mx=Math.max(1,...D.map(x=>+x[key]||0));const w=Math.max(4,Math.floor(680/Math.max(1,D.length)));const W=w*D.length,H=120;
+ const total=D.reduce((a,x)=>a+(+x[key]||0),0);
+ return `<figure class="dchart"><figcaption><b>${label}</b> <span class="num">${n0(total)}</span></figcaption><svg viewBox="0 0 ${W} ${H+18}" width="100%" preserveAspectRatio="none" role="img" aria-label="${label} 날짜별">${D.map((x,i)=>{const v=+x[key]||0,h=Math.round(v/mx*H);return `<rect x="${i*w+1}" y="${H-h}" width="${Math.max(1,w-2)}" height="${h}" rx="2"><title>${x.d} · ${v}</title></rect>`}).join('')}<line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="currentColor" stroke-opacity=".3"/></svg><div class="dlab"><span>${D.length?D[0].d.slice(5):''}</span><span>최고 ${n0(mx)}</span><span>${D.length?D[D.length-1].d.slice(5):''}</span></div></figure>`;
+}
+function adminPage(){
+ if(!SBC||!SESSION)return `<h1>관리자 통계</h1><p>로그인이 필요해요.</p><a class="btn" href="#join">로그인</a>`;
+ if(HELLO===null&&SESSION){loadHello().then(()=>{if(location.hash==='#admin')render()});return '<p>확인하는 중이에요…</p>'}
+ if(!isAdm())return `<h1>관리자 통계</h1><p>관리자만 볼 수 있어요.</p>`;
+ const s=ST[STD];
+ if(s===undefined){ST[STD]=null;deskGet({fn:'stats',days:STD}).then(j=>{ST[STD]=j}).catch(e=>{ST[STD]={error:e.message}}).then(()=>{if(location.hash==='#admin')render()})}
+ const tabs=`<div class="tabs wrapt" role="group" aria-label="기간">${[7,30,90].map(d=>`<button class="ibtn" data-std="${d}" ${d===STD?'aria-current="true"':''} aria-label="최근 ${d}일">${d}일</button>`).join('')}<button class="ibtn" data-std="r">새로고침</button></div>`;
+ let h=`<h1>관리자 통계</h1><p class="lead">스킬북을 쓰는 사람들의 흐름이에요. 관리자 본인 기록은 빼고 세요. 날짜는 한국 시간이에요.</p>${tabs}<p><a class="btn line" href="#asks">📮 문의함${HELLO&&HELLO.new_asks?` · 새 문의 ${HELLO.new_asks}건`:''}</a></p>`;
+ if(!s)return h+'<p>불러오는 중이에요…</p>';
+ if(s.error)return h+`<div class="notice">통계를 불러오지 못했어요. (${esc(s.error)})</div>`;
+ const S=s.summary||{},F=s.funnel||{},M=s.members||{},C=s.community||{},R=s.requests||{};
+ const tile=(t,v,sub)=>`<div class="fact"><small>${t}</small><span class="num">${n0(v)}</span>${sub?`<small>${sub}</small>`:''}</div>`;
+ h+=`<h2>한눈에 (최근 ${s.days}일)</h2><div class="facts f3">${tile('방문자 (사람 수)',S.visitors,`방문 ${n0(S.visits)}번`)}${tile('새 가입',S.new_members,`전체 회원 ${n0(S.members)}명`)}${tile('검색',S.searches)}${tile('본 화면 수',S.pages)}${tile('AI 커넥터 호출',S.mcp_calls,`쓴 회원 ${n0(S.mcp_users)}명`)}${tile('문의',S.asks,S.asks_new?`<b>답 안 한 문의 ${n0(S.asks_new)}건</b>`:'답 안 한 문의 없음')}</div>`;
+ h+=`<h2>날짜별</h2>${dayChart(s.daily,'visitors','방문자')}${dayChart(s.daily,'signups','새 가입')}${dayChart(s.daily,'searches','검색')}${dayChart(s.daily,'mcp','AI 커넥터 호출')}`;
+ const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+ h+=`<h2>방문에서 가입까지</h2><p style="color:var(--sub)">같은 기간에 들어온 사람 중 몇 명이 다음 단계로 갔는지예요.</p>${bars([['들어온 사람',F.visitors],['검색해 본 사람',F.searched,'들어온 사람의 '+pct(F.searched,F.visitors)],['스킬을 열어 본 사람',F.skill_view,'들어온 사람의 '+pct(F.skill_view,F.visitors)],['가입 화면까지 온 사람',F.join_view,'들어온 사람의 '+pct(F.join_view,F.visitors)],['가입한 사람',F.signups,'들어온 사람의 '+pct(F.signups,F.visitors)]],'명')}`;
+ const paid=M.paid||{};const paidN=Object.values(paid).reduce((a,b)=>a+(+b||0),0);
+ h+=`<h2>회원 상태 (지금)</h2>${bars([['무료 체험 중',M.trial],['체험 끝남 · 결제 안 함',M.trial_over],['유료 라이트',paid.lite||0],['유료 기본',paid.basic||0],['유료 프로',paid.pro||0]],'명')}
+ <div class="notice">체험이 끝난 회원 <b class="num">${n0(M.ended_trials)}</b>명 중 <b class="num">${n0(M.converted)}</b>명이 유료로 이어졌어요 (전환율 <b>${pct(M.converted,M.ended_trials)}</b>). 실제 카드 결제는 아직 붙이지 않아서, 지금 숫자는 시범판에서 요금제를 바꿔 본 것까지 포함해요.</div>`;
+ const obj=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[PROV[k]||k,v]);
+ h+=`<h2>가입·로그인 방법</h2><div class="cols"><div><h3>처음 가입한 방법</h3>${Object.keys(s.join_by||{}).length?bars(obj(s.join_by),'명'):'<p style="color:var(--sub)">아직 없어요.</p>'}</div><div><h3>연결해 둔 로그인 방법</h3>${Object.keys(s.linked_by||{}).length?bars(obj(s.linked_by),'명'):'<p style="color:var(--sub)">아직 없어요.</p>'}</div><div><h3>기간 중 로그인 (번)</h3>${Object.keys(s.login_by||{}).length?bars(obj(s.login_by),'번'):'<p style="color:var(--sub)">아직 기록이 없어요.</p>'}</div></div>`;
+ const empty='<p style="color:var(--sub)">아직 기록이 없어요. 오늘부터 쌓여요.</p>';
+ h+=`<h2>많이 본 화면</h2>${(s.top_pages||[]).length?bars(s.top_pages.map(x=>[esc(pgName(x.v,s)),x.n,`${n0(x.u)}명이 봄`]),'번'):empty}`;
+ h+=`<h2>많이 연 스킬</h2>${(s.top_skills||[]).length?bars(s.top_skills.map(x=>[`<a href="#k-${x.id}">${esc(x.name||x.id+'번')}</a>`,x.n]),'번'):empty}`;
+ h+=`<h2>많이 찾은 검색어</h2>${(s.top_searches||[]).length?bars(s.top_searches.map(x=>[esc(x.q)+(x.zero?' <span class="chip">결과 없음</span>':''),x.n]),'번'):empty}`;
+ h+=`<h3>찾았는데 결과가 없던 검색어</h3><p style="color:var(--sub)">새로 모을 스킬을 정할 때 보면 좋아요.</p>${(s.zero_searches||[]).length?bars(s.zero_searches.map(x=>[esc(x.q),x.n]),'번'):'<p style="color:var(--sub)">없어요.</p>'}`;
+ h+=`<h2>어디서 들어왔나</h2><div class="cols"><div><h3>들어온 곳</h3>${(s.referrers||[]).length?bars(s.referrers.map(x=>[esc(x.v),x.n]),'번'):empty}</div><div><h3>기기</h3>${Object.keys(s.devices||{}).length?bars(Object.entries(s.devices).map(([k,v])=>[k==='m'?'휴대폰':k==='d'?'컴퓨터':k,v]),'명'):empty}</div></div>`;
+ h+=`<h2>AI 커넥터</h2><p>지금 커넥터를 연결해 둔 회원 <b class="num">${n0(s.mcp_connected)}</b>명</p><div class="cols"><div><h3>AI 서비스별 호출</h3>${(s.mcp_by_svc||[]).length?bars(s.mcp_by_svc.map(x=>[esc(x.v),x.n,`${n0(x.u)}명이 씀`]),'번'):empty}</div><div><h3>도구별 호출</h3>${(s.mcp_by_tool||[]).length?bars(s.mcp_by_tool.map(x=>[esc(x.v),x.n]),'번'):empty}</div></div>`;
+ h+=`<h2>없는 스킬 요청 · 상세 설명</h2><p>요청 <b class="num">${n0(R.n)}</b>번 · 새로 들어온 스킬 <b class="num">${n0(R.added)}</b>개 · 새로 만든 상세 설명 <b class="num">${n0(s.details_made)}</b>개</p>${(R.recent||[]).length?`<div class="scroll"><table><thead><tr><th>때</th><th>요청</th><th>어디서</th><th>찾음/추가</th></tr></thead><tbody>${R.recent.map(x=>`<tr><td>${dt(x.at)}</td><td>${esc(x.q)}</td><td>${x.via==='connector'?'AI 커넥터':'사이트'}</td><td class="num">${n0(x.found)}/${n0(x.added)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+ h+=`<h2>커뮤니티 · 내 스킬함</h2>${bars([['새 글',C.posts],['댓글',C.comments],['좋아요',C.likes],['신고',C.reports],['스킬함에 담기',C.saved],['주제 알림 켜기',C.follows],['추천·비추천',C.votes]],'')}`;
+ h+=`<h2>최근 가입한 회원</h2>${(s.recent_members||[]).length?`<div class="scroll"><table><thead><tr><th>가입</th><th>이메일</th><th>방법</th><th>상태</th></tr></thead><tbody>${s.recent_members.map(x=>`<tr><td>${dt(x.at)}</td><td>${esc(x.email||'-')}</td><td>${esc(PROV[x.via]||x.via||'-')}</td><td>${x.status==='trial'?(new Date(x.trial_end)>new Date()?'체험 중':'체험 끝남'):esc((planOf(x.plan)||{}).name||x.plan)+' 결제'}</td></tr>`).join('')}</tbody></table></div>`:'<p style="color:var(--sub)">아직 관리자 말고는 회원이 없어요.</p>'}`;
+ return h;
+}
+
+// ── 관리자: 문의함 ──
+let ASKST='new',ASKS;const ASKNOTE={};
+function asksPage(){
+ if(!SBC||!SESSION)return `<h1>문의함</h1><p>로그인이 필요해요.</p><a class="btn" href="#join">로그인</a>`;
+ if(HELLO===null&&SESSION){loadHello().then(()=>{if(location.hash==='#asks')render()});return '<p>확인하는 중이에요…</p>'}
+ if(!isAdm())return `<h1>문의함</h1><p>관리자만 볼 수 있어요.</p>`;
+ if(ASKS===undefined){ASKS=null;deskGet({fn:'asks',status:ASKST}).then(j=>{ASKS=j;if(HELLO)HELLO.new_asks=j.counts?j.counts.new:HELLO.new_asks}).catch(e=>{ASKS={error:e.message}}).then(()=>{if(location.hash==='#asks')render()})}
+ const c=ASKS&&ASKS.counts||{};
+ let h=`<h1>문의함</h1><p class="lead">사이트 아래쪽 <b>문의하기</b>로 들어온 문의예요. 회원에게 쓴 답변은 그 회원의 <b>내 문의</b> 화면에 바로 보여요. 회원이 아니면 메일로 답해 주세요.</p>
+ <p><a class="ibtn" href="#admin">← 관리자 통계</a></p>
+ <div class="tabs wrapt" role="group" aria-label="문의 상태">${[['new','새 문의',c.new],['done','처리 완료',c.done],['spam','스팸',c.spam],['all','전체']].map(([k,t,n])=>`<button class="ibtn" data-askst="${k}" ${k===ASKST?'aria-current="true"':''}>${t}${n!=null?` ${n}`:''}</button>`).join('')}</div>`;
+ if(!ASKS)return h+'<p>불러오는 중이에요…</p>';
+ if(ASKS.error)return h+`<div class="notice">불러오지 못했어요. (${esc(ASKS.error)})</div>`;
+ const L=ASKS.items||[];
+ if(!L.length)return h+`<p style="color:var(--sub)">${ASKST==='new'?'새 문의가 없어요.':'없어요.'}</p>`;
+ return h+L.map(q=>{const mail=q.email?`mailto:${encodeURIComponent(q.email)}?subject=${encodeURIComponent('[브리딩 스킬북] 문의 답변')}&body=${encodeURIComponent('\n\n---- 보내신 문의 ----\n'+q.body)}`:'';
+  return `<section class="askcard" data-ask-id="${q.id}"><p style="margin:0 0 6px"><span class="chip">${esc(q.kind)}</span> <small style="color:var(--sub)">${dt(q.at)} · ${q.member?'회원':'비회원'}${q.page?' · '+esc(q.page):''}</small> ${q.status==='done'?'<span class="chip safe">처리 완료</span>':q.status==='spam'?'<span class="chip">스팸</span>':'<span class="chip new">새 문의</span>'}</p>
+  <p style="margin:0 0 6px">${q.email?`<a href="${mail}">${esc(q.email)}</a>`:'<span style="color:var(--sub)">이메일 없음</span>'}</p>
+  <p style="white-space:pre-wrap;margin:0 0 10px">${esc(q.body)}</p>
+  ${q.reply?`<div class="notice" style="margin:8px 0"><b>보낸 답변</b> <small style="color:var(--sub)">${dt(q.replied_at)}${q.member?(q.reply_seen&&new Date(q.reply_seen)>=new Date(q.replied_at)?' · 회원이 읽음':' · 아직 안 읽음'):''}</small><p style="white-space:pre-wrap;margin:4px 0 0">${esc(q.reply)}</p></div>`:''}
+  ${q.member?`<label class="f" for="rp${q.id}">${q.reply?'답변 고치기':'답변 쓰기'} (회원의 내 문의 화면에 보여요)</label><textarea id="rp${q.id}" rows="4" maxlength="4000">${esc(q.reply||'')}</textarea>`:''}
+  <div class="tabs wrapt" style="margin-top:8px">${q.member?`<button class="ibtn" data-rp="${q.id}">답변 저장하고 처리 완료</button>`:(q.email?`<a class="ibtn" href="${mail}">메일로 답하기</a>`:'')}${q.status!=='done'?`<button class="ibtn" data-ast="${q.id}:done">처리 완료</button>`:`<button class="ibtn" data-ast="${q.id}:new">새 문의로 되돌리기</button>`}${q.status!=='spam'?`<button class="ibtn" data-ast="${q.id}:spam">스팸</button>`:''}</div>
+  <p class="msg" role="status">${esc(ASKNOTE[q.id]||'')}</p></section>`}).join('');
+}
+V.addEventListener('submit',e=>{
+ if(e.target.id!=='askf')return;e.preventDefault();
+ const m=document.getElementById('askm'),btn=e.target.querySelector('button[type=submit]');m.className='msg err';ASKMSG='';
+ const body=document.getElementById('askb').value.trim(),em=document.getElementById('aske'),ok=document.getElementById('askok');
+ const kind=(e.target.querySelector('input[name=askk]:checked')||{}).value||'제휴·기타';
+ if(body.length<5){m.textContent='문의 내용을 5자 이상 적어 주세요.';return}
+ if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim())){m.textContent='답변 받을 이메일 주소를 확인해 주세요.';return}
+ if(ok&&!ok.checked){m.textContent='필수 동의에 체크해 주세요.';return}
+ btn.disabled=true;btn.textContent='보내는 중…';
+ deskPost('ask',{kind,body,email:em?em.value.trim():'',page:LASTPG,hp:document.getElementById('askhp').value}).then(()=>{
+  ASKMSG=SESSION?'문의를 보냈어요. 답변이 오면 아래 내 문의와 내 정보 버튼에 표시돼요.':'문의를 보냈어요. 적어 주신 메일로 답변드릴게요.';MYASK=undefined;render();
+  const n=document.getElementById('askm');if(n){n.className='msg';n.scrollIntoView({block:'center'})}
+ }).catch(err=>{btn.disabled=false;btn.textContent='문의 보내기';m.textContent=err.message||'보내지 못했어요. 잠시 뒤 다시 해 주세요.'});
+});
+V.addEventListener('click',e=>{
+ const t=e.target.closest&&e.target.closest('[data-std],[data-askst],[data-rp],[data-ast]');if(!t)return;
+ if(t.dataset.std){if(t.dataset.std==='r'){delete ST[STD];loadHello().then(render)}else STD=+t.dataset.std;render();return}
+ if(t.dataset.askst){ASKST=t.dataset.askst;ASKS=undefined;render();return}
+ const done=(id,msg)=>{ASKNOTE[id]=msg;ASKS=undefined;delete ST[STD];render()};
+ if(t.dataset.rp){const id=+t.dataset.rp,ta=document.getElementById('rp'+id);const reply=ta?ta.value.trim():'';if(!reply){ASKNOTE[id]='답변을 적어 주세요.';render();return}
+  t.disabled=true;deskPost('reply',{id,reply}).then(()=>done(id,'답변을 저장했어요. 회원의 내 문의 화면에 보여요.')).catch(err=>{t.disabled=false;ASKNOTE[id]=err.message;render()});return}
+ if(t.dataset.ast){const [id,status]=t.dataset.ast.split(':');t.disabled=true;deskPost('reply',{id:+id,status}).then(()=>done(+id,'')).catch(err=>{t.disabled=false;ASKNOTE[+id]=err.message;render()})}
+});
 function render(){
  const h=location.hash.slice(1)||'home';
  let html;
@@ -1088,20 +1265,26 @@ function render(){
  else if(h.startsWith('cp-'))html=cmPostView(h.slice(3));
  else if(h==='cw'||h.startsWith('cw-'))html=cmWrite(h.slice(3));
  else if(h==='box')html=myBox();
+ else if(h==='ask')html=askPage();
+ else if(h==='admin')html=adminPage();
+ else if(h==='asks')html=asksPage();
  else html=home();
  if(/^(idx|wh|i-|w-)/.test(h))html=`<form id="ms" role="search" class="msearch"><input id="mq" type="search" placeholder="스킬 검색 (예: 상세페이지, 경쟁사)" aria-label="스킬 검색" autocomplete="off"><button class="ibtn" type="submit">검색</button></form>`+html;
  V.innerHTML=html;
  if(h==='search'&&PENDQ){const q=document.getElementById('q');if(q){q.value=PENDQ;runSearch(PENDQ)}PENDQ=''}
  if(SESSION&&member&&MEST===undefined)meLoad();
- const a=document.getElementById('acct'),nu=MEST&&MEST.unread;a.textContent=member?(nu?`내 정보 🔔${nu>99?'99+':nu}`:'내 정보'):'무료 시작';a.href=member?(nu?'#box':'#my'):'#join';a.setAttribute('aria-label',member?(nu?`새 소식 ${nu}개, 내 스킬함`:'내 정보'):'무료 시작');
+ logPage(h);
+ const a=document.getElementById('acct'),nu=MEST&&MEST.unread,na=HELLO?(HELLO.admin?+HELLO.new_asks||0:+HELLO.answers||0):0;
+ if(member&&na&&!nu){a.textContent=`내 정보 ✉${na>99?'99+':na}`;a.href=HELLO.admin?'#asks':'#ask';a.setAttribute('aria-label',HELLO.admin?`새 문의 ${na}건, 문의함`:`문의 답변 ${na}건, 내 문의`)}
+ else{a.textContent=member?(nu?`내 정보 🔔${nu>99?'99+':nu}`:'내 정보'):'무료 시작';a.href=member?(nu?'#box':'#my'):'#join';a.setAttribute('aria-label',member?(nu?`새 소식 ${nu}개, 내 스킬함`:'내 정보'):'무료 시작')}
  window.scrollTo(0,0);
 }
-document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF}</p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>설명은 브리딩 스킬북이 직접 썼어요. 사이트에는 스킬 원문을 싣지 않고, AI 커넥터는 오픈소스 라이선스가 확인된 스킬만 출처·라이선스와 함께 원본 그대로 전해요. 각 스킬의 저작권은 원작자에게 있어요.</p><p><a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보처리방침</b></a></p>`;
+document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF}</p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>설명은 브리딩 스킬북이 직접 썼어요. 사이트에는 스킬 원문을 싣지 않고, AI 커넥터는 오픈소스 라이선스가 확인된 스킬만 출처·라이선스와 함께 원본 그대로 전해요. 각 스킬의 저작권은 원작자에게 있어요.</p><p><a href="#ask"><b>문의하기</b></a> · <a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보처리방침</b></a></p>`;
 V.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('#gb,#kb,#nb');if(!b)return;const prov=b.id==='kb'?'kakao':b.id==='nb'?'custom:naver':'google';
  const m=document.getElementById('jm');m.className='msg err';
  if(!document.getElementById('agree').checked){m.textContent='필수 동의에 체크해 주세요.';return}
- b.disabled=true;m.textContent='';
+ b.disabled=true;m.textContent='';markLogin(prov);
  SBC.auth.signInWithOAuth({provider:prov,options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error){b.disabled=false;m.textContent=({kakao:'카카오','custom:naver':'네이버'}[prov]||'구글')+' 로그인을 시작하지 못했어요. 잠시 뒤 다시 해 주세요.'}});
 });
 V.addEventListener('submit',e=>{
@@ -1112,7 +1295,7 @@ V.addEventListener('submit',e=>{
   m.className='msg err';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){m.textContent='이메일 주소를 다시 확인해 주세요.';return}
   if(!document.getElementById('agree').checked){m.textContent='필수 동의에 체크해 주세요.';return}
-  btn.disabled=true;btn.textContent='보내는 중…';
+  btn.disabled=true;btn.textContent='보내는 중…';markLogin('email');
   SBC.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}}).then(({error})=>{
    if(error){btn.disabled=false;btn.textContent='로그인 링크 받기';m.textContent=error.status===429?'메일은 잠깐에 한 번만 보낼 수 있어요. 1분쯤 뒤 다시 눌러 주세요.':'메일을 보내지 못했어요. 잠시 뒤 다시 해 주세요.';return}
    mailSent=em;render();
@@ -1136,7 +1319,7 @@ V.addEventListener('submit',e=>{
 V.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.copy!==undefined){const txt=b.previousElementSibling.textContent;try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='복사됨'},()=>{b.textContent='길게 눌러 복사'})}catch(err){b.textContent='길게 눌러 복사'}}
- if(b.dataset.link&&SBC){b.disabled=true;LINKMSG='';SBC.auth.linkIdentity({provider:b.dataset.link,options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error){b.disabled=false;LINKMSG=/manual linking/i.test(error.message||'')?'계정 연결 기능이 아직 꺼져 있어요.':'연결을 시작하지 못했어요. 잠시 뒤 다시 해 주세요.';render()}}).catch(()=>{b.disabled=false});return}
+ if(b.dataset.link&&SBC){b.disabled=true;LINKMSG='';markLogin('link');SBC.auth.linkIdentity({provider:b.dataset.link,options:{redirectTo:location.origin+location.pathname}}).then(({error})=>{if(error){b.disabled=false;LINKMSG=/manual linking/i.test(error.message||'')?'계정 연결 기능이 아직 꺼져 있어요.':'연결을 시작하지 못했어요. 잠시 뒤 다시 해 주세요.';render()}}).catch(()=>{b.disabled=false});return}
  if(b.dataset.cycle){cycle=b.dataset.cycle;save();render();return}
  if(b.dataset.plan){plan=b.dataset.plan;save();render();const xm=document.getElementById('xm');if(xm)xm.textContent=planOf(plan).name+' 요금제로 바꿨어요. 순위표에서 차이를 확인해 보세요.';return}
  if(b.dataset.cut&&SESSION){if(!confirm('이 AI 연결을 끊을까요? 다시 쓰려면 그 AI에서 연결을 다시 해야 해요.'))return;b.disabled=true;CONNMSG='';fetch(MCP+'?fn=disconnect',{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token,'Content-Type':'application/json'},body:JSON.stringify({svc:b.dataset.cut})}).then(r=>{if(!r.ok)throw 0;CONNMSG='연결을 끊었어요.'}).catch(()=>{CONNMSG='연결을 끊지 못했어요. 잠시 뒤 다시 해 주세요.'}).then(()=>{CONN=undefined;render()});return}
@@ -1159,8 +1342,10 @@ const OAUTH_BACK=()=>{try{const p=JSON.parse(localStorage.getItem('bsb_oauth')||
 {const aid=new URLSearchParams(location.search).get('authorization_id');if(aid)location.replace('oauth.html?authorization_id='+encodeURIComponent(aid))}
 if(SBC)SBC.auth.onAuthStateChange((ev,s)=>{
  SESSION=s||null;if(s&&OAUTH_BACK())return;for(const k in DET)delete DET[k];CMME=undefined;MEST=undefined;MEBOX=undefined;MEALR=undefined;for(const k in CMP)delete CMP[k];for(const k in CML)delete CML[k];
- setTimeout(()=>loadMe().then(()=>{
-  if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname+(member?'#my':location.hash));
+ HELLO=null;ASKS=undefined;MYASK=undefined;for(const k in ST)delete ST[k];
+ setTimeout(()=>loadMe().then(()=>s&&member?loadHello():null).then(()=>{
+  const viaCode=/[?&]code=/.test(location.search);if(s&&member&&(ev==='SIGNED_IN'||viaCode))logLogin(viaCode);
+  if(viaCode)history.replaceState(null,'',location.pathname+(member?'#my':location.hash));
   else if(ev==='SIGNED_IN'&&member&&(!location.hash||location.hash==='#join'))location.hash='my';
   render();
  }),0);

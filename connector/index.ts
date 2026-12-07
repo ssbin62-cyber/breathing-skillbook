@@ -420,6 +420,8 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
     case "tools/call": {
       if (!m.plan) return rpcOk(id, text(`AI 커넥터는 프로 요금제(또는 무료 체험 중) 회원만 쓸 수 있어요. ${SITE}#my 에서 요금제를 확인해 주세요.`, true));
       const a = params?.arguments ?? {};
+      // 관리자 통계용 호출 기록 (어느 AI 서비스에서 어떤 도구를 불렀는지). 실패해도 도구는 그대로 동작
+      await sql`insert into skillbook.events (kind, user_id, v, meta) values ('mcp', ${m.user_id}, ${String(params?.name ?? "").slice(0, 40)}, ${sql.json({ svc: m.svc })})`.catch(() => {});
       try {
         switch (params?.name) {
           case "recommend_skills": return rpcOk(id, text(await recommendSkills(a, m.user_id)));

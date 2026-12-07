@@ -212,6 +212,157 @@ body.kb .tabbar{display:none}body.kb{padding-bottom:0}
 .faq details{border-bottom:1px solid var(--line);padding:12px 2px}.faq summary{font-weight:700;cursor:pointer;min-height:32px}.faq details p{margin:8px 0 4px;color:var(--sub)}
 .ok{color:var(--ok);font-weight:700}
 @media(max-width:600px){.cmp thead{display:none}.cmp tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.cmp td{border:0;padding:3px 0}.cmp td:not(:first-child)::before{content:attr(data-l);display:block;font-size:13px;color:var(--sub)}}
+/* ===== 새 홈 스타일 (.jh) ===== */
+.jh{--sky-blue: #a9dbfc; --warm-cream: #fffaf0; --warm-yellow: #ffda57; --night-blue: #152745; --surface-white: #ffffff; --surface-card: #f1f3f4; --surface-login: #f8f8fa; --surface-prompt: #fbfaf8; --ink-navy: #172635; --ink-body: #344352; --ink-muted: #687480; --ink-placeholder: #a3a6a8; --ink-footer-head: #8191a8; --ink-footer-link: #d2e0f0; --brand-yellow: #ffda57; --brand-yellow-border: #e1b846; --cover-yellow: #fff0b8; --cover-mint: #d6f0e4; --cover-sky: #d3e7fc; --cover-peach: #fce1dc; --line-red: #e85d4a; --line-blue: #3d7cc4; --line-yellow: #e5a910; --line-green: #459661;}
+.jh *,.jh *::before,.jh *::after{box-sizing: border-box; margin: 0; padding: 0;}
+.jh{font-family: 'Noto Sans KR', sans-serif; color: var(--ink-navy); background-color: var(--warm-cream); line-height: 1.5; -webkit-font-smoothing: antialiased;  }
+.jh a{color: inherit; text-decoration: none;}
+.jh button{font-family: inherit; cursor: pointer; border: none; background: none;}
+.jh .container{width: 100%; max-width: 420px; margin: 0 auto; padding: 0 18px;}
+.jh .jhero{background-color: var(--sky-blue); padding: 24px 0 36px; text-align: center;}
+.jh .hero-headline{font-size: 27px; line-height: 36px; font-weight: 700; letter-spacing: -0.7px; color: var(--ink-navy); word-break: keep-all;}
+.jh .hero-sub{margin-top: 10px; font-size: 14px; line-height: 21px; color: var(--ink-body); word-break: keep-all;}
+.jh .hero-illustration{width: 210px; height: 138px; object-fit: contain; display: block; margin: 14px auto 12px;}
+.jh .search-pill{width: 100%; background-color: var(--surface-white); border-radius: 12px; padding: 7px 8px 7px 14px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(23, 38, 53, 0.07);}
+.jh .search-pill:focus-within{box-shadow: 0 0 0 2.5px var(--brand-yellow-border);}
+.jh .search-input{flex: 1; border: none; outline: none; font-family: inherit; font-size: 15px; color: var(--ink-navy); background: transparent; min-width: 0;}
+.jh .search-input::placeholder{color: var(--ink-placeholder);}
+.jh .btn-search{background-color: var(--brand-yellow); color: var(--ink-navy); border: 1px solid var(--brand-yellow-border); font-size: 14px; font-weight: 700; padding: 10px 16px; border-radius: 8px; white-space: nowrap;}
+.jh .chip-row{margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;}
+.jh .chip-btn{background-color: rgba(255, 255, 255, 0.85); border: 1px solid rgba(23, 38, 53, 0.1); border-radius: 999px; padding: 6px 11px; font-size: 12px; line-height: 16px; color: var(--ink-navy); font-weight: 500; transition: background-color 150ms ease;}
+.jh .chip-btn:active{background-color: var(--surface-white);}
+.jh .btn-trial{display: flex; align-items: center; justify-content: center; width: 100%; background-color: var(--brand-yellow); color: var(--ink-navy); border: 1px solid var(--brand-yellow-border); padding: 14px 18px; font-size: 15px; font-weight: 700; border-radius: 10px; margin-top: 18px; box-shadow: 0 3px 8px rgba(23, 38, 53, 0.08);}
+.jh .hero-small-note{margin-top: 10px; font-size: 12px; line-height: 18px; color: var(--ink-body); word-break: keep-all;}
+.jh .text-link{color: var(--ink-navy); font-weight: 700; text-decoration: underline; text-underline-offset: 3px;}
+.jh .sec{padding: 36px 0;}
+.jh .sec-cream{background-color: var(--warm-cream);}
+.jh .sec-white{background-color: var(--surface-white);}
+.jh .sec-yellow{background-color: var(--warm-yellow);}
+.jh .sec-title{font-size: 21px; line-height: 29px; font-weight: 700; letter-spacing: -0.5px; color: var(--ink-navy); word-break: keep-all;}
+.jh .sec-intro{margin-top: 8px; font-size: 14px; line-height: 21px; color: var(--ink-body); word-break: keep-all;}
+.jh .chat-layout{margin-top: 14px; display: flex; align-items: flex-end; gap: 10px;}
+.jh .chat-card{flex: 1; min-width: 0; background-color: var(--surface-white); border: 1px solid #e5e7eb; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 8px rgba(23, 38, 53, 0.04);}
+.jh .chat-mascot{width: 76px; height: 88px; object-fit: contain; flex-shrink: 0; display: block;}
+.jh .bubble-row{display: flex; flex-direction: column;}
+.jh .bubble-row.user{align-items: flex-end;}
+.jh .bubble-row.ai{align-items: flex-start;}
+.jh .bubble-label{font-size: 11px; font-weight: 700; color: var(--ink-muted); margin-bottom: 4px;}
+.jh .bubble{max-width: 92%; padding: 10px 13px; border-radius: 14px; font-size: 13.5px; line-height: 19.5px; word-break: keep-all;}
+.jh .bubble.user{background-color: var(--cover-yellow); color: var(--ink-navy); border-bottom-right-radius: 4px;}
+.jh .bubble.ai{background-color: var(--cover-sky); color: var(--ink-navy); border-bottom-left-radius: 4px;}
+.jh .chat-note{margin-top: 12px; font-size: 13px; line-height: 19px; color: var(--ink-body); word-break: keep-all;}
+.jh .topic-grid{margin-top: 16px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;}
+.jh .topic-tile{background-color: var(--surface-card); border-radius: 12px; padding: 13px 12px; display: flex; flex-direction: column; gap: 5px; text-align: left; transition: transform 150ms ease;}
+.jh .topic-tile:active{transform: scale(0.98);}
+.jh .topic-icon-img{width: 40px; height: 40px; object-fit: contain; display: block; margin-bottom: 2px;}
+.jh .topic-title{font-size: 15px; line-height: 20px; font-weight: 700; color: var(--ink-navy); word-break: keep-all;}
+.jh .topic-desc{font-size: 12px; line-height: 17px; color: var(--ink-body); word-break: keep-all;}
+.jh .sec-link-wrap{margin-top: 14px; font-size: 13px;}
+.jh .rank-list{margin-top: 14px; display: flex; flex-direction: column; gap: 10px;}
+.jh .rank-item{background-color: var(--surface-white); border-radius: 12px; padding: 14px; border: 1px solid #eceef0; display: flex; align-items: center; gap: 12px;}
+.jh .rank-illus{width: 52px; height: 52px; object-fit: contain; flex-shrink: 0; display: block;}
+.jh .rank-body{flex: 1; min-width: 0;}
+.jh .rank-title{font-size: 15px; font-weight: 700; color: var(--ink-navy); word-break: keep-all;}
+.jh .rank-desc{margin-top: 4px; font-size: 13px; line-height: 19px; color: var(--ink-body); word-break: keep-all;}
+.jh .comp-illustration{width: 100%; max-width: 320px; height: 142px; object-fit: contain; display: block; margin: 16px auto 6px;}
+.jh .comp-list{margin-top: 14px; display: flex; flex-direction: column; gap: 10px;}
+.jh .comp-card{background-color: var(--surface-white); border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px;}
+.jh .comp-row-label{font-size: 13px; font-weight: 700; color: var(--ink-navy); margin-bottom: 8px;}
+.jh .comp-cols{display: grid; grid-template-columns: 1fr 1fr; gap: 8px;}
+.jh .comp-col{padding: 9px; border-radius: 8px; font-size: 12px; line-height: 17px; word-break: keep-all;}
+.jh .comp-col.free{background-color: var(--surface-card); color: var(--ink-muted);}
+.jh .comp-col.paid{background-color: var(--cover-yellow); color: var(--ink-navy); font-weight: 500;}
+.jh .comp-col-head{display: block; font-size: 11px; font-weight: 700; margin-bottom: 3px; color: var(--ink-navy);}
+.jh .links-inline{margin-top: 14px; font-size: 12px; line-height: 19px; color: var(--ink-body); word-break: keep-all;}
+.jh .example-card{margin-top: 14px; background-color: var(--surface-white); border-radius: 16px; padding: 16px; box-shadow: 0 3px 10px rgba(23, 38, 53, 0.06);}
+.jh .example-top{display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;}
+.jh .example-top-text{flex: 1; min-width: 0;}
+.jh .example-illus{width: 96px; height: 64px; object-fit: contain; flex-shrink: 0; display: block;}
+.jh .example-badge{display: inline-block; background-color: var(--cover-mint); color: var(--ink-navy); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-bottom: 8px;}
+.jh .example-title{font-size: 17px; font-weight: 700; color: var(--ink-navy);}
+.jh .example-meta{margin-top: 3px; font-size: 12px; line-height: 18px; color: var(--ink-muted); word-break: keep-all;}
+.jh .ba-box{margin-top: 12px; border-radius: 10px; padding: 11px 12px; font-size: 13px; line-height: 19px; word-break: keep-all;}
+.jh .ba-before{background-color: var(--surface-card); color: var(--ink-body);}
+.jh .ba-after{background-color: var(--cover-yellow); color: var(--ink-navy); margin-top: 8px;}
+.jh .ba-tag{display: inline-block; font-size: 11px; font-weight: 700; margin-bottom: 4px;}
+.jh .example-actions{margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;}
+.jh .btn-example{background-color: var(--brand-yellow); color: var(--ink-navy); border: 1px solid var(--brand-yellow-border); font-size: 13px; font-weight: 700; padding: 10px 14px; border-radius: 8px; white-space: nowrap;}
+.jh .subway-box{margin-top: 14px; background-color: var(--surface-white); border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px;}
+.jh .subway-illus{width: 100%; height: 136px; object-fit: contain; display: block;}
+.jh .line-cards{margin-top: 12px; display: flex; flex-direction: column; gap: 8px;}
+.jh .line-card{background-color: var(--surface-white); border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;}
+.jh .line-card-left{display: flex; align-items: flex-start; gap: 10px;}
+.jh .line-dot{width: 12px; height: 12px; border-radius: 50%; margin-top: 5px; flex-shrink: 0;}
+.jh .dot-blue{background-color: var(--line-blue);}
+.jh .dot-red{background-color: var(--line-red);}
+.jh .dot-yellow{background-color: var(--line-yellow);}
+.jh .dot-green{background-color: var(--line-green);}
+.jh .line-name{font-size: 15px; font-weight: 700; color: var(--ink-navy);}
+.jh .line-desc{font-size: 12px; line-height: 17px; color: var(--ink-body); margin-top: 2px; word-break: keep-all;}
+.jh .line-arrow{color: var(--ink-muted); font-size: 16px; flex-shrink: 0;}
+.jh .price-hero-row{margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px;}
+.jh .price-hero{font-size: 24px; line-height: 32px; font-weight: 700; color: var(--ink-navy); word-break: keep-all;}
+.jh .price-illus{width: 62px; height: 62px; object-fit: contain; flex-shrink: 0; display: block;}
+.jh .billing-toggle{margin-top: 14px; display: inline-flex; background-color: var(--surface-card); border-radius: 10px; padding: 4px; gap: 4px;}
+.jh .toggle-btn{padding: 7px 12px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--ink-muted);}
+.jh .toggle-btn.active{background-color: var(--surface-white); color: var(--ink-navy); font-weight: 700; box-shadow: 0 1px 4px rgba(23, 38, 53, 0.08);}
+.jh .plan-list{margin-top: 14px; display: flex; flex-direction: column; gap: 12px;}
+.jh .plan-card{background-color: var(--surface-white); border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px;}
+.jh .plan-card.highlighted{border: 2px solid var(--brand-yellow-border); background-color: #fffdf5;}
+.jh .plan-badge{display: inline-block; background-color: var(--brand-yellow); color: var(--ink-navy); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-bottom: 8px;}
+.jh .plan-head{display: flex; align-items: baseline; justify-content: space-between; gap: 8px;}
+.jh .plan-name{font-size: 16px; font-weight: 700; color: var(--ink-navy);}
+.jh .plan-price{font-size: 16px; font-weight: 700; color: var(--ink-navy); white-space: nowrap;}
+.jh .plan-tagline{margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--ink-body);}
+.jh .plan-features{margin-top: 10px; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13px; line-height: 18px; color: var(--ink-body);}
+.jh .plan-features li::before{content: "· "; font-weight: 700;}
+.jh .btn-plan{width: 100%; margin-top: 14px; background-color: var(--brand-yellow); color: var(--ink-navy); border: 1px solid var(--brand-yellow-border); font-size: 14px; font-weight: 700; padding: 11px; border-radius: 8px;}
+@media (min-width: 960px){.jh{}
+.jh .container{max-width:1120px;padding:0 32px}
+.jh .sec{padding:72px 0}
+.jh .sec-title{font-size:30px;line-height:1.35}
+.jh .sec-intro{font-size:16px;max-width:760px}
+.jh .jhero{padding:56px 0 72px;text-align:left}
+.jh .jhero .container{display:grid;grid-template-columns:1.1fr .9fr;column-gap:56px;align-items:center}
+.jh .jhero .container>*{grid-column:1}
+.jh .jhero .hero-illustration{grid-column:2;grid-row:1 / span 6;width:100%;max-width:480px;height:auto;margin:0 auto}
+.jh .hero-headline{font-size:46px;line-height:1.3}
+.jh .hero-sub{font-size:18px}
+.jh .jhero .chip-row{justify-content:flex-start}
+.jh .jhero .search-pill,.jh .jhero .btn-trial{max-width:520px}
+.jh .jhero .hero-small-note{text-align:left}
+.jh .chat-layout{align-items:center;gap:40px}
+.jh .chat-card{flex:1;max-width:720px;padding:24px}
+.jh .chat-mascot{width:180px;height:auto}
+.jh .chat-note{font-size:15px}
+.jh .topic-grid{grid-template-columns:repeat(4,1fr);gap:16px}
+.jh .topic-tile{padding:22px}
+.jh .rank-list{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.jh .rank-item{flex-direction:column;align-items:flex-start;padding:24px}
+.jh #compare .comp-illustration{max-width:520px;height:220px}
+.jh .comp-list{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.jh .example-card{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;padding:28px}
+.jh .example-top,.jh .example-actions{grid-column:1 / -1}
+.jh .ba-after{margin-top:0}
+.jh .example-illus{width:140px;height:auto}
+.jh #jlines .container{display:grid;grid-template-columns:1fr 1fr;column-gap:40px;align-items:start}
+.jh #jlines .sec-title{grid-column:1 / -1}
+.jh #jlines .subway-box{grid-row:2 / span 2}
+.jh #jlines .line-cards{margin-top:0}
+.jh #jlines .sec-link-wrap{grid-column:2}
+.jh .price-hero-row{justify-content:flex-start;gap:28px}
+.jh .price-hero{font-size:40px}
+.jh .price-illus{width:110px;height:auto}
+.jh .plan-list{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:stretch}
+.jh .plan-card{display:flex;flex-direction:column}
+.jh .plan-card .plan-features{flex:1}}
+
+/* 새 홈(Juice 시안): 화면 끝까지 색 띠가 이어지게 .wrap 밖으로 꺼냄. 어두운 모드에서도 시안 색 그대로 */
+.jh{color-scheme:light;width:100vw;margin-left:calc(50% - 50vw);margin-bottom:-24px}
+#view:has(>.jh){padding-bottom:0!important}
+.jh .num{font-family:Figtree,"Noto Sans KR",sans-serif}
+.jh .btn-plan{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.jh .btn-plan[aria-disabled]{opacity:.7;cursor:default}
 </style>
 </head>
 <body>
@@ -432,52 +583,92 @@ function mapSvg(){
  </svg>`;
 }
 function home(){
+ // 2026-12-08 Juice 시안(gen_Y1CQryVhr4jrsZOzLfCgucZS)으로 바꾼 홈. 글·기능은 예전 홈과 같고 모양만 바뀜. 스타일은 .jh 아래에만 걸림
  const total=LIVE?(+LIVE.total):WH?(+WH.total):0;
  const POP=['쇼핑몰 운영','검색 노출(SEO)','SNS 운영','엑셀·표 정리','문서 작성','정부지원·입찰 서류','음식점·카페','세무 준비'];
- const pop=LIVE?POP.map(n=>[n,LIVE.index.findIndex(x=>x.topic===n)]).filter(x=>x[1]>=0):[];
- return `<section class="bh">
- <h1>할 일을 말하면,<br>맞는 AI 스킬을 골라 드려요</h1>
- <p class="lead">${total?`<span class="num">${total.toLocaleString('ko-KR')}</span>개 스킬 중 `:''}매주 월요일 다시 순위를 매겨, 지금 쓸 만한 것만 보여 줘요.</p>
- <form id="ms" role="search" class="msearch hsearch"><input id="mq" type="search" enterkeyhint="search" placeholder="무엇을 하고 싶으세요?" aria-label="하고 싶은 일로 스킬 찾기" autocomplete="off"><button class="ibtn" type="submit">찾기</button></form>
- <div class="ask-ex" aria-label="이렇게 적어 보세요">${ASK_EX.slice(0,4).map(x=>`<button type="button" class="ibtn" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
- ${member?'<a class="btn hcta" href="#t-webapp">순위표 보러 가기</a>':'<a class="btn hcta" href="#join">카드 없이 30일 무료로 시작하기</a><p class="bsub">카드 등록 없이 가입해요 · 체험이 끝나도 저절로 결제되지 않아요 · <a href="#ex">가입 전에 결과 예시 보기</a></p>'}
- </section>
- <section class="bdemo" aria-label="쓰는 모습 예시">
-  <p class="btag">AI에게 이렇게만 말하면 돼요 <span>(예시 화면)</span></p>
-  <div class="bchat"><p class="me">스킬북으로 스마트스토어 상세페이지 만들어 줘</p>
-  <p class="ai"><b>스킬북에서 맞는 스킬을 불러왔어요.</b> 상품 사진과 특징을 알려 주시면 상세페이지 초안을 순서대로 만들어 드릴게요.</p></div>
-  <p class="bnote">스킬은 설치하지 않아요. 커넥터 하나만 연결하면 AI가 그때그때 불러와 써요. <a href="#guide">연결 안내 보기</a></p>
- </section>
- ${pop.length?`<h2>주제 바로가기</h2><div class="bgrid">${pop.map(([n,i])=>`<a href="#i-${i}"><b>${esc(n)}</b><small>${esc((FLOW[n]||['',''])[1])}</small></a>`).join('')}</div><p><a href="#idx">주제 <span class="num">${LIVE.index.length}</span>개 전체 보기</a></p>`:''}
- <h2>순위는 이렇게 매겨요</h2>
- <ul class="btrust">
-  <li><b>매주 월요일 다시 매겨요</b><span>뒤처지거나 관리가 끊긴 스킬은 빠져요. <a href="#changes">이번 주 변동</a></span></li>
-  <li><b>안전 검사를 거쳐요</b><span>위험할 수 있거나 다른 스킬의 복사본이면 순위에서 빼요.</span></li>
-  <li><b>원본 출처를 밝혀요</b><span>모든 스킬에 GitHub 저장소와 라이선스를 함께 보여 줘요.</span></li>
- </ul>
- ${cmpFree()}
- <p><a href="#ex">업무별 전/후 결과 예시</a> · <a href="#safe">안전·권한 안내</a> · <a href="#about">만든 사람과 자주 묻는 질문</a></p>
- <h2>노선별로 둘러보기</h2>
- <div class="fig" style="color:var(--ink)">${mapSvg()}</div>
- <div class="topics">${TOPICS.map(t=>{const n=SK.filter(s=>s.topic===t.id).length;return `<a class="tcard" href="#t-${t.id}"><span class="dot" style="background:${t.c}"></span><span><b>${t.name}</b><small>${t.sub} · <span class="num">${n}</span>개</small></span><span class="go" aria-hidden="true">›</span></a>`}).join('')}</div>
- ${LIVE?`<p><a href="#bundles">한국 업무 세트 보기</a> · <a href="#wh">스킬 창고 둘러보기</a></p>`:''}
- <h2>요금</h2>
- <div class="price"><span class="num">0</span><b>원 · 첫 달 기본 요금제</b></div>
- <p>가입할 땐 카드가 필요 없어요. 체험이 끝나기 전에 세 가지 중 고르고, 동의한 뒤 카드를 등록해요.</p>
- ${planCards()}
- <p><a href="#plans">요금제 자세히 비교하기</a></p>`;
+ const go=n=>{const i=LIVE?LIVE.index.findIndex(x=>x.topic===n):-1;return i>=0?'#i-'+i:'#idx'};
+ const IMG='img/home/';
+ const DOT={webapp:'dot-blue',shop:'dot-red',mkt:'dot-yellow',res:'dot-green'};
+ const RK=[['r-monday','매주 월요일 다시 매겨요','뒤처지거나 관리가 끊긴 스킬은 빠져요. <a href="#changes" class="text-link">이번 주 변동</a>'],
+  ['r-shield','안전 검사를 거쳐요','위험할 수 있거나 다른 스킬의 복사본이면 순위에서 빼요.'],
+  ['r-source','원본 출처를 밝혀요','모든 스킬에 GitHub 저장소와 라이선스를 함께 보여 줘요.']];
+ const ex=EXS[0];
+ return `<div class="jh">
+ <section class="jhero"><div class="container">
+  <h1 class="hero-headline">할 일을 말하면, 맞는 AI 스킬을 골라 드려요</h1>
+  <p class="hero-sub">${total?`<span class="num">${total.toLocaleString('ko-KR')}</span>개 스킬 중 `:''}매주 월요일 다시 순위를 매겨, 지금 쓸 만한 것만 보여 줘요.</p>
+  <img class="hero-illustration" src="${IMG}hero-book.webp" alt="" width="480" height="314">
+  <form id="ms" role="search" class="search-pill"><input id="mq" type="search" class="search-input" enterkeyhint="search" placeholder="무엇을 하고 싶으세요?" aria-label="하고 싶은 일로 스킬 찾기" autocomplete="off"><button type="submit" class="btn-search">찾기</button></form>
+  <div class="chip-row" aria-label="이렇게 적어 보세요">${ASK_EX.slice(0,4).map(x=>`<button type="button" class="chip-btn" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+  ${member?'<a href="#t-webapp" class="btn-trial">순위표 보러 가기</a>':'<a href="#join" class="btn-trial">카드 없이 30일 무료로 시작하기</a><p class="hero-small-note">카드 등록 없이 가입해요 · 체험이 끝나도 저절로 결제되지 않아요 · <a href="#ex" class="text-link">가입 전에 결과 예시 보기</a></p>'}
+ </div></section>
+ <section class="sec sec-cream"><div class="container">
+  <h2 class="sec-title">AI에게 이렇게만 말하면 돼요 (예시 화면)</h2>
+  <div class="chat-layout"><div class="chat-card">
+   <div class="bubble-row user"><span class="bubble-label">나</span><div class="bubble user">스킬북으로 스마트스토어 상세페이지 만들어 줘</div></div>
+   <div class="bubble-row ai"><span class="bubble-label">AI</span><div class="bubble ai">스킬북에서 맞는 스킬을 불러왔어요. 상품 사진과 특징을 알려 주시면 상세페이지 초안을 순서대로 만들어 드릴게요.</div></div>
+  </div><img class="chat-mascot" src="${IMG}robot.webp" alt="" width="180" height="191"></div>
+  <p class="chat-note">스킬은 설치하지 않아요. 커넥터 하나만 연결하면 AI가 그때그때 불러와 써요. <a href="#guide" class="text-link">연결 안내 보기</a></p>
+ </div></section>
+ <section class="sec sec-white"><div class="container">
+  <h2 class="sec-title">주제 바로가기</h2>
+  <div class="topic-grid">${POP.map((n,i)=>`<a href="${go(n)}" class="topic-tile"><img class="topic-icon-img" src="${IMG}t${i}.webp" alt="" width="40" height="40"><span class="topic-title">${esc(n)}</span><span class="topic-desc">${esc((FLOW[n]||['',''])[0])}</span></a>`).join('')}</div>
+  <div class="sec-link-wrap"><a href="#idx" class="text-link">주제${LIVE?` <span class="num">${LIVE.index.length}</span>개`:''} 전체 보기</a></div>
+ </div></section>
+ <section class="sec sec-cream"><div class="container">
+  <h2 class="sec-title">순위는 이렇게 매겨요</h2>
+  <div class="rank-list">${RK.map(r=>`<article class="rank-item"><img class="rank-illus" src="${IMG}${r[0]}.webp" alt="" width="52" height="52"><div class="rank-body"><h3 class="rank-title">${r[1]}</h3><p class="rank-desc">${r[2]}</p></div></article>`).join('')}</div>
+ </div></section>
+ <section class="sec sec-white"><div class="container">
+  <h2 class="sec-title">${CMP_T}</h2>
+  <p class="sec-intro">${CMP_P}</p>
+  <img class="comp-illustration" src="${IMG}compare.webp" alt="" width="520" height="231">
+  <div class="comp-list">${CMP_R.map(r=>`<div class="comp-card"><div class="comp-row-label">${r[0]}</div><div class="comp-cols"><div class="comp-col free"><span class="comp-col-head">직접 찾아 쓸 때</span>${r[1]}</div><div class="comp-col paid"><span class="comp-col-head">브리딩 스킬북</span>${r[2]}</div></div></div>`).join('')}</div>
+  <p class="links-inline"><a href="#ex" class="text-link">업무별 전/후 결과 예시</a> · <a href="#safe" class="text-link">안전·권한 안내</a> · <a href="#about" class="text-link">만든 사람과 자주 묻는 질문</a></p>
+ </div></section>
+ <section class="sec sec-yellow"><div class="container">
+  <h2 class="sec-title">업무별 전/후 결과 예시</h2>
+  <article class="example-card">
+   <div class="example-top"><div class="example-top-text"><span class="example-badge">예시</span><h3 class="example-title">${ex.t}</h3><p class="example-meta">${ex.who} · AI에게 '${ex.q}'</p></div><img class="example-illus" src="${IMG}memo.webp" alt="" width="96" height="64"></div>
+   <div class="ba-box ba-before"><span class="ba-tag">전</span><p>${esc(ex.bf.replace(/^메모: /,''))}</p></div>
+   <div class="ba-box ba-after"><span class="ba-tag">후</span><p>${esc(ex.af.split('\n').filter((x,i)=>i!==2).slice(0,4).join(' / '))}</p></div>
+   <div class="example-actions"><button type="button" class="btn-example" data-ask="${esc(ex.q)}">이 일에 맞는 스킬 찾아보기</button><a href="#ex" class="text-link" style="font-size:13px">예시 더 보기</a></div>
+  </article>
+ </div></section>
+ <section class="sec sec-cream" id="jlines"><div class="container">
+  <h2 class="sec-title">노선별로 둘러보기</h2>
+  <div class="subway-box"><img class="subway-illus" src="${IMG}subway.webp" alt="네 가지 색 노선 위를 달리는 기차 그림" width="520" height="208"></div>
+  <div class="line-cards">${TOPICS.map(t=>{const n=SK.filter(s=>s.topic===t.id).length;return `<a href="#t-${t.id}" class="line-card"><div class="line-card-left"><span class="line-dot ${DOT[t.id]}"></span><div><div class="line-name">${t.name}</div><div class="line-desc">${t.sub} · <span class="num">${n}</span>개</div></div></div><span class="line-arrow">→</span></a>`}).join('')}</div>
+  ${LIVE?'<div class="sec-link-wrap"><a href="#bundles" class="text-link">한국 업무 세트 보기</a> · <a href="#wh" class="text-link">스킬 창고 둘러보기</a></div>':''}
+ </div></section>
+ <section class="sec sec-white"><div class="container">
+  <h2 class="sec-title">요금</h2>
+  <div class="price-hero-row"><div class="price-hero">0원 · 첫 달 기본 요금제</div><img class="price-illus" src="${IMG}piggy.webp" alt="" width="62" height="62"></div>
+  <p class="sec-intro">가입할 땐 카드가 필요 없어요. 체험이 끝나기 전에 세 가지 중 고르고, 동의한 뒤 카드를 등록해요.</p>
+  <div class="billing-toggle" role="group" aria-label="결제 주기"><button type="button" class="toggle-btn${cycle==='m'?' active':''}" data-cycle="m">월간</button><button type="button" class="toggle-btn${cycle==='y'?' active':''}" data-cycle="y">연간 (두 달 무료)</button></div>
+  <div class="plan-list">${PLANS.map(p=>{const c=costOf(p,cycle);return `<article class="plan-card${p.id==='basic'?' highlighted':''}">${p.id==='basic'?'<span class="plan-badge">가장 많이 고르는 요금제</span>':''}
+   <div class="plan-head"><h3 class="plan-name">${p.name} (${p.tag})</h3><span class="plan-price">${c.amt}${c.unit}</span></div>
+   <p class="plan-tagline">${p.key}${cycle==='y'?` · ${c.note}`:''}</p>
+   <ul class="plan-features">${p.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+   ${member?(plan===p.id?'<span class="btn-plan" aria-disabled="true">지금 쓰는 요금제</span>':`<button type="button" class="btn-plan" data-plan="${p.id}">${p.name}로 바꿔 보기</button>`):'<a href="#join" class="btn-plan">한 달 무료로 시작</a>'}
+  </article>`}).join('')}</div>
+  <div class="sec-link-wrap"><a href="#plans" class="text-link">요금제 자세히 비교하기</a></div>
+ </div></section>
+ </div>`;
 }
 // ===== 사업성 검토(2026-12-07)로 더한 안내: 무료 원본과 차이, 결과 예시, 안전·권한, 만든 사람·자주 묻는 질문 =====
-function cmpFree(){
- const R=[['스킬 원본','무료 (GitHub 등에 공개)','같은 원본을 써요. 모든 스킬에 원본 주소를 그대로 보여 줘요'],
-  ['설명','영어, 개발자용','한국어로, 사장님 업무 말로'],
+const CMP_T='직접 찾아 쓰는 것과 뭐가 다른가요?';
+const CMP_P='스킬을 하나하나 찾아 설치하는 대신, 스킬북이 골라서 사장님 말로 풀고 바로 쓰게 해 드려요.';
+const CMP_R=[['설명','영어, 개발자용','한국어로, 사장님 업무 용어로'],
   ['고르기','수만 개를 직접 찾아 비교','매주 순위를 매겨 지금 쓸 만한 것만'],
   ['한국 업무','거의 없음','스마트스토어·블로그·HWP 공문서·정부지원사업·세금·식당 세트'],
+  ['없는 스킬','없으면 처음부터 다시 찾아야 해요','요청하면 그 자리에서 찾아 안전 검사 후 넣어 드려요'],
   ['쓰는 법','내려받아 설치','커넥터 하나 연결하면 AI가 그때그때 불러와 써요'],
   ['안전','따로 확인해야 해요','수집할 때 위험한 명령을 검사해서 걸리면 숨겨요']];
- return `<h2>스킬 원본은 무료예요. 그럼 뭐가 다른가요?</h2>
- <p>스킬 원본은 GitHub 같은 곳에 무료로 공개돼 있고, 스킬북도 같은 원본을 써요. 스킬북은 그중에서 <b>고르고, 한국어로 풀고, 바로 쓰게</b> 해 드리는 데 값을 받아요.</p>
- <table class="cmp"><thead><tr><th></th><th>무료 원본 사이트</th><th>브리딩 스킬북</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r[0]}</td><td data-l="무료 원본 사이트">${r[1]}</td><td data-l="브리딩 스킬북">${r[2]}</td></tr>`).join('')}</tbody></table>`;
+function cmpFree(){
+ return `<h2>${CMP_T}</h2>
+ <p>${CMP_P}</p>
+ <table class="cmp"><thead><tr><th></th><th>직접 찾아 쓸 때</th><th>브리딩 스킬북</th></tr></thead><tbody>${CMP_R.map(r=>`<tr><td>${r[0]}</td><td data-l="직접 찾아 쓸 때">${r[1]}</td><td data-l="브리딩 스킬북">${r[2]}</td></tr>`).join('')}</tbody></table>`;
 }
 const EXS=[
  {t:'학원 홍보 문자',who:'학원 원장님',q:'겨울방학 특강 홍보 문자 만들어 줘',

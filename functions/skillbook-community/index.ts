@@ -40,11 +40,14 @@ async function userOf(req: Request) {
 
 // 보이지 않는 글자·연속 빈 줄 정리
 const tidy = (s: unknown, max: number) =>
-  typeof s === "string" ? s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F​-‏‪-‮⁦-⁩]/g, "").replace(/\r\n?/g, "\n").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, max) : "";
+  typeof s === "string" ? s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "").replace(/\r\n?/g, "\n").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, max) : "";
 const linkCount = (s: string) => (s.match(/https?:\/\/|www\./gi) ?? []).length;
 const BAD = /(카지노|토토사이트|바카라|슬롯사이트|대출\s*문의|불법\s*대출|성인\s*용품|야동|텔레그램\s*@)/i;
 const NICK = /^[0-9A-Za-z가-힣_.\- ]{2,12}$/;
 const KINDS = ["tip", "idea", "question", "result"];
+const LIST_KINDS = [...KINDS, "guide"]; // guide = 스킬북 에디터가 올리는 AI 정리 글(회원은 못 씀)
+const EDITOR = "스킬북 에디터";
+const nickRow = (r: any) => r.auto ? EDITOR : nickOf(r.nick, r.user_id);
 const SB_URL = Deno.env.get("SUPABASE_URL")!, SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const IMG = { maxBytes: 2 * 1024 * 1024, perDay: 20, perPost: 4 };
 const MIME: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -87,7 +90,7 @@ Deno.serve(async (req) => {
       const user = await userOf(req);
       const uid = user?.id ?? null;
       if (fn === "list") {
-        const kind = KINDS.includes(u.searchParams.get("kind") ?? "") ? u.searchParams.get("kind") : null;
+        const kind = LIST_KINDS.includes(u.searchParams.get("kind") ?? "") ? u.searchParams.get("kind") : null;
         const skill = Number(u.searchParams.get("skill")) || null;
         const before = Number(u.searchParams.get("before")) || null;
         const rows = await sql`
@@ -95,7 +98,7 @@ Deno.serve(async (req) => {
                  coalesce(m.nick, '') as nick, p.user_id,
                  (select count(*) from skillbook.post_likes l where l.post_id = p.id)::int as likes,
                  (select count(*) from skillbook.comments c where c.post_id = p.id and not c.hidden)::int as comments,
-                 coalesce(m.is_admin, false) as by_admin
+                 coalesce(m.is_admin, false) as by_admin, p.auto
           from skillbook.posts p
           left join skillbook.skills s on s.id = p.skill_id
           left join skillbook.members m on m.user_id = p.user_id
@@ -105,7 +108,7 @@ Deno.serve(async (req) => {
             and (${before}::bigint is null or p.id < ${before})
           order by p.id desc limit ${PAGE + 1}`;
         const more = rows.length > PAGE;
-        const posts = rows.slice(0, PAGE).map((r) => ({ ...r, nick: nickOf(r.nick, r.user_id), mine: r.user_id === uid, user_id: undefined }));
+        const posts = rows.slice(0, PAGE).map((r) => ({ ...r, nick: nickRow(r), mine: r.user_id === uid, user_id: undefined }));
         let skill_name: string | null = null;
         if (skill) { const [k] = await sql`select name from skillbook.skills where id = ${skill}`; skill_name = k?.name ?? null; }
         return out({ posts, more, skill_name }, 200, uid ? 0 : 30);
@@ -116,7 +119,7 @@ Deno.serve(async (req) => {
         const admin = uid ? (await sql`select skillbook.is_admin(${uid}) as a`)[0].a : false;
         const [p] = await sql`
           select p.id, p.kind, p.title, p.body, p.created_at, p.edited_at, p.skill_id, s.name as skill_name, s.ko_summary as skill_ko, p.images,
-                 p.user_id, coalesce(m.nick, '') as nick, coalesce(m.is_admin, false) as by_admin, p.hidden,
+                 p.user_id, coalesce(m.nick, '') as nick, coalesce(m.is_admin, false) as by_admin, p.hidden, p.auto,
                  (select count(*) from skillbook.post_likes l where l.post_id = p.id)::int as likes,
                  exists (select 1 from skillbook.post_likes l where l.post_id = p.id and l.user_id = ${uid}) as liked
           from skillbook.posts p
@@ -128,7 +131,7 @@ Deno.serve(async (req) => {
           select c.id, c.body, c.created_at, c.user_id, coalesce(m.nick, '') as nick, coalesce(m.is_admin, false) as by_admin
           from skillbook.comments c left join skillbook.members m on m.user_id = c.user_id
           where c.post_id = ${id} and not c.hidden order by c.id limit 300`;
-        const post = { ...p, nick: nickOf(p.nick, p.user_id), mine: p.user_id === uid, user_id: undefined };
+        const post = { ...p, nick: nickRow(p), mine: p.user_id === uid, user_id: undefined };
         const comments = cs.map((c) => ({ ...c, nick: nickOf(c.nick, c.user_id), mine: c.user_id === uid, user_id: undefined }));
         return out({ post, comments, admin }, 200, uid ? 0 : 20);
       }

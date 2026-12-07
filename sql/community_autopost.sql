@@ -1,0 +1,49 @@
+-- 커뮤니티 자동 정리 글(스킬북 에디터 · AI 정리). 2026-12-07 적용.
+-- 회원 후기와 헷갈리지 않게 kind='guide', auto=true로 따로 표시한다. 매일 예약 작업이 autopost_next()로 후보를 받고 autopost_add()로 올린다.
+alter table skillbook.posts add column if not exists auto boolean not null default false;
+alter table skillbook.posts drop constraint if exists posts_kind_check;
+alter table skillbook.posts add constraint posts_kind_check check (kind in ('tip','idea','question','result','guide'));
+create table if not exists skillbook.autopost (
+  id int primary key default 1 check (id = 1),
+  enabled boolean not null default false,
+  per_day int not null default 30 check (per_day between 1 and 30),
+  updated_at timestamptz not null default now()
+);
+insert into skillbook.autopost (id) values (1) on conflict do nothing;
+alter table skillbook.autopost enable row level security;
+revoke all on skillbook.autopost from anon, authenticated;
+
+-- 스위치가 꺼져 있거나 오늘(한국 시간) 개수를 채웠거나 이미 정리한 스킬이면 올리지 않는다.
+create or replace function skillbook.autopost_add(p_skill bigint, p_title text, p_body text)
+returns text language plpgsql security definer set search_path = skillbook, public as $$
+declare s skillbook.autopost; n int; new_id bigint;
+begin
+  select * into s from skillbook.autopost where id = 1;
+  if not s.enabled then return 'off'; end if;
+  select count(*) into n from skillbook.posts where auto and created_at >= date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul';
+  if n >= s.per_day then return 'full'; end if;
+  if exists (select 1 from skillbook.posts where auto and skill_id = p_skill) then return 'dup'; end if;
+  insert into skillbook.posts (user_id, kind, skill_id, title, body, auto)
+  values ('00000000-0000-0000-0000-0000000ed170', 'guide', p_skill, p_title, p_body, true) returning id into new_id;
+  return 'ok:' || new_id;
+end $$;
+revoke all on function skillbook.autopost_add(bigint, text, text) from public, anon, authenticated;
+
+create or replace function skillbook.autopost_next()
+returns jsonb language sql security definer set search_path = skillbook, public as $$
+  with s as (select * from skillbook.autopost where id = 1),
+  t as (select count(*)::int n from skillbook.posts where auto and created_at >= date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul')
+  select jsonb_build_object(
+    'enabled', (select enabled from s),
+    'remaining', greatest(0, (select per_day from s) - (select n from t)),
+    'skills', coalesce((select jsonb_agg(k) from (
+       select k.id, k.name, k.topic, k.ko_summary, left(k.description, 600) as description, k.installs, k.stars
+       from skillbook.skills k
+       where not k.archived and k.dup_of is null and k.visibility = 'public' and k.safety = 'pass'
+         and not coalesce(k.risky, false) and not coalesce(k.thin, false) and k.ko_summary is not null
+         and not exists (select 1 from skillbook.posts p where p.auto and p.skill_id = k.id)
+       order by k.score desc nulls last, k.installs desc nulls last
+       limit (select greatest(0, (select per_day from s) - (select n from t)))) k), '[]'::jsonb)
+  );
+$$;
+revoke all on function skillbook.autopost_next() from public, anon, authenticated;

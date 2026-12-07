@@ -156,7 +156,22 @@ Deno.serve(async (req) => {
       if (!r) return out({ error: "없는 문의예요" }, 404);
       return out(r);
     }
-    return out({ error: "fn은 ev, ask, hello, myasks, stats, asks, reply 중 하나예요" }, 400);
+    if (fn === "autopost") {
+      // 커뮤니티 자동 글(스킬북 에디터·AI 정리) 스위치와 하루 개수
+      if (req.method === "POST") {
+        const b = await req.json().catch(() => ({}));
+        const en = typeof b?.enabled === "boolean" ? b.enabled : null;
+        const pd = Number.isInteger(b?.per_day) && b.per_day >= 1 && b.per_day <= 30 ? b.per_day : null;
+        await sql`update skillbook.autopost set enabled = coalesce(${en}::boolean, enabled), per_day = coalesce(${pd}::int, per_day), updated_at = now() where id = 1`;
+      }
+      const [r] = await sql`select a.enabled, a.per_day, a.updated_at,
+          (select count(*) from skillbook.posts where auto and created_at >= date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul')::int as today,
+          (select count(*) from skillbook.posts where auto and not hidden)::int as total,
+          (select max(created_at) from skillbook.posts where auto) as last_at
+        from skillbook.autopost a where a.id = 1`;
+      return out(r);
+    }
+    return out({ error: "fn은 ev, ask, hello, myasks, stats, asks, reply, autopost 중 하나예요" }, 400);
   } catch (e) {
     console.error(e);
     return out({ error: "잠시 뒤 다시 시도해 주세요" }, 500);

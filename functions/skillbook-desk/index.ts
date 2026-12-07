@@ -169,8 +169,10 @@ Deno.serve(async (req) => {
       const [r] = await sql`select a.enabled, a.per_day, a.updated_at, a.ai_answer,
           (select count(*) from skillbook.comments where auto and created_at > now() - interval '1 day')::int as ai_today,
           (select count(*) from skillbook.posts where auto and created_at >= date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul')::int as today,
-          (select count(*) from skillbook.posts where auto and not hidden)::int as total,
-          (select max(created_at) from skillbook.posts where auto) as last_at
+          (select count(*) from skillbook.posts where auto and not hidden and publish_at <= now())::int as total,
+          (select max(publish_at) from skillbook.posts where auto and publish_at <= now()) as last_at,
+          (select count(*) from skillbook.posts where auto and not hidden and publish_at > now())::int as queued,
+          (select min(publish_at) from skillbook.posts where auto and not hidden and publish_at > now()) as next_at
         from skillbook.autopost a where a.id = 1`;
       return out({ ...r, ai_key: (Deno.env.get("ANTHROPIC_API_KEY") ?? "").trim().startsWith("sk-ant-") });
     }

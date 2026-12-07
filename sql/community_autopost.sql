@@ -51,3 +51,9 @@ revoke all on function skillbook.autopost_next() from public, anon, authenticate
 -- 2026-12-07 질문 글 AI 첫 답(엣지함수 skillbook-community가 ANTHROPIC_API_KEY로 claude-haiku-5-5 호출, 하루 200개)
 alter table skillbook.autopost add column if not exists ai_answer boolean not null default false;
 alter table skillbook.comments add column if not exists auto boolean not null default false;
+
+-- 2026-12-07 하루 몫을 24시간에 고르게 나눠 보이기: 글마다 보일 시각(publish_at), 1440/per_day분 간격
+alter table skillbook.posts add column if not exists publish_at timestamptz not null default now();
+create index if not exists posts_publish on skillbook.posts (publish_at);
+-- autopost_add()는 at_ := greatest(now(), 마지막 자동 글 publish_at + (1440/per_day)분) 으로 publish_at을 정해 넣는다
+-- (실제 함수 본문은 마이그레이션 community_autopost_spread에 있음). 엣지함수 skillbook-community는 publish_at <= now()인 글만 보여 준다.

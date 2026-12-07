@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
           from skillbook.posts p
           left join skillbook.skills s on s.id = p.skill_id
           left join skillbook.members m on m.user_id = p.user_id
-          where not p.hidden
+          where not p.hidden and p.publish_at <= now()
             and (${kind}::text is null or p.kind = ${kind})
             and (${skill}::bigint is null or p.skill_id = ${skill})
             and (${before}::bigint is null or p.id < ${before})
@@ -162,14 +162,14 @@ Deno.serve(async (req) => {
         const admin = uid ? (await sql`select skillbook.is_admin(${uid}) as a`)[0].a : false;
         const [p] = await sql`
           select p.id, p.kind, p.title, p.body, p.created_at, p.edited_at, p.skill_id, s.name as skill_name, s.ko_summary as skill_ko, p.images,
-                 p.user_id, coalesce(m.nick, '') as nick, coalesce(m.is_admin, false) as by_admin, p.hidden, p.auto,
+                 p.user_id, coalesce(m.nick, '') as nick, coalesce(m.is_admin, false) as by_admin, p.hidden, p.auto, p.publish_at > now() as future,
                  (select count(*) from skillbook.post_likes l where l.post_id = p.id)::int as likes,
                  exists (select 1 from skillbook.post_likes l where l.post_id = p.id and l.user_id = ${uid}) as liked
           from skillbook.posts p
           left join skillbook.skills s on s.id = p.skill_id
           left join skillbook.members m on m.user_id = p.user_id
           where p.id = ${id}`;
-        if (!p || (p.hidden && !admin)) return out({ error: "없거나 지워진 글이에요" }, 404);
+        if (!p || ((p.hidden || p.future) && !admin)) return out({ error: "없거나 지워진 글이에요" }, 404);
         const cs = await sql`
           select c.id, c.body, c.created_at, c.user_id, coalesce(m.nick, '') as nick, coalesce(m.is_admin, false) as by_admin, c.auto
           from skillbook.comments c left join skillbook.members m on m.user_id = c.user_id

@@ -1257,7 +1257,7 @@ function adminPage(){
 let AUTO,AUTOMSG='';
 function autoBox(){
  if(AUTO===undefined){AUTO=null;deskGet({fn:'autopost'}).then(j=>{AUTO=j}).catch(e=>{AUTO={error:e.message}}).then(()=>{if(/^#(my)?$/.test(location.hash))render()})}
- const a=AUTO;let b=`<h2>커뮤니티 자동 글</h2><p style="color:var(--sub)">매일 아침 7시 40분쯤, 아직 정리 글이 없는 인기 스킬을 하루 정한 개수만큼 골라 "누구에게 맞는지 · 장점 · 아쉬운 점"을 정리해 올려요. 스위치를 끄면 다음 날부터 바로 멈춰요. 글쓴이는 <b>스킬북 에디터</b>, 글에는 <b>AI 정리</b> 표시가 붙어서 회원 후기와 헷갈리지 않아요.</p>`;
+ const a=AUTO;let b=`<h2>커뮤니티 자동 글</h2><p style="color:var(--sub)">매일 아침 7시 40분쯤 아직 정리 글이 없는 인기 스킬을 하루 정한 개수만큼 골라 "누구에게 맞는지 · 장점 · 아쉬운 점"을 정리해 두고, 24시간에 고르게 나눠 하나씩 보이게 해요(30개면 48분마다 하나). 스위치를 끄면 다음 날부터 바로 멈춰요. 글쓴이는 <b>스킬북 에디터</b>, 글에는 <b>AI 정리</b> 표시가 붙어서 회원 후기와 헷갈리지 않아요.</p>`;
  if(!a)return b+'<p>불러오는 중이에요…</p>';
  if(a.error)return b+`<div class="notice">설정을 불러오지 못했어요. (${esc(a.error)})</div>`;
  b+=`<div class="autobox"><button class="sw" id="autosw" role="switch" aria-checked="${!!a.enabled}"><span class="knob"></span><b>${a.enabled?'켜짐':'꺼짐'}</b></button>
@@ -1265,7 +1265,7 @@ function autoBox(){
  <h3 style="margin-top:22px">질문에 AI가 바로 답하기</h3><p style="color:var(--sub)">질문 글이 올라오면 몇 초 안에 <b>스킬북 AI</b>가 첫 답 댓글을 달아요. 댓글에는 <b>AI 답변</b> 표시가 붙어요. (하루 200개까지)</p>
  <div class="autobox"><button class="sw" id="aisw" role="switch" aria-checked="${!!a.ai_answer}"><span class="knob"></span><b>${a.ai_answer?'켜짐':'꺼짐'}</b></button><span>오늘 단 답 <b class="num">${+a.ai_today||0}</b>개</span></div>
  ${a.ai_key===false?`<div class="notice">AI 키가 아직 등록되지 않아서 켜도 답이 달리지 않아요. <a href="https://supabase.com/dashboard/project/pqqkugazcwmscwcoviww/functions/secrets" target="_blank" rel="noopener">Supabase 비밀 값 설정</a>에 <b>ANTHROPIC_API_KEY</b>를 넣어 주세요.</div>`:''}
- <p style="margin-top:18px">자동 정리 글: 오늘 올린 글 <b class="num">${+a.today}</b>개 · 지금까지 <b class="num">${+a.total}</b>개${a.last_at?` · 마지막 ${cmAgo(a.last_at)}`:''}. <a href="#cm-guide">자동 글만 보기</a></p>
+ <p style="margin-top:18px">자동 정리 글: 오늘 쓴 글 <b class="num">${+a.today}</b>개 · 보이는 글 <b class="num">${+a.total}</b>개 · 올라갈 차례를 기다리는 글 <b class="num">${+a.queued||0}</b>개${a.next_at?` (다음 ${new Date(a.next_at).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})})`:''}${a.last_at?` · 마지막 ${cmAgo(a.last_at)}`:''}. <a href="#cm-guide">자동 글만 보기</a></p>
  <p class="msg" id="autom" role="status">${esc(AUTOMSG)}</p>`;AUTOMSG='';
  return b;
 }

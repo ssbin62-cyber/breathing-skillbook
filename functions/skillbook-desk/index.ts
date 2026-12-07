@@ -162,14 +162,17 @@ Deno.serve(async (req) => {
         const b = await req.json().catch(() => ({}));
         const en = typeof b?.enabled === "boolean" ? b.enabled : null;
         const pd = Number.isInteger(b?.per_day) && b.per_day >= 1 && b.per_day <= 30 ? b.per_day : null;
-        await sql`update skillbook.autopost set enabled = coalesce(${en}::boolean, enabled), per_day = coalesce(${pd}::int, per_day), updated_at = now() where id = 1`;
+        const ai = typeof b?.ai_answer === "boolean" ? b.ai_answer : null;
+        await sql`update skillbook.autopost set enabled = coalesce(${en}::boolean, enabled), per_day = coalesce(${pd}::int, per_day),
+          ai_answer = coalesce(${ai}::boolean, ai_answer), updated_at = now() where id = 1`;
       }
-      const [r] = await sql`select a.enabled, a.per_day, a.updated_at,
+      const [r] = await sql`select a.enabled, a.per_day, a.updated_at, a.ai_answer,
+          (select count(*) from skillbook.comments where auto and created_at > now() - interval '1 day')::int as ai_today,
           (select count(*) from skillbook.posts where auto and created_at >= date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul')::int as today,
           (select count(*) from skillbook.posts where auto and not hidden)::int as total,
           (select max(created_at) from skillbook.posts where auto) as last_at
         from skillbook.autopost a where a.id = 1`;
-      return out(r);
+      return out({ ...r, ai_key: (Deno.env.get("ANTHROPIC_API_KEY") ?? "").trim().startsWith("sk-ant-") });
     }
     return out({ error: "fn은 ev, ask, hello, myasks, stats, asks, reply, autopost 중 하나예요" }, 400);
   } catch (e) {

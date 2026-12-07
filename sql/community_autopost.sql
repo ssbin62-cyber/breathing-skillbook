@@ -47,3 +47,7 @@ returns jsonb language sql security definer set search_path = skillbook, public 
   );
 $$;
 revoke all on function skillbook.autopost_next() from public, anon, authenticated;
+
+-- 2026-12-07 질문 글 AI 첫 답(엣지함수 skillbook-community가 ANTHROPIC_API_KEY로 claude-haiku-5-5 호출, 하루 200개)
+alter table skillbook.autopost add column if not exists ai_answer boolean not null default false;
+alter table skillbook.comments add column if not exists auto boolean not null default false;

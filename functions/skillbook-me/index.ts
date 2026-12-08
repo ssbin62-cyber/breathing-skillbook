@@ -12,11 +12,37 @@
 //   GET  ?fn=cal                    사장님 마감 달력 (앞으로 120일)
 //   POST ?fn=cal_add {day, title, note?}  내 마감 넣기
 //   POST ?fn=cal_del {id}           내 마감 지우기
+//   POST ?fn=shop_quick {biz?, tax?, staff}  처음 묻는 3문항(업종·사업자 종류·직원)만 저장, 다른 칸은 그대로
+//   POST ?fn=cal_seen               마감 알림만 확인함 (사이트 맨 위 알림 닫기)
+//   GET  ?fn=vapid                  폰·PC 알림 공개 열쇠 (없으면 처음 한 번 만듦)
+//   GET  ?fn=road&id=N              마감 하나의 신고 완료 로드맵 (단계·하는 법·사이트·내 진행)
+//   POST ?fn=road_step {id, step, on}  단계 체크/해제 (다 하면 완료)
+//   POST ?fn=road_finish {id, on}   완료로 표시/되돌리기
+//   POST ?fn=push_sub {endpoint, keys:{p256dh, auth}}  이 기기에서 폰·PC 알림 받기 (시험 알림 1번)
+//   POST ?fn=push_unsub {endpoint}  이 기기 알림 끄기
 import postgres from "npm:postgres@3.4.4";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import webpush from "npm:web-push@3.6.7";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 });
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
+// 웹 푸시 열쇠(VAPID)는 DB(skillbook.push_cfg)에만 있다. 없으면 처음 한 번 여기서 만들어 넣는다 (비밀 열쇠는 밖으로 안 나감)
+let VAPID_PUB = "";
+async function vapid() {
+  if (VAPID_PUB) return VAPID_PUB;
+  try {
+    let [c] = await sql`select vapid_pub, vapid_priv from skillbook.push_cfg where id = 1`;
+    if (!c) return "";
+    if (!c.vapid_pub || !c.vapid_priv) {
+      const k = webpush.generateVAPIDKeys();
+      await sql`update skillbook.push_cfg set vapid_pub = ${k.publicKey}, vapid_priv = ${k.privateKey} where id = 1 and (vapid_pub is null or vapid_priv is null)`;
+      [c] = await sql`select vapid_pub, vapid_priv from skillbook.push_cfg where id = 1`;
+    }
+    webpush.setVapidDetails("https://ssbin62-cyber.github.io/breathing-skillbook/", c.vapid_pub, c.vapid_priv);
+    VAPID_PUB = c.vapid_pub;
+  } catch (e) { console.error("vapid", e); }
+  return VAPID_PUB;
+}
 const MAX_SAVED = 300, MAX_FOLLOW = 30, MAX_MINE = 50;
 const SHOP_K = ["name", "biz", "region", "items", "customers", "tone", "extra"] as const;
 const CORS = {
@@ -62,8 +88,10 @@ Deno.serve(async (req) => {
           (select coalesce(json_agg(skill_id order by at desc), '[]') from skillbook.saved where user_id = ${uid}) saved,
           (select coalesce(json_agg(topic order by at), '[]') from skillbook.follows where user_id = ${uid}) follows,
           (select count(*)::int from skillbook.alerts a join skillbook.follows f on f.topic = a.topic and f.user_id = ${uid} where a.at > ${me.alert_seen}) unread,
-          case when ${me.pro} then skillbook.cal_due(${uid}::uuid) else 0 end due`;
-        return out({ saved: r.saved, follows: r.follows, unread: r.unread, due: r.due, pro: me.pro });
+          case when ${me.pro} then skillbook.cal_due(${uid}::uuid) else 0 end due,
+          (select tax from skillbook.shop where user_id = ${uid}) tax,
+          (select biz from skillbook.shop where user_id = ${uid}) biz`;
+        return out({ saved: r.saved, follows: r.follows, unread: r.unread, due: r.due, pro: me.pro, tax: r.tax ?? null, biz: r.biz ?? null });
       }
       if (fn === "saved") {
         const [r] = await sql`select skillbook.saved_list(${uid}::uuid) j`;
@@ -72,6 +100,20 @@ Deno.serve(async (req) => {
       if (fn === "alerts") {
         const rows = await alertsOf(uid, new Date(Date.now() - 30 * 864e5).toISOString());
         return out({ items: rows.map((r) => ({ ...r, unread: r.at > me.alert_seen })) });
+      }
+      if (fn === "vapid") return out({ key: await vapid() });
+      if (fn === "road") {
+        if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+        const id = Number(u.searchParams.get("id"));
+        if (!Number.isSafeInteger(id) || id <= 0) return out({ error: "번호가 이상해요" }, 400);
+        const [r] = await sql`select x.id, x.day, x.title, x.about, x.kind, x.road,
+            x.day - (now() at time zone 'Asia/Seoul')::date "left", m.goal, m.steps,
+            coalesce(p.done, '{}') done, p.finished_at
+          from skillbook.deadlines x left join skillbook.roadmaps m on m.key = x.road
+          left join skillbook.road_progress p on p.user_id = ${uid} and p.deadline_id = x.id
+          where x.id = ${id}`;
+        if (!r) return out({ error: "없는 마감이에요" }, 404);
+        return out({ item: r });
       }
       if (fn === "shop" || fn === "cal") {
         if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
@@ -82,7 +124,7 @@ Deno.serve(async (req) => {
         const [r] = await sql`select skillbook.cal_for(${uid}::uuid, 120) j, (select tax from skillbook.shop where user_id = ${uid}) tax`;
         return out({ items: r.j ?? [], tax: r.tax ?? null });
       }
-      return out({ error: "fn은 state, saved, alerts, shop, cal 중 하나예요" }, 400);
+      return out({ error: "fn은 state, saved, alerts, vapid, road, shop, cal 중 하나예요" }, 400);
     }
     if (req.method !== "POST") return out({ error: "안 되는 방법이에요" }, 405);
     const b = await req.json().catch(() => ({}));
@@ -119,7 +161,50 @@ Deno.serve(async (req) => {
       await sql`update skillbook.members set alert_seen = now(), cal_seen = (now() at time zone 'Asia/Seoul')::date where user_id = ${uid}`;
       return out({ ok: true });
     }
-    if (fn === "shop" || fn === "cal_add" || fn === "cal_del") {
+    if (fn === "push_sub" || fn === "push_unsub") {
+      const ep = String(b?.endpoint ?? "");
+      if (!/^https:\/\//.test(ep) || ep.length > 1000) return out({ error: "알림 주소가 이상해요" }, 400);
+      if (fn === "push_unsub") { await sql`delete from skillbook.push_subs where endpoint = ${ep} and user_id = ${uid}`; return out({ ok: true }); }
+      if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+      const p256dh = String(b?.keys?.p256dh ?? ""), au = String(b?.keys?.auth ?? "");
+      if (!p256dh || !au || p256dh.length > 200 || au.length > 100) return out({ error: "알림 열쇠가 이상해요" }, 400);
+      await sql`insert into skillbook.push_subs (user_id, endpoint, p256dh, auth, ua) values (${uid}, ${ep}, ${p256dh}, ${au}, ${(req.headers.get("user-agent") ?? "").slice(0, 200)})
+        on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, fails = 0, at = now()`;
+      await sql`delete from skillbook.push_subs where user_id = ${uid} and id not in (select id from skillbook.push_subs where user_id = ${uid} order by at desc limit 10)`;
+      let test = false;
+      if (b?.quiet !== true && await vapid()) {
+        try {
+          await webpush.sendNotification({ endpoint: ep, keys: { p256dh, auth: au } },
+            JSON.stringify({ title: "📅 스킬북 마감 알림이 켜졌어요", body: "나에게 맞는 세금 신고일이 다가오면 7일·3일·1일 전과 당일에 알려 드려요.", url: "https://ssbin62-cyber.github.io/breathing-skillbook/#cal" }), { TTL: 3600 });
+          test = true;
+        } catch (e) { console.error("push test", e); }
+      }
+      return out({ ok: true, test });
+    }
+    if (fn === "road_step" || fn === "road_finish") {
+      if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+      const id = Number(b?.id);
+      if (!Number.isSafeInteger(id) || id <= 0) return out({ error: "번호가 이상해요" }, 400);
+      const [x] = await sql`select x.id, coalesce(jsonb_array_length(m.steps), 0) total from skillbook.deadlines x left join skillbook.roadmaps m on m.key = x.road where x.id = ${id}`;
+      if (!x) return out({ error: "없는 마감이에요" }, 404);
+      await sql`insert into skillbook.road_progress (user_id, deadline_id) values (${uid}, ${id}) on conflict do nothing`;
+      if (fn === "road_finish") {
+        const on = b?.on !== false;
+        await sql`update skillbook.road_progress set finished_at = ${on ? sql`now()` : null}, updated_at = now() where user_id = ${uid} and deadline_id = ${id}`;
+      } else {
+        const st = Number(b?.step);
+        if (!Number.isInteger(st) || st < 0 || st >= x.total) return out({ error: "단계 번호가 이상해요" }, 400);
+        const on = b?.on !== false;
+        await sql`update skillbook.road_progress set
+            done = ${on ? sql`(select array_agg(distinct v order by v) from unnest(array_append(done, ${st}::int)) v)` : sql`array_remove(done, ${st}::int)`},
+            updated_at = now() where user_id = ${uid} and deadline_id = ${id}`;
+        await sql`update skillbook.road_progress set finished_at = case when cardinality(done) >= ${x.total} then coalesce(finished_at, now()) else null end
+          where user_id = ${uid} and deadline_id = ${id}`;
+      }
+      const [p] = await sql`select done, finished_at from skillbook.road_progress where user_id = ${uid} and deadline_id = ${id}`;
+      return out({ done: p.done, finished: !!p.finished_at });
+    }
+    if (fn === "shop" || fn === "shop_quick" || fn === "cal_add" || fn === "cal_del" || fn === "cal_seen") {
       if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
       if (fn === "shop") {
         const v: Record<string, unknown> = {};
@@ -128,6 +213,19 @@ Deno.serve(async (req) => {
         v.staff = b?.staff === true;
         await sql`insert into skillbook.shop ${sql({ user_id: uid, ...v })}
           on conflict (user_id) do update set ${sql(v)}, updated_at = now()`;
+        return out({ ok: true });
+      }
+      if (fn === "shop_quick") {
+        const biz = String(b?.biz ?? "").trim().slice(0, 200) || null;
+        const tax = ["일반", "간이", "면세"].includes(b?.tax) ? b.tax : null;
+        const staff = b?.staff === true;
+        await sql`insert into skillbook.shop (user_id, biz, tax, staff) values (${uid}, ${biz}, ${tax}, ${staff})
+          on conflict (user_id) do update set biz = coalesce(skillbook.shop.biz, excluded.biz),
+            tax = coalesce(excluded.tax, skillbook.shop.tax), staff = excluded.staff, updated_at = now()`;
+        return out({ ok: true });
+      }
+      if (fn === "cal_seen") {
+        await sql`update skillbook.members set cal_seen = (now() at time zone 'Asia/Seoul')::date where user_id = ${uid}`;
         return out({ ok: true });
       }
       if (fn === "cal_add") {
@@ -144,7 +242,7 @@ Deno.serve(async (req) => {
       await sql`delete from skillbook.my_deadlines where id = ${id} and user_id = ${uid}`;
       return out({ ok: true });
     }
-    return out({ error: "fn은 save, follow, seen, shop, cal_add, cal_del 중 하나예요" }, 400);
+    return out({ error: "fn은 save, follow, seen, shop, shop_quick, cal_add, cal_del, cal_seen, road_step, road_finish, push_sub, push_unsub 중 하나예요" }, 400);
   } catch (e) {
     console.error(e);
     return out({ error: "잠시 뒤 다시 시도해 주세요" }, 500);

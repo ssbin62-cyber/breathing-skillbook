@@ -1,0 +1,14 @@
+{
+  "name": "브리딩 스킬북",
+  "short_name": "스킬북",
+  "start_url": "./#cal",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "ko",
+  "icons": [
+    { "src": "app-icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "app-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

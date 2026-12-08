@@ -195,6 +195,21 @@ const TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
+    name: "filing_roadmap",
+    title: "신고 완료 로드맵",
+    description: "마감(세금 신고 등) 하나를 신고 완료까지 끝내도록 단계별 로드맵(하는 법, 들어갈 사이트 주소, 쓸 스킬)과 사용자의 진행 상황을 보여 주고, 끝낸 단계를 체크합니다. 사용자가 마감 알림을 확인했거나 '부가세 신고 도와줘', '로드맵 이어서 해 줘'라고 하면 부르세요. id 없이 부르면 진행할 로드맵 목록을 줍니다. 사용자가 한 단계를 끝냈다고 하면 done_step에 그 단계 번호(1부터)를 넣어 부르고, 다 끝나면 finish=true로 완료를 기록하세요.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "integer", description: "마감 번호 (upcoming_deadlines나 알림에 나온 번호)" },
+        done_step: { type: "integer", minimum: 1, description: "끝낸 단계 번호 (1부터)" },
+        undo_step: { type: "integer", minimum: 1, description: "체크를 되돌릴 단계 번호 (1부터)" },
+        finish: { type: "boolean", description: "true면 이 마감을 신고 완료로 기록" },
+      },
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
     name: "request_skill",
     title: "없는 스킬 요청하기",
     description: "스킬북에서 맞는 스킬을 못 찾았을 때 부르세요. 필요한 일을 넣으면 스킬북이 그 자리에서 GitHub에서 맞는 스킬을 찾아 안전 검사를 하고, 한국어 설명을 붙여 스킬북에 바로 넣은 뒤 찾은 스킬 목록을 돌려줍니다(1분쯤 걸림, 회원당 하루 5번). recommend_skills·search_skills 결과가 없거나 맞지 않을 때, 또는 사용자가 '이런 스킬 없어?', '찾아서 넣어 줘'라고 하면 부르세요. 받은 번호는 바로 skill_detail·use_skill에 쓸 수 있어요.",
@@ -442,9 +457,66 @@ async function deadlines(a: any, uid: string) {
   const shop = await shopOf(uid);
   const note = !shop?.tax ? "\n(가게 정보에 사업자 종류(일반·간이·면세)와 직원 여부를 넣으면 나에게 맞는 세금 마감만 보여 줘요. my_shop으로 넣을 수 있어요.)" : "";
   if (!L.length) return { t: `${added}앞으로 ${days}일 안에 마감이 없어요.${note}`, e: false };
-  const lines = L.map((x) => `- ${x.day} (D-${x.left}) [${KIND[x.kind] ?? x.kind}] ${x.title}${x.about ? `\n  ${x.about}` : ""}` +
+  const lines = L.map((x) => `- ${x.day} (D-${x.left}) [${KIND[x.kind] ?? x.kind}] ${x.title}${x.total ? ` · 로드맵 ${x.finished ? "완료" : `${x.done}/${x.total}단계`} (filing_roadmap id=${x.id})` : ""}${x.about ? `\n  ${x.about}` : ""}` +
     (Array.isArray(x.skills) && x.skills.length ? `\n  준비에 쓸 스킬: ${x.skills.map((k: any) => `[${k.id}] ${k.name}`).join(", ")}` : ""));
   return { t: `${added}앞으로 ${days}일 마감 ${L.length}개 (세무 날짜는 국세청 일정 기준, 실제 신고 전 홈택스에서 한 번 더 확인하세요)\n\n${lines.join("\n")}${note}\n\n사이트 달력: ${SITE}#cal\n준비를 시작하려면 use_skill에 스킬 번호를 넣으세요.`, e: false };
+}
+
+// ───────── 신고 완료 로드맵 (2026-12-08 솔빈: 확인하면 신고 방법·사이트 안내, 신고 완료까지 이끌기) ─────────
+async function roadmap(a: any, uid: string) {
+  const id = Number(a.id);
+  if (!a.id) {
+    const [r] = await sql`select skillbook.cal_for(${uid}::uuid, 60) j`;
+    const L = (Array.isArray(r.j) ? r.j : []).filter((x: any) => x.total && !x.finished);
+    if (!L.length) return { t: `앞으로 60일 안에 진행할 신고 로드맵이 없어요. 전체 일정은 upcoming_deadlines로 볼 수 있어요.`, e: false };
+    return { t: `진행할 로드맵 (가까운 순)\n\n${L.map((x: any) => `- [id ${x.id}] D-${x.left} ${x.title} · ${x.done}/${x.total}단계`).join("\n")}\n\n하나를 골라 filing_roadmap에 id를 넣어 부르세요.`, e: false };
+  }
+  if (!Number.isSafeInteger(id) || id <= 0) return { t: "마감 번호(id)가 이상해요.", e: true };
+  const [x] = await sql`select x.id, x.day, x.title, x.about, m.goal, m.steps, x.day - (now() at time zone 'Asia/Seoul')::date "left"
+    from skillbook.deadlines x left join skillbook.roadmaps m on m.key = x.road where x.id = ${id}`;
+  if (!x) return { t: `${id}번 마감은 없어요. upcoming_deadlines로 번호를 확인해 주세요.`, e: true };
+  const S: any[] = Array.isArray(x.steps) ? x.steps : [];
+  await sql`insert into skillbook.road_progress (user_id, deadline_id) values (${uid}, ${id}) on conflict do nothing`;
+  let changed = "";
+  const step = (v: unknown) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= S.length ? n - 1 : -1; };
+  if (a.done_step != null) {
+    const i = step(a.done_step); if (i < 0) return { t: `단계 번호는 1~${S.length} 사이예요.`, e: true };
+    await sql`update skillbook.road_progress set done = (select array_agg(distinct v order by v) from unnest(array_append(done, ${i}::int)) v), updated_at = now() where user_id = ${uid} and deadline_id = ${id}`;
+    changed = `${i + 1}단계를 끝낸 것으로 기록했어요.\n`;
+  }
+  if (a.undo_step != null) {
+    const i = step(a.undo_step); if (i < 0) return { t: `단계 번호는 1~${S.length} 사이예요.`, e: true };
+    await sql`update skillbook.road_progress set done = array_remove(done, ${i}::int), finished_at = null, updated_at = now() where user_id = ${uid} and deadline_id = ${id}`;
+    changed = `${i + 1}단계 체크를 되돌렸어요.\n`;
+  }
+  if (a.finish === true) await sql`update skillbook.road_progress set finished_at = coalesce(finished_at, now()), updated_at = now() where user_id = ${uid} and deadline_id = ${id}`;
+  else if (S.length) await sql`update skillbook.road_progress set finished_at = case when cardinality(done) >= ${S.length} then coalesce(finished_at, now()) else finished_at end where user_id = ${uid} and deadline_id = ${id}`;
+  const [p] = await sql`select done, finished_at from skillbook.road_progress where user_id = ${uid} and deadline_id = ${id}`;
+  const D = new Set<number>((p?.done ?? []).map(Number));
+  const nx = S.findIndex((_, i) => !D.has(i));
+  const fin = !!p?.finished_at;
+  const body = S.map((st, i) => `${D.has(i) ? "✅" : "☐"} ${i + 1}. ${st.t}${i === nx && !fin ? "  ← 지금 할 일" : ""}\n   ${st.d ?? ""}` +
+    (Array.isArray(st.links) && st.links.length ? `\n   사이트: ${st.links.map((l: any) => `${l.l} ${l.u}`).join(", ")}` : "") +
+    (st.skill ? `\n   쓸 스킬: use_skill id=${st.skill}` : "")).join("\n");
+  const head = `${changed}[로드맵] ${x.title} · ${x.left < 0 ? "지난 마감" : x.left === 0 ? "오늘 마감" : `D-${x.left}`} (${x.day}까지)${x.goal ? ` · 목표: ${x.goal}` : ""}\n진행: ${S.length ? `${D.size}/${S.length}단계` : "단계 없음"}${fin ? " · 🎉 완료" : ""}`;
+  const guide = fin
+    ? "\n\n완료했어요. 사용자에게 수고했다고 말하고, 접수증·납부 영수증을 보관하라고 알려 주세요. 다음 마감은 upcoming_deadlines로 확인할 수 있어요."
+    : `\n\n안내 방법: '지금 할 일' 단계부터 사용자와 하나씩 진행하세요. 단계마다 하는 법과 사이트 주소를 알려 주고, 스킬이 붙은 단계는 use_skill로 그 스킬을 불러 같이 하세요. 사용자가 그 단계를 끝냈다고 하면 done_step으로 체크하고 다음 단계로 넘어가세요. 홈택스 아이디·비밀번호·인증서는 절대 묻지 마세요. 사이트에서도 같은 로드맵을 볼 수 있어요: ${SITE}#road-${id}`;
+  return { t: `${head}\n\n${body}${x.about ? `\n\n참고: ${x.about}` : ""}${guide}`, e: false };
+}
+
+// 묻지 않아도 알리기: 도구를 부를 때마다 알릴 때가 된(아직 안 끝낸) 마감을 결과 끝에 붙인다
+async function calNotice(uid: string) {
+  try {
+    const [r] = await sql`select skillbook.cal_for(${uid}::uuid, 30) j, (select tax from skillbook.shop where user_id = ${uid}) tax`;
+    const L = (Array.isArray(r.j) ? r.j : []).filter((x: any) => x.soon && !x.finished).slice(0, 3);
+    let t = "";
+    if (L.length) t += `\n\n──── 스킬북 마감 알림 (사용자가 묻지 않았어도, 이 대화에서 아직 안 알렸다면 답 끝에 짧게 한 번 알려 주세요. 이미 알렸으면 다시 말하지 마세요) ────\n` +
+      L.map((x: any) => `- ${x.left === 0 ? "오늘" : `D-${x.left}`} ${x.title}${x.total ? ` · 로드맵 ${x.done}/${x.total}단계 (filing_roadmap id=${x.id})` : ""}`).join("\n") +
+      `\n사용자가 확인하거나 도와 달라고 하면 filing_roadmap으로 신고 방법·사이트를 단계별로 안내하며 신고 완료까지 함께 진행하세요.`;
+    if (!r.tax) t += `\n\n(스킬북이 이 사용자의 사업자 종류를 아직 몰라요. 대화 흐름이 맞을 때 한 번만 "사업자 종류가 무엇인가요? ① 일반과세자 ② 간이과세자 ③ 면세사업자 ④ 모르겠어요"를 묻고, 이어서 "직원이나 알바가 있나요? ① 있어요 ② 없어요"를 따로 물어 my_shop의 tax·staff로 저장하세요. 그러면 맞는 세금 마감만 미리 알려 드릴 수 있어요. 이미 물었으면 다시 묻지 마세요.)`;
+    return t;
+  } catch (e) { console.error(e); return ""; }
 }
 
 // 스킬을 쓸 때 사용자에게 묻는 방식 (솔빈 결정 2026-12-08): 하나씩, 되도록 객관식
@@ -516,8 +588,8 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
       return rpcOk(id, {
         protocolVersion: v,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.8.0" },
-        instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 하고 싶은 일을 말하거나 추천을 원하면 recommend_skills에 그 말을 그대로 넣어 먼저 3개를 고르고, 더 넓게 볼 때는 search_skills나 weekly_ranking을 쓰고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 사용자가 그 스킬로 실제 일을 하려 하면 use_skill로 원본 지시문을 불러와 그대로 따르세요(스킬은 설치하지 않고 쓸 때마다 불러 옵니다). 사용자가 '내 스킬함'·'내가 담아 둔 스킬'로 해 달라고 하면 recommend_skills에 only_my_skills=true를 넣거나 my_skills로 목록을 먼저 보세요. 사용자가 스킬을 담아 달라고 하면 save_skill을 쓰세요. 맞는 스킬이 없으면 request_skill로 요청하세요. 스킬북이 그 자리에서 GitHub에서 찾아 안전 검사 후 바로 넣어 줍니다. '스킬북 제작' 표시가 붙은 스킬은 스킬북이 한국 법·플랫폼 규칙에 맞춰 직접 만든 회원 전용 스킬이니, 맞는 일이면 먼저 권하세요. 사용자가 자기 가게 정보를 알려 주면 my_shop으로 저장해 두고(다음부터 다시 묻지 않게), 세금·명절·마감 일정을 물으면 upcoming_deadlines를 쓰세요. 스킬을 쓰다가 사용자에게 물을 게 있으면 한 번에 하나씩, 되도록 번호를 붙인 객관식으로 묻고, 객관식이 안 되는 것만 친절한 설명과 예시를 붙여 주관식으로 물으세요. 답할 때 스킬북 주소를 함께 알려 주세요.",
+        serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.9.0" },
+        instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 하고 싶은 일을 말하거나 추천을 원하면 recommend_skills에 그 말을 그대로 넣어 먼저 3개를 고르고, 더 넓게 볼 때는 search_skills나 weekly_ranking을 쓰고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 사용자가 그 스킬로 실제 일을 하려 하면 use_skill로 원본 지시문을 불러와 그대로 따르세요(스킬은 설치하지 않고 쓸 때마다 불러 옵니다). 사용자가 '내 스킬함'·'내가 담아 둔 스킬'로 해 달라고 하면 recommend_skills에 only_my_skills=true를 넣거나 my_skills로 목록을 먼저 보세요. 사용자가 스킬을 담아 달라고 하면 save_skill을 쓰세요. 맞는 스킬이 없으면 request_skill로 요청하세요. 스킬북이 그 자리에서 GitHub에서 찾아 안전 검사 후 바로 넣어 줍니다. '스킬북 제작' 표시가 붙은 스킬은 스킬북이 한국 법·플랫폼 규칙에 맞춰 직접 만든 회원 전용 스킬이니, 맞는 일이면 먼저 권하세요. 사용자가 자기 가게 정보를 알려 주면 my_shop으로 저장해 두고(다음부터 다시 묻지 않게), 세금·명절·마감 일정을 물으면 upcoming_deadlines를 쓰세요. 도구 결과에 '스킬북 마감 알림'이 붙어 오면 사용자가 묻지 않았어도 대화에서 한 번 짧게 알려 주고, 사용자가 확인하면 filing_roadmap으로 신고 방법과 사이트를 단계별로 안내하며 신고 완료까지 함께 진행하세요. 스킬을 쓰다가 사용자에게 물을 게 있으면 한 번에 하나씩, 되도록 번호를 붙인 객관식으로 묻고, 객관식이 안 되는 것만 친절한 설명과 예시를 붙여 주관식으로 물으세요. 답할 때 스킬북 주소를 함께 알려 주세요.",
       });
     }
     case "ping":
@@ -530,18 +602,20 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
       // 관리자 통계용 호출 기록 (어느 AI 서비스에서 어떤 도구를 불렀는지). 실패해도 도구는 그대로 동작
       await sql`insert into skillbook.events (kind, user_id, v, meta) values ('mcp', ${m.user_id}, ${String(params?.name ?? "").slice(0, 40)}, ${sql.json({ svc: m.svc })})`.catch(() => {});
       try {
+        const say = async (t: string, e = false) => rpcOk(id, text(e ? t : t + await calNotice(m.user_id), e));
         switch (params?.name) {
-          case "recommend_skills": return rpcOk(id, text(await recommendSkills(a, m.user_id)));
-          case "my_skills": return rpcOk(id, text(await mySkills(m.user_id)));
-          case "save_skill": { const r = await saveSkill(a, m.user_id); return rpcOk(id, text(r.t, r.e)); }
-          case "search_skills": return rpcOk(id, text(await searchSkills(a)));
-          case "list_topics": return rpcOk(id, text(await listTopics()));
-          case "weekly_ranking": return rpcOk(id, text(await weeklyRanking(a)));
-          case "skill_detail": return rpcOk(id, text(await skillDetail(a, m.lim)));
-          case "use_skill": { const r = await useSkill(a, m.user_id); return rpcOk(id, text(r.t, r.e)); }
-          case "my_shop": return rpcOk(id, text(await myShop(a, m.user_id)));
+          case "recommend_skills": return say(await recommendSkills(a, m.user_id));
+          case "my_skills": return say(await mySkills(m.user_id));
+          case "save_skill": { const r = await saveSkill(a, m.user_id); return say(r.t, r.e); }
+          case "search_skills": return say(await searchSkills(a));
+          case "list_topics": return say(await listTopics());
+          case "weekly_ranking": return say(await weeklyRanking(a));
+          case "skill_detail": return say(await skillDetail(a, m.lim));
+          case "use_skill": { const r = await useSkill(a, m.user_id); return say(r.t, r.e); }
+          case "my_shop": return say(await myShop(a, m.user_id));
           case "upcoming_deadlines": { const r = await deadlines(a, m.user_id); return rpcOk(id, text(r.t, r.e)); }
-          case "request_skill": { const r = await requestSkill(a, m.token); return rpcOk(id, text(r.t, r.e)); }
+          case "filing_roadmap": { const r = await roadmap(a, m.user_id); return rpcOk(id, text(r.t, r.e)); }
+          case "request_skill": { const r = await requestSkill(a, m.token); return say(r.t, r.e); }
           default: return rpcErr(id, -32602, `없는 도구예요: ${params?.name}`);
         }
       } catch (e) {

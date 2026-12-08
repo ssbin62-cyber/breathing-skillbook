@@ -1801,7 +1801,7 @@ V.addEventListener('click',e=>{
  mePost('road_finish',{id,on:!!b.dataset.on}).then(()=>{ROAD[id]=undefined;MECAL=undefined}).catch(err=>{ROADMSG=err.message}).then(()=>render());
 });
 // 폰·PC 알림(웹 푸시): 이 기기에서 한 번 켜면 사이트를 닫아도 마감 전에 알림이 뜬다
-const VAPID='BE3XFo8ymUnyTBuiFXcM2yCwlaGYKlna_WvavOrUs3Ka7him-WkvnbrjzmAL6no9LYCSugm-ZpS3gH9Om_lrxFs';let PUSHON=null,PUSHMSG='';
+let PUSHON=null,PUSHMSG='';
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent),isApp=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 function pushReady(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
 function pushCheck(){if(PUSHON!==null||!pushReady())return;PUSHON=false;navigator.serviceWorker.getRegistration().then(r=>r&&r.pushManager.getSubscription()).then(s=>{PUSHON=!!s;if(s)mePost('push_sub',{...s.toJSON(),quiet:true}).catch(()=>{})}).catch(()=>{}).then(()=>{if(/^#(cal|box|road-)/.test(location.hash))render()})}
@@ -1811,7 +1811,7 @@ function pushToggle(on){
  if(!on){navigator.serviceWorker.getRegistration().then(r=>r&&r.pushManager.getSubscription()).then(s=>s&&mePost('push_unsub',{endpoint:s.endpoint}).then(()=>s.unsubscribe())).then(()=>{PUSHON=false;PUSHMSG='이 기기의 알림을 껐어요.'}).catch(()=>{}).then(()=>render());return}
  Notification.requestPermission().then(p=>{
   if(p!=='granted'){PUSHMSG='알림이 허용되지 않았어요. 브라우저 주소창 옆 자물쇠(또는 설정)에서 알림을 "허용"으로 바꾼 뒤 다시 눌러 주세요.';render();return}
-  return navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>r.pushManager.getSubscription().then(s=>s||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}))).then(s=>mePost('push_sub',s.toJSON())).then(j=>{PUSHON=true;PUSHMSG=j.test?'켜졌어요! 방금 시험 알림을 하나 보냈어요.':'켜졌어요.'}).catch(err=>{PUSHMSG='알림을 켜지 못했어요: '+(err&&err.message||'잠시 뒤 다시 해 주세요.')}).then(()=>render());
+  return Promise.all([meGet('vapid'),navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready)]).then(([v,r])=>{if(!v||!v.key)throw new Error('알림 준비가 아직 안 됐어요');return r.pushManager.getSubscription().then(s=>s||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(v.key)}))}).then(s=>mePost('push_sub',s.toJSON())).then(j=>{PUSHON=true;PUSHMSG=j.test?'켜졌어요! 방금 시험 알림을 하나 보냈어요.':'켜졌어요.'}).catch(err=>{PUSHMSG='알림을 켜지 못했어요: '+(err&&err.message||'잠시 뒤 다시 해 주세요.')}).then(()=>render());
  });
 }
 function pushBox(){

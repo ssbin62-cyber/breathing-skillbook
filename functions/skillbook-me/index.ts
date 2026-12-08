@@ -14,6 +14,7 @@
 //   POST ?fn=cal_del {id}           내 마감 지우기
 //   POST ?fn=shop_quick {biz?, tax?, staff}  처음 묻는 3문항(업종·사업자 종류·직원)만 저장, 다른 칸은 그대로
 //   POST ?fn=cal_seen               마감 알림만 확인함 (사이트 맨 위 알림 닫기)
+//   GET  ?fn=vapid                  폰·PC 알림 공개 열쇠 (없으면 처음 한 번 만듦)
 //   GET  ?fn=road&id=N              마감 하나의 신고 완료 로드맵 (단계·하는 법·사이트·내 진행)
 //   POST ?fn=road_step {id, step, on}  단계 체크/해제 (다 하면 완료)
 //   POST ?fn=road_finish {id, on}   완료로 표시/되돌리기
@@ -25,15 +26,22 @@ import webpush from "npm:web-push@3.6.7";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 });
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
-// 웹 푸시 열쇠는 DB(skillbook.push_cfg)에 있다. 처음 쓸 때 한 번 읽어 둔다
-let VAPID_OK: boolean | null = null;
+// 웹 푸시 열쇠(VAPID)는 DB(skillbook.push_cfg)에만 있다. 없으면 처음 한 번 여기서 만들어 넣는다 (비밀 열쇠는 밖으로 안 나감)
+let VAPID_PUB = "";
 async function vapid() {
-  if (VAPID_OK) return true;
+  if (VAPID_PUB) return VAPID_PUB;
   try {
-    const [c] = await sql`select vapid_pub, vapid_priv from skillbook.push_cfg where id = 1`;
-    if (c?.vapid_pub && c?.vapid_priv) { webpush.setVapidDetails("https://ssbin62-cyber.github.io/breathing-skillbook/", c.vapid_pub, c.vapid_priv); VAPID_OK = true; }
-  } catch { return false; }
-  return !!VAPID_OK;
+    let [c] = await sql`select vapid_pub, vapid_priv from skillbook.push_cfg where id = 1`;
+    if (!c) return "";
+    if (!c.vapid_pub || !c.vapid_priv) {
+      const k = webpush.generateVAPIDKeys();
+      await sql`update skillbook.push_cfg set vapid_pub = ${k.publicKey}, vapid_priv = ${k.privateKey} where id = 1 and (vapid_pub is null or vapid_priv is null)`;
+      [c] = await sql`select vapid_pub, vapid_priv from skillbook.push_cfg where id = 1`;
+    }
+    webpush.setVapidDetails("https://ssbin62-cyber.github.io/breathing-skillbook/", c.vapid_pub, c.vapid_priv);
+    VAPID_PUB = c.vapid_pub;
+  } catch (e) { console.error("vapid", e); }
+  return VAPID_PUB;
 }
 const MAX_SAVED = 300, MAX_FOLLOW = 30, MAX_MINE = 50;
 const SHOP_K = ["name", "biz", "region", "items", "customers", "tone", "extra"] as const;
@@ -93,6 +101,7 @@ Deno.serve(async (req) => {
         const rows = await alertsOf(uid, new Date(Date.now() - 30 * 864e5).toISOString());
         return out({ items: rows.map((r) => ({ ...r, unread: r.at > me.alert_seen })) });
       }
+      if (fn === "vapid") return out({ key: await vapid() });
       if (fn === "road") {
         if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
         const id = Number(u.searchParams.get("id"));
@@ -115,7 +124,7 @@ Deno.serve(async (req) => {
         const [r] = await sql`select skillbook.cal_for(${uid}::uuid, 120) j, (select tax from skillbook.shop where user_id = ${uid}) tax`;
         return out({ items: r.j ?? [], tax: r.tax ?? null });
       }
-      return out({ error: "fn은 state, saved, alerts, road, shop, cal 중 하나예요" }, 400);
+      return out({ error: "fn은 state, saved, alerts, vapid, road, shop, cal 중 하나예요" }, 400);
     }
     if (req.method !== "POST") return out({ error: "안 되는 방법이에요" }, 405);
     const b = await req.json().catch(() => ({}));

@@ -81,6 +81,20 @@ p{margin:0 0 12px}
 .lock{text-align:center;padding:26px 18px;border:2px dashed var(--ink);border-radius:14px;margin:18px 0}
 .lock .lk{font-size:26px;font-weight:900;margin-bottom:6px}
 .hero{border-top:10px solid var(--c);padding-top:6px}
+.qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.qt{position:relative;display:flex;flex-direction:column;gap:2px;padding:14px 14px 12px;border:2px solid var(--ink);border-radius:14px;text-decoration:none;min-height:86px;word-break:keep-all}
+.qt b{font-size:17px;line-height:1.3;padding-right:22px}.qt small{color:var(--sub);font-size:13px;line-height:1.4}
+.qt .n{position:absolute;top:8px;right:8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--red);color:#fff;font-size:13px;font-style:normal;display:grid;place-items:center}
+.mywho{color:var(--sub);margin:-4px 0 6px;overflow-wrap:anywhere}.mylbl{margin:16px 0 -6px;font-weight:900;color:var(--sub);font-size:15px}
+.myplan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--soft);border-radius:14px;padding:12px;margin:0 0 10px}
+.myplan div{display:flex;flex-direction:column}.myplan small{color:var(--sub);font-size:13px}.myplan b{font-size:16px;line-height:1.35;word-break:keep-all}
+.mysec{border:2px solid var(--line);border-radius:14px;margin:10px 0;padding:0 14px}
+.mysec>summary{cursor:pointer;min-height:56px;padding:12px 0;display:flex;flex-direction:column;justify-content:center;list-style:none;position:relative;padding-right:28px}
+.mysec>summary::-webkit-details-marker{display:none}.mysec>summary::after{content:'›';position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:26px;font-weight:900;transition:transform .2s}
+.mysec[open]>summary::after{transform:translateY(-50%) rotate(90deg)}
+.mysec>summary b{font-size:18px}.mysec>summary small{color:var(--sub);font-size:14px}
+.mysb{padding:4px 0 14px;border-top:1px dashed var(--line)}
+.mymore{display:flex;flex-direction:column;margin:18px 0 0;border-top:1px solid var(--line)}.mymore a{padding:14px 2px;border-bottom:1px solid var(--line);text-decoration:none;font-weight:700}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
 .fact{background:var(--soft);border-radius:12px;padding:12px}
 .fact small{display:block;color:var(--sub);font-size:14px}
@@ -1096,44 +1110,63 @@ function join(){
  <button class="btn" type="submit">${joinStep>0?'체험 시작하기':'인증번호 받기'}</button><p class="msg err" id="jm" role="status"></p></form>
  <div class="notice">체험이 끝나기 7일 전과 1일 전에 가격·결제일·해지 방법을 알려드리고, 동의하신 분만 카드를 등록해 이어서 써요. 동의하지 않으면 자동으로 결제되지 않아요.</div>`;
 }
+// 내 정보 (2026-12-08 솔빈: "너무 어지럽다" → 정리)
+// 맨 위: 자주 쓰는 곳 바로가기 칸(숫자 표시) / 그 아래: 요금제 한 줄 요약 / 나머지(요금제 바꾸기·AI 커넥터·로그인 연결·관리자 설정)는 접어 둔다.
+// 화면을 다시 그려도 펼친 칸이 닫히지 않게 MYOPEN에 기억한다.
+const MYOPEN=new Set();
+V.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.my)return;if(d.open)MYOPEN.add(d.dataset.my);else MYOPEN.delete(d.dataset.my)},true);
+const myN=n=>n?`<i class="n num" aria-label="새 소식 ${n}">${n>99?'99+':n}</i>`:'';
+const myTile=(href,ic,t,sub,n)=>`<a class="qt" href="${href}">${myN(n)}<b><span aria-hidden="true">${ic}</span> ${t}</b><small>${sub}</small></a>`;
+const mySec=(k,title,note,body,open)=>`<details class="mysec" data-my="${k}"${open||MYOPEN.has(k)?' open':''}><summary><b>${title}</b>${note?`<small>${note}</small>`:''}</summary><div class="mysb">${body}</div></details>`;
+function myTiles(){
+ const u=MEST&&MEST.unread||0,d=MEST&&MEST.due||0,a=HELLO&&+HELLO.answers||0;
+ return myTile('#box','⭐','내 스킬함','담은 스킬 · 관심 주제 소식',u)
+ +myTile('#cal','📅','마감 달력','세금 신고일 · 대목 알림',d)
+ +myTile('#shop','🏪','내 가게 정보','한 번 적으면 AI가 기억',0)
+ +myTile('#own','🇰🇷','스킬북 제작 스킬','한국 업무용 전용 스킬',0);
+}
+function myConnNote(){
+ if(!SBC||!SESSION)return '프로 기능';
+ if(!CONN||CONN.error)return 'Claude·ChatGPT에서 스킬북 쓰기';
+ if(!CONN.allowed)return '프로 기능';
+ const L=Array.isArray(CONN.connections)?CONN.connections:[];
+ return L.length?`연결됨 ${L.length}개 · ${L.map(c=>esc(c.name)).join(', ')}`:'아직 연결 안 됨 · 연결 방법 보기';
+}
+function myLinkNote(){
+ if(!SBC||!SESSION||!SESSION.user)return '';
+ const ids=(SESSION.user.identities||[]).map(i=>i.provider),nm={email:'이메일',google:'구글',kakao:'카카오','custom:naver':'네이버'};
+ return '로그인: '+ids.map(i=>nm[i]).filter(Boolean).join(' · ');
+}
+function myFoot(){
+ return `<div class="mymore">${isAdm()?'':`<a href="#ask">✉ 문의하기 · 내 문의${HELLO&&+HELLO.answers?` <b>(새 답변 ${+HELLO.answers})</b>`:''}</a>`}<a href="#bundles">📦 한국 업무 세트</a><a href="#guide">🔌 커넥터 연결 안내</a></div>
+ <p class="msg" id="xm" role="status"></p>
+ <button class="btn line" id="out" style="margin-top:20px">${SBC?'로그아웃':'로그아웃 (시범판 초기화)'}</button>`;
+}
 function adminMy(){
  const na=HELLO&&+HELLO.new_asks||0;
- return `<h1>관리자</h1>${ME?`<p>로그인: <b>${esc(ME.email||'')}</b></p>`:''}
- <div class="notice">관리자 계정이에요. 모든 기능이 기한 없이 열려 있어서 무료 체험·요금제는 보이지 않아요.</div>
- <div class="admgo"><a class="tcard" href="#admin"><span></span><span><b>📊 이용 통계</b><small>방문·가입·검색·인기 스킬·AI 커넥터 사용·전환</small></span><span aria-hidden="true">›</span></a>
- <a class="tcard" href="#asks"><span></span><span><b>📮 문의함${na?` · 새 문의 ${na}건`:''}</b><small>사이트로 들어온 문의 읽고 답하기</small></span><span aria-hidden="true">›</span></a>
- <a class="tcard" href="#cm"><span></span><span><b>💬 커뮤니티 관리</b><small>글·댓글 지우기 (글 화면에서 바로)</small></span><span aria-hidden="true">›</span></a></div>
- ${autoBox()}
- <p><a class="btn line" href="#box">⭐ 내 스킬함 · 관심 주제 새 소식${MEST&&MEST.unread?` (${MEST.unread})`:''}</a></p>
- <p><a class="btn line" href="#cal">📅 사장님 마감 달력${MEST&&MEST.due?` (${MEST.due})`:''}</a></p>
- <p><a class="btn line" href="#shop">🏪 내 가게 정보</a></p>
- <p><a class="btn line" href="#own">🇰🇷 스킬북 제작 스킬</a></p>
- <h2>AI 커넥터</h2>${connBox()}
- ${linkBox()}
- <p class="msg" id="xm" role="status"></p>
- <button class="btn line" id="out" style="margin-top:20px">로그아웃</button>`;
+ return `<h1>내 정보</h1><p class="mywho">${ME?`<b>${esc(ME.email||'')}</b> · `:''}관리자 (모든 기능 기한 없이 열림)</p>
+ <p class="mylbl">관리</p><div class="qgrid">${myTile('#admin','📊','이용 통계','방문·가입·검색·전환',0)+myTile('#asks','📮','문의함','문의 읽고 답하기',na)+myTile('#cm','💬','커뮤니티 관리','글·댓글 지우기',0)}</div>
+ <p class="mylbl">자주 쓰는 곳</p><div class="qgrid">${myTiles()}</div>
+ ${mySec('auto','📝 커뮤니티 자동 글 · AI 답변',AUTO&&!AUTO.error?`자동 글 ${AUTO.enabled?'켜짐':'꺼짐'} · AI 답변 ${AUTO.ai_answer?'켜짐':'꺼짐'}`:'설정 보기',autoBox().replace(/^<h2>[^<]*<\/h2>/,''))}
+ ${mySec('conn','🤖 AI 커넥터',myConnNote(),connBox())}
+ ${linkBox()?mySec('link','🔑 로그인 방법 연결',myLinkNote(),linkBox().replace(/^<h2>[^<]*<\/h2>/,'')):''}
+ ${myFoot()}`;
 }
 function my(){
  if(!member)return join();
  if(isAdm())return adminMy();
  const end=new Date(trialEnd);const left=Math.max(0,Math.ceil((end-today())/864e5));const P=planOf(plan),C=costOf(P,cycle);
- return `<h1>내 이용 정보</h1>${ME?`<p>로그인: <b>${esc(ME.email||'')}</b></p>`:''}
- <div class="facts"><div class="fact"><small>지금 요금제</small><span class="t">${P.name} · ${C.amt}${C.unit}</span></div><div class="fact"><small>무료 체험 남은 날</small><span class="num">${left}</span>일</div><div class="fact"><small>체험 끝나는 날</small><span class="t">${fmt(end)}</span></div><div class="fact"><small>자동결제</small><span class="t">${card&&!cancelled?'등록됨 · '+C.every+' '+C.amt+'원':'아직 없음'}</span></div></div>
- <h2>요금제 바꿔 보기</h2><p style="color:var(--sub)">시범판에서는 눌러서 바로 바꿔 보며 차이를 확인할 수 있어요.</p>
- <div class="tabs">${PLANS.map(x=>`<button class="ibtn" data-plan="${x.id}" ${x.id===plan?'aria-current="true"':''}>${x.name}</button>`).join('')}</div>${cycleTabs()}
- <p><a class="btn line" href="#box">⭐ 내 스킬함 · 관심 주제 새 소식${MEST&&MEST.unread?` (${MEST.unread})`:''}</a></p>
- <p><a class="btn line" href="#cal">📅 사장님 마감 달력${MEST&&MEST.due?` (${MEST.due})`:''}</a></p>
- <p><a class="btn line" href="#shop">🏪 내 가게 정보</a></p>
- <p><a class="btn line" href="#own">🇰🇷 스킬북 제작 스킬</a></p>
- <h2>AI 커넥터 <small style="font-size:15px;color:var(--sub)">시험판</small></h2>${connBox()}
- <p><a class="btn line" href="#bundles">한국 업무 세트 보기</a></p>
- <p><a class="btn line" href="#ask">✉ 문의하기 · 내 문의${HELLO&&HELLO.answers?` (새 답변 ${HELLO.answers})`:''}</a></p>
- ${card&&!cancelled?`<p>체험이 끝나는 날부터 ${C.every} 같은 날 <b class="num">${C.amt}</b>원이 결제돼요.</p><button class="btn line" id="cancel">자동결제 해지하기</button>`:
- `<h2>체험 후에도 계속 쓰려면</h2><form id="cf"><label class="check"><input type="checkbox" id="ok1"><span><b>체험이 끝나는 ${fmt(end)}부터 ${C.every} ${C.amt}원(${P.name}, ${cycle==='y'?'1년 결제':'매달 결제'})이 자동결제되는 것</b>에 동의해요. 언제든 이 화면에서 바로 해지하거나 요금제를 바꿀 수 있어요.</span></label>
- <button class="btn" type="submit">토스페이먼츠로 카드 등록하기</button><p class="msg" id="cm" role="status"></p></form>`}
- ${linkBox()}
- <p class="msg" id="xm" role="status"></p>
- <button class="btn line" id="out" style="margin-top:20px">${SBC?'로그아웃':'로그아웃 (시범판 초기화)'}</button>`;
+ const paid=card&&!cancelled,soon=!paid&&left<=7;
+ const pay=paid?`<p>체험이 끝나는 날부터 ${C.every} 같은 날 <b class="num">${C.amt}</b>원이 결제돼요.</p><button class="btn line" id="cancel">자동결제 해지하기</button>`:
+ `<h3 style="margin-top:18px">체험 후에도 계속 쓰려면</h3><form id="cf"><label class="check"><input type="checkbox" id="ok1"><span><b>체험이 끝나는 ${fmt(end)}부터 ${C.every} ${C.amt}원(${P.name}, ${cycle==='y'?'1년 결제':'매달 결제'})이 자동결제되는 것</b>에 동의해요. 언제든 이 화면에서 바로 해지하거나 요금제를 바꿀 수 있어요.</span></label>
+ <button class="btn" type="submit">토스페이먼츠로 카드 등록하기</button><p class="msg" id="cm" role="status"></p></form>`;
+ return `<h1>내 정보</h1>${ME?`<p class="mywho"><b>${esc(ME.email||'')}</b></p>`:''}
+ <div class="qgrid">${myTiles()}</div>
+ <div class="myplan"><div><small>지금 요금제</small><b>${P.name} · <span class="num">${C.amt}</span>${C.unit}</b></div><div><small>무료 체험</small><b><span class="num">${left}</span>일 남음</b><small>${fmt(end)}까지</small></div><div><small>자동결제</small><b>${paid?'등록됨':'아직 없음'}</b></div></div>
+ ${mySec('plan','💳 요금제 바꾸기 · 결제',soon?'체험이 곧 끝나요':'',`<p style="color:var(--sub)">시범판에서는 눌러서 바로 바꿔 보며 차이를 확인할 수 있어요.</p><div class="tabs">${PLANS.map(x=>`<button class="ibtn" data-plan="${x.id}" ${x.id===plan?'aria-current="true"':''}>${x.name}</button>`).join('')}</div>${cycleTabs()}${pay}`,soon)}
+ ${mySec('conn','🤖 AI 커넥터',myConnNote(),connBox())}
+ ${linkBox()?mySec('link','🔑 로그인 방법 연결',myLinkNote(),linkBox().replace(/^<h2>[^<]*<\/h2>/,'')):''}
+ ${myFoot()}`;
 }
 const MCP='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-mcp';
 let CONN,CONNMSG='';

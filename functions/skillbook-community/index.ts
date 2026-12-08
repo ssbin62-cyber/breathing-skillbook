@@ -1,6 +1,7 @@
 // 브리딩 스킬북 커뮤니티 창구 (Supabase Edge Function)
 // 읽기는 누구나, 쓰기는 로그인한 회원만. 관리자(members.is_admin)는 어떤 글·댓글이든 지울 수 있다.
 //   GET  ?fn=list&kind=tip|idea|question&skill=123&before=글번호   글 목록 (20개씩, 최신순)
+//   GET  ?fn=list&...&page=2&size=40&q=낱말   쪽 번호로 보기(size 10~40) + 제목·본문 검색 → {posts, total, page, size}
 //   GET  ?fn=post&id=1                     글 하나 + 댓글 (로그인하면 내 좋아요·내 글 표시)
 //   GET  ?fn=me                            내 별명, 관리자 여부
 //   POST ?fn=write   {kind, title, body, skill_id?, nick?}
@@ -136,6 +137,17 @@ Deno.serve(async (req) => {
         const kind = LIST_KINDS.includes(u.searchParams.get("kind") ?? "") ? u.searchParams.get("kind") : null;
         const skill = Number(u.searchParams.get("skill")) || null;
         const before = Number(u.searchParams.get("before")) || null;
+        // 쪽 번호 방식(page)과 검색(q). page가 없으면 예전처럼 before로 20개씩.
+        const paged = u.searchParams.has("page") || u.searchParams.has("q");
+        const page = Math.min(Math.max(Math.floor(Number(u.searchParams.get("page")) || 1), 1), 10000);
+        const size = paged ? Math.min(Math.max(Math.floor(Number(u.searchParams.get("size")) || PAGE), 10), 40) : PAGE;
+        const qRaw = (u.searchParams.get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
+        const words = qRaw ? qRaw.split(" ").filter(Boolean).slice(0, 5).map((w) => "%" + w.replace(/[\\%_]/g, (c) => "\\" + c) + "%") : [];
+        const where = sql`not p.hidden and p.publish_at <= now()
+            and (${kind}::text is null or p.kind = ${kind})
+            and (${skill}::bigint is null or p.skill_id = ${skill})
+            and (${paged}::boolean or ${before}::bigint is null or p.id < ${before})
+            and coalesce((select bool_and(p.title ilike w or p.body ilike w) from unnest(${words}::text[]) as w), true)`;
         const rows = await sql`
           select p.id, p.kind, p.title, left(p.body, 140) as preview, p.created_at, p.skill_id, s.name as skill_name, p.images,
                  coalesce(m.nick, '') as nick, p.user_id,
@@ -145,15 +157,17 @@ Deno.serve(async (req) => {
           from skillbook.posts p
           left join skillbook.skills s on s.id = p.skill_id
           left join skillbook.members m on m.user_id = p.user_id
-          where not p.hidden and p.publish_at <= now()
-            and (${kind}::text is null or p.kind = ${kind})
-            and (${skill}::bigint is null or p.skill_id = ${skill})
-            and (${before}::bigint is null or p.id < ${before})
-          order by p.id desc limit ${PAGE + 1}`;
-        const more = rows.length > PAGE;
-        const posts = rows.slice(0, PAGE).map((r) => ({ ...r, nick: nickRow(r), mine: r.user_id === uid, user_id: undefined }));
+          where ${where}
+          order by p.id desc limit ${paged ? size : PAGE + 1} offset ${paged ? (page - 1) * size : 0}`;
         let skill_name: string | null = null;
         if (skill) { const [k] = await sql`select name from skillbook.skills where id = ${skill}`; skill_name = k?.name ?? null; }
+        const clean = (r: any) => ({ ...r, nick: nickRow(r), mine: r.user_id === uid, user_id: undefined });
+        if (paged) {
+          const [c] = await sql`select count(*)::int as n from skillbook.posts p where ${where}`;
+          return out({ posts: rows.map(clean), total: c.n, page, size, q: qRaw, skill_name }, 200, uid ? 0 : 30);
+        }
+        const more = rows.length > PAGE;
+        const posts = rows.slice(0, PAGE).map(clean);
         return out({ posts, more, skill_name }, 200, uid ? 0 : 30);
       }
       if (fn === "post") {

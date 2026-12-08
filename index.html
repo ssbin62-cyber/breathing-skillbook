@@ -152,6 +152,7 @@ footer{margin-top:56px;border-top:2px solid var(--ink);padding:20px 0 40px;font-
 .m-plus{width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:900}.m-btn{background:var(--ink);color:var(--bg);padding:3px 10px;border-radius:6px;justify-self:end;margin-left:auto}.m-in{border:1px solid var(--line);border-radius:6px;padding:5px 8px;overflow-wrap:anywhere}
 .m-chat{padding:7px 10px;border-radius:10px;max-width:90%}.m-chat.me{background:var(--soft);justify-self:end}.m-chat.ai{border:1px solid var(--line)}.cmd{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:16px;overflow-x:auto}
 .cml,.cmc{list-style:none;padding:0;margin:0}.cmi{border-bottom:1px solid var(--line);padding:14px 0}.cmlink{display:grid;gap:4px;text-decoration:none;color:var(--ink)}.cmlink .cmk{justify-self:start}.cmt{font-size:19px;font-weight:800;overflow-wrap:anywhere}.cmpv{color:var(--sub);font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.cmpg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:22px 0 8px}.cmpg .ibtn{min-width:44px;justify-content:center;padding:0 10px}.cmpg .ibtn[aria-current]{background:var(--ink);color:var(--bg)}.cmdots{align-self:center;color:var(--sub)}.cms{margin:0 0 10px;scroll-margin-top:72px}.cmsq{margin:4px 0 8px;color:var(--sub)}.cmsq .lnk{color:var(--blue);font-size:inherit;padding:0}
 .cmi .meta,.cmpost .meta,.cmc .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px;color:var(--sub);margin-top:6px}
 .chip.cmk.tip{color:var(--blue);border-color:var(--blue)}.chip.cmk.idea{color:var(--amber);border-color:var(--amber)}.chip.cmk.question{color:var(--ok);border-color:var(--ok)}.chip.cmk.result{color:var(--red);border-color:var(--red)}
 .cmthumb{width:100%;max-width:220px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--line);margin-top:4px}
@@ -1210,7 +1211,7 @@ function guide(){
 // ===== 스킬 커뮤니티: 사용법·아이디어·질문 (읽기는 누구나, 쓰기는 로그인 회원) =====
 const CMAPI='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-community';
 const CMK={tip:'사용법',idea:'아이디어',question:'질문',result:'써 본 결과',guide:'스킬 정리'};
-const CML={},CMP={};let CMME,CMMSG='',CMBUSY=false,CMAIW=0,CMAIT=0,CMAIN=0;
+const CML={},CMP={},CMNAV={};let CMME,CMJUMP=false,CMMSG='',CMBUSY=false,CMAIW=0,CMAIT=0,CMAIN=0;
 const cmHead=()=>SESSION?{Authorization:'Bearer '+SESSION.access_token}:{};
 const cmGet=q=>fetch(CMAPI+'?'+new URLSearchParams(q),{headers:cmHead()}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j&&j.error||'HTTP '+r.status);return j}));
 const cmPost=(fn,body)=>fetch(CMAPI+'?fn='+fn,{method:'POST',headers:{...cmHead(),'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json().catch(()=>({})).then(j=>{if(!r.ok)throw new Error(j&&j.error||'잠시 뒤 다시 해 주세요.');return j}));
@@ -1235,11 +1236,27 @@ const cmPlain=s=>String(s||'').replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g,'$1
 const cmWho=x=>`<b>${esc(x.nick)}</b>${x.auto?` <span class="chip aitag">${x.title?'AI 정리':'AI 답변'}</span>`:x.by_admin?' <span class="chip safe">운영자</span>':''}`;
 const cmKey=(kind,skill)=>(kind||'all')+'|'+(skill||'');
 function cmLoadMe(){if(!SESSION||!member){CMME=null;return}CMME=null;cmGet({fn:'me'}).then(j=>{CMME=j}).catch(()=>{CMME={nick:'',has_nick:false,admin:false}}).then(()=>{if(/^#c[mpw]/.test(location.hash))render()})}
-function cmLoad(kind,skill,more){
- const k=cmKey(kind,skill),cur=CML[k];const q={fn:'list'};if(kind)q.kind=kind;if(skill)q.skill=skill;
- if(more&&cur&&cur.posts.length)q.before=cur.posts[cur.posts.length-1].id;
- if(!more)CML[k]=null;
- cmGet(q).then(j=>{CML[k]=more&&cur?{...j,posts:cur.posts.concat(j.posts)}:j}).catch(e=>{CML[k]={error:e.message,posts:[]}}).then(()=>{if(/^#cm/.test(location.hash))render()});
+// 목록: 한 쪽에 40개. 첫 쪽은 20개만 보이다가 '더 보기'를 한 번 누르면 40개가 다 보이고, 그다음부터는 아래 숫자 버튼으로 쪽을 넘겨요.
+const CMSIZE=40,CMFIRST=20;
+const cmNav=(kind,skill)=>CMNAV[cmKey(kind,skill)]||(CMNAV[cmKey(kind,skill)]={q:'',page:1,open:false});
+const cmLKey=(kind,skill)=>{const n=cmNav(kind,skill);return cmKey(kind,skill)+'|'+n.page+'|'+n.q};
+const cmCur=(kind,skill)=>CML[cmLKey(kind,skill)];
+function cmJump(){if(!CMJUMP)return;CMJUMP=false;const t=document.querySelector('.cms');if(t&&t.getBoundingClientRect().top<0||t&&t.getBoundingClientRect().top>innerHeight*.6)t.scrollIntoView({block:'start'})}
+function cmLoad(kind,skill){
+ const n=cmNav(kind,skill),k=cmLKey(kind,skill),q={fn:'list',page:n.page,size:CMSIZE};if(kind)q.kind=kind;if(skill)q.skill=skill;if(n.q)q.q=n.q;
+ CML[k]=null;
+ cmGet(q).then(j=>{CML[k]=j}).catch(e=>{CML[k]={error:e.message,posts:[]}}).then(()=>{if(/^#cm/.test(location.hash)){render();cmJump()}});
+}
+function cmPager(arg,page,pages){
+ if(pages<2)return '';
+ const s=Math.max(1,Math.min(page-2,pages-4)),e=Math.min(pages,s+4),b=(p,l,lab,cur)=>`<button type="button" class="ibtn" data-cmpg="${p}" data-cmarg="${esc(arg)}"${cur?' aria-current="page"':''} aria-label="${lab}">${l}</button>`;
+ let h='';
+ if(page>1)h+=b(page-1,'‹','이전 쪽');
+ if(s>1)h+=b(1,'1','1쪽')+(s>2?'<span class="cmdots">…</span>':'');
+ for(let p=s;p<=e;p++)h+=b(p,p,p+'쪽',p===page);
+ if(e<pages)h+=(e<pages-1?'<span class="cmdots">…</span>':'')+b(pages,pages,pages+'쪽 (마지막)');
+ if(page<pages)h+=b(page+1,'›','다음 쪽');
+ return `<nav class="cmpg" aria-label="쪽 넘기기">${h}</nav>`;
 }
 function cmCard(p){
  return `<li class="cmi"><a class="cmlink" href="#cp-${+p.id}"><span class="chip cmk ${esc(p.kind)}">${CMK[p.kind]||''}</span><span class="cmt">${esc(p.title)}</span><span class="cmpv">${esc(cmPlain(p.preview))}</span>${p.images&&p.images[0]?`<img class="cmthumb" src="${imgUrl(p.images[0].p)}" alt="" loading="lazy">`:''}</a><div class="meta">${cmWho(p)}<span>${cmAgo(p.created_at)}</span>${p.skill_name?`<a class="chip" href="#k-${+p.skill_id}">${esc(p.skill_name)}</a>`:''}<span>♥ <span class="num">${+p.likes}</span></span><span>댓글 <span class="num">${+p.comments}</span></span></div></li>`;
@@ -1247,17 +1264,22 @@ function cmCard(p){
 function community(arg){
  // arg: '' | 'tip' | 'idea' | 'question' | 's123' (스킬별)
  const skill=/^s\d+$/.test(arg)?+arg.slice(1):null,kind=CMK[arg]?arg:null;
- const k=cmKey(kind,skill),L=CML[k];if(L===undefined)cmLoad(kind,skill);
+ const n=cmNav(kind,skill),L=cmCur(kind,skill);if(L===undefined)cmLoad(kind,skill);
  const tabs=skill?'':`<div class="cyc" role="group" aria-label="글 종류">${[['','전체'],['result','써 본 결과'],['tip','사용법'],['idea','아이디어'],['question','질문'],['guide','스킬 정리']].map(([v,l])=>`<a class="ibtn" href="#cm${v?'-'+v:''}" ${(kind||'')===v?'aria-current="true"':''}>${l}</a>`).join('')}</div>`;
  const write=`<a class="btn" href="#cw${skill?'-'+skill:''}" style="margin:8px 0 18px">${skill?'이 스킬 이야기 쓰기':'글쓰기'}</a>`;
  let h=skill?`<p style="margin:16px 0 0"><a href="#cm">← 커뮤니티 전체</a></p><h1>${L&&L.skill_name?esc(L.skill_name):'스킬'} 이야기</h1><p class="lead">이 스킬을 써 본 회원들의 사용법·아이디어·질문이에요.${L&&L.skill_name?` <a href="#k-${skill}">스킬 설명 보기</a>`:''}</p>`
   :`<h1>스킬 커뮤니티</h1><p class="lead">스킬을 이렇게 써 봤다, 이렇게 엮으면 좋다, 이건 어떻게 하냐. 회원끼리 나누는 곳이에요.</p>`;
- h+=write+tabs;
+ const where=skill?'이 스킬 이야기':kind?`'${CMK[kind]}' 글`:'커뮤니티 글';
+ const sbox=`<form class="msearch cms" role="search" data-cmarg="${esc(arg||'')}"><input id="cmq" type="search" enterkeyhint="search" maxlength="40" value="${esc(n.q)}" placeholder="${where} 검색" aria-label="${where}에서 제목·내용 검색" autocomplete="off"><button class="ibtn" type="submit">검색</button></form>`;
+ h+=write+tabs+sbox;
+ if(n.q)h+=`<p class="cmsq"><b>'${esc(n.q)}'</b> 검색 결과${L&&!L.error&&L.total!=null?` <span class="num">${+L.total}</span>개`:''} · <button type="button" class="lnk" data-cmclr="${esc(arg||'')}">검색 지우기</button></p>`;
  if(!L)return h+`<p>불러오는 중이에요…</p>`;
  if(L.error)return h+`<div class="notice">글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>`;
- if(!L.posts.length)return h+`<div class="notice">${skill?'아직 이 스킬 이야기가 없어요.':'아직 글이 없어요.'} 첫 글을 남겨 주세요.</div>`;
- h+=`<ul class="cml">${L.posts.map(cmCard).join('')}</ul>`;
- if(L.more)h+=`<button class="btn line" data-cmmore="${esc(arg||'')}">더 보기</button>`;
+ if(!L.posts.length)return h+(n.q?`<div class="notice">'${esc(n.q)}'(이)가 들어간 글이 없어요. 낱말을 줄이거나 바꿔 보세요.</div>`:`<div class="notice">${skill?'아직 이 스킬 이야기가 없어요.':'아직 글이 없어요.'} 첫 글을 남겨 주세요.</div>`);
+ const pages=Math.max(1,Math.ceil((+L.total||0)/CMSIZE)),short=n.page===1&&!n.open&&!n.q&&L.posts.length>CMFIRST;
+ h+=`<ul class="cml">${(short?L.posts.slice(0,CMFIRST):L.posts).map(cmCard).join('')}</ul>`;
+ if(short)h+=`<button class="btn line" data-cmmore="${esc(arg||'')}">더 보기</button>`;
+ else h+=cmPager(arg||'',n.page,pages);
  return h;
 }
 function cmPostView(id){
@@ -1285,7 +1307,7 @@ function cmWrite(arg){
  const head=`<p style="margin:16px 0 0"><a href="${skill?'#cm-s'+skill:'#cm'}">← 커뮤니티</a></p><h1>글쓰기</h1>`;
  if(!SESSION||!member)return head+`<div class="notice">글은 회원만 쓸 수 있어요. 읽기는 누구나 할 수 있어요.</div><a class="btn" href="#join">무료로 시작하기</a>`;
  if(CMME===undefined)cmLoadMe();
- let sname='';if(skill){const L=CML[cmKey(null,skill)];if(L&&L.skill_name)sname=L.skill_name;else if(CARDS[skill])sname=CARDS[skill].name;else{if(L===undefined)cmLoad(null,skill);sname='스킬 #'+skill}}
+ let sname='';if(skill){const L=cmCur(null,skill);if(L&&L.skill_name)sname=L.skill_name;else if(CARDS[skill])sname=CARDS[skill].name;else{if(L===undefined)cmLoad(null,skill);sname='스킬 #'+skill}}
  return head+`<form id="cmwf"><fieldset class="cmkinds"><legend class="f">어떤 글인가요?</legend>${[...(skill?[['result','써 본 결과','전후 사진과 함께 결과 보여 주기']]:[]),['tip','사용법','이렇게 써 봤어요'],['idea','아이디어','이렇게 쓰면 좋겠어요'],['question','질문','이건 어떻게 해요?']].map(([v,l,s],i)=>`<label class="check"><input type="radio" name="cmk" value="${v}" ${(res?v==='result':i===0)?'checked':''}><span><b>${l}</b> · ${s}</span></label>`).join('')}</fieldset>
  ${skill?`<p class="notice" style="margin:8px 0">연결된 스킬: <b>${esc(sname)}</b> <input type="hidden" id="cmsk" value="${skill}"></p>`:`<p style="color:var(--sub);font-size:14px">특정 스킬 이야기라면 스킬 설명 화면의 "이 스킬 이야기 쓰기"로 들어오면 스킬이 함께 연결돼요.</p>`}
  ${CMME&&!CMME.has_nick?`<label class="f" for="cmnick">별명 (처음 한 번만, 2~12자)</label><input id="cmnick" type="text" maxlength="12" placeholder="예: 꽃집사장" style="margin-bottom:12px">`:CMME?`<p style="margin:4px 0 12px">글쓴이: <b>${esc(CMME.nick)}</b></p>`:''}
@@ -1333,6 +1355,12 @@ function cmTab(w){CMTAB=w;const ta=document.getElementById('cmb'),pv=document.ge
  if(w==='p'){pv.innerHTML=ta.value.trim()?cmMd(ta.value):'<p style="color:var(--sub)">아직 쓴 내용이 없어요.</p>';pv.style.minHeight=ta.offsetHeight+'px'}
  ta.hidden=w==='p';pv.hidden=w!=='p';document.querySelector('.edbar').style.opacity=w==='p'?.4:1;if(w==='w')ta.focus()}
 V.addEventListener('input',e=>{if(e.target.id==='cmb'||e.target.id==='cmt')cmSaveDraft()});
+V.addEventListener('submit',e=>{
+ if(!e.target.classList.contains('cms'))return;e.preventDefault();e.stopImmediatePropagation();
+ const a=e.target.dataset.cmarg||'',kd=CMK[a]?a:null,sk=/^s\d+$/.test(a)?+a.slice(1):null,n=cmNav(kd,sk),v=(document.getElementById('cmq').value||'').replace(/\s+/g,' ').trim().slice(0,40);
+ n.q=v;n.page=1;n.open=false;CMJUMP=true;document.getElementById('cmq').blur();
+ if(cmCur(kd,sk)===undefined)cmLoad(kd,sk);else{render();cmJump()}
+},true);
 V.addEventListener('keydown',e=>{if(e.target.id!=='cmb'||!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();if(k==='b'){e.preventDefault();cmFmt('b')}else if(k==='k'){e.preventDefault();cmFmt('a')}});
 const cmSkillBox=id=>`<div class="notice"><b>써 본 회원들의 이야기</b><br>이 스킬을 어떻게 썼는지, 어떤 아이디어가 있는지 나눠요. <a href="#cm-s${+id}">이야기 보기</a> · <a href="#cw-${+id}">이 스킬 이야기 쓰기</a></div>`;
 // ===== 내 스킬함 · 관심 주제 알림 (회원만, 엣지함수 skillbook-me) · 써 본 결과 사진 =====
@@ -1437,8 +1465,13 @@ V.addEventListener('submit',e=>{
  cmPost('comment',{post_id:id,body,nick:nick.trim()||undefined}).then(()=>{delete CMP[id];for(const k in CML)delete CML[k];if(nick)CMME=undefined;render()}).catch(err=>{m.textContent=err.message}).then(()=>{CMBUSY=false});
 },true);
 V.addEventListener('click',e=>{
- const b=e.target.closest&&e.target.closest('[data-cmmore],[data-cmlike],[data-cmdel],[data-cmrep]');if(!b)return;
- if(b.dataset.cmmore!==undefined){const a=b.dataset.cmmore,sk=/^s\d+$/.test(a)?+a.slice(1):null;b.disabled=true;cmLoad(CMK[a]?a:null,sk,true);return}
+ const b=e.target.closest&&e.target.closest('[data-cmmore],[data-cmpg],[data-cmclr],[data-cmlike],[data-cmdel],[data-cmrep]');if(!b)return;
+ const ca=b.dataset.cmmore??b.dataset.cmarg??b.dataset.cmclr;
+ if(ca!==undefined&&(b.dataset.cmmore!==undefined||b.dataset.cmpg||b.dataset.cmclr!==undefined)){const kd=CMK[ca]?ca:null,sk=/^s\d+$/.test(ca)?+ca.slice(1):null,n=cmNav(kd,sk);
+  if(b.dataset.cmmore!==undefined){n.open=true;render();return}
+  if(b.dataset.cmclr!==undefined){n.q='';n.page=1;n.open=false}else{n.page=+b.dataset.cmpg;n.open=true;CMJUMP=true}
+  if(cmCur(kd,sk)===undefined)cmLoad(kd,sk);else{render();cmJump()}
+  return}
  if(!SESSION)return;
  const pid=+location.hash.slice(4);
  if(b.dataset.cmlike){b.disabled=true;cmPost('like',{post_id:+b.dataset.cmlike}).then(j=>{const d=CMP[pid];if(d&&d.post){d.post.likes=j.likes;d.post.liked=j.liked}}).catch(err=>{CMMSG=err.message}).then(()=>render());return}

@@ -568,7 +568,7 @@ const BUNDLES=[
 const PLANS=[
  {id:'lite',name:'라이트',price:'4,900',year:'49,000',ym:'4,083',tag:'바로 고르기',key:'주제별 TOP 3',items:['주제별 TOP 3와 한 줄 설명','바로 복사해 쓰는 말','매달 1회 변동 요약 메일']},
  {id:'basic',name:'기본',price:'8,900',year:'89,000',ym:'7,417',tag:'제대로 써먹기',key:'TOP 10 + 따라하기 영상',items:['주제별 TOP 10 전체','전/후 결과 예시와 따라하기 영상','매주 월요일 변동 알림','하고 싶은 일로 검색']},
- {id:'pro',name:'프로',price:'14,900',year:'149,000',ym:'12,417',tag:'AI가 알아서',key:'개수 제한 없음 + AI 커넥터',items:['기본의 모든 것','스킬북이 직접 만든 한국 업무 스킬 (지원사업 계획서·광고 문자·상세페이지·리뷰 답글·알바 계약서와 급여)','내 가게 정보 기억: AI가 매번 다시 묻지 않아요','사장님 마감 달력: 세금 신고·명절 홍보를 미리 알려 줘요','개수 제한 없음: TOP 10 밖이라도 기준을 통과한 스킬 전부','업종별 스킬 세트와 쓰는 순서','AI 커넥터: Claude에게 물으면 스킬북에서 바로 답','새 편입 소식 하루 먼저']}
+ {id:'pro',name:'프로',price:'14,900',year:'149,000',ym:'12,417',tag:'AI가 알아서',key:'개수 제한 없음 + AI 커넥터',items:['기본의 모든 것','스킬북이 직접 만든 한국 업무 스킬 (지원사업 계획서·광고 문자·상세페이지·리뷰 답글·알바 계약서와 급여)','내 가게 정보 기억: AI가 매번 다시 묻지 않아요','사장님 마감 달력: 세금 신고·명절 홍보를 미리 알려 줘요','개수 제한 없음: TOP 10 밖이라도 기준을 통과한 스킬 전부','사장님 비서 (업종별 스킬과 쓰는 순서)','AI 커넥터: Claude에게 물으면 스킬북에서 바로 답','새 편입 소식 하루 먼저']}
 ];
 const RANKN={lite:1,basic:2,pro:3};
 const costOf=(P,c)=>c==='y'?{amt:P.year,unit:'원/년',every:'매년',note:`월 ${P.ym}원꼴 · 두 달 무료`}:{amt:P.price,unit:'원/월',every:'매달',note:'언제든 해지'};
@@ -662,7 +662,7 @@ function home(){
   <h2 class="sec-title">노선별로 둘러보기</h2>
   <div class="subway-box"><img class="subway-illus" src="${IMG}subway.webp" alt="네 가지 색 노선 위를 달리는 기차 그림" width="520" height="208"></div>
   <div class="line-cards">${TOPICS.map(t=>{const n=SK.filter(s=>s.topic===t.id).length;return `<a href="#t-${t.id}" class="line-card"><div class="line-card-left"><span class="line-dot ${DOT[t.id]}"></span><div><div class="line-name">${t.name}</div><div class="line-desc">${t.sub} · <span class="num">${n}</span>개</div></div></div><span class="line-arrow">→</span></a>`}).join('')}</div>
-  ${LIVE?'<div class="sec-link-wrap"><a href="#own" class="text-link">스킬북이 직접 만든 한국 업무 스킬</a> · <a href="#bundles" class="text-link">한국 업무 세트 보기</a> · <a href="#wh" class="text-link">스킬 창고 둘러보기</a></div>':''}
+  ${LIVE?'<div class="sec-link-wrap"><a href="#own" class="text-link">스킬북이 직접 만든 한국 업무 스킬</a> · <a href="#bundles" class="text-link">사장님 비서 보기</a> · <a href="#wh" class="text-link">스킬 창고 둘러보기</a></div>':''}
  </div></section>
  <section class="sec sec-white"><div class="container">
   <h2 class="sec-title">요금</h2>
@@ -716,7 +716,7 @@ function examples(){
   <small>${x.note}</small>
   <p style="margin:12px 0 0"><button type="button" class="ibtn" data-ask="${esc(x.q)}">이 일에 맞는 스킬 찾아보기</button></p></section>`).join('')}
  ${cmpFree()}
- <p style="margin-top:20px"><a class="btn" href="${member?'#bundles':'#join'}">${member?'한국 업무 세트 보러 가기':'카드 없이 30일 무료로 써 보기'}</a></p>`;
+ <p style="margin-top:20px"><a class="btn" href="${member?'#bundles':'#join'}">${member?'사장님 비서 보러 가기':'카드 없이 30일 무료로 써 보기'}</a></p>`;
 }
 function safety(){
  return `<h1>안전·권한 안내</h1>
@@ -739,7 +739,7 @@ function safety(){
 }
 const FAQ=[
  ['무료 체험은 며칠이에요? 카드가 필요한가요?','30일이에요. 가입할 때 카드를 등록하지 않아요. 체험이 끝나기 7일 전과 1일 전에 알려 드리고, 직접 요금제를 고르고 카드를 등록한 경우에만 결제돼요. 그냥 두면 체험만 끝나고 돈은 나가지 않아요.'],
- ['스킬 원본은 무료인데 왜 돈을 받나요?','원본은 무료가 맞고, 모든 스킬에 원본 주소를 보여 드려요. 스킬북은 수만 개 중에서 매주 쓸 만한 것을 고르고, 한국어로 풀고, 한국 업무 세트로 묶고, 커넥터로 바로 쓰게 해 드리는 데 값을 받아요.'],
+ ['스킬 원본은 무료인데 왜 돈을 받나요?','원본은 무료가 맞고, 모든 스킬에 원본 주소를 보여 드려요. 스킬북은 수만 개 중에서 매주 쓸 만한 것을 고르고, 한국어로 풀고, 사장님 비서로 묶고, 커넥터로 바로 쓰게 해 드리는 데 값을 받아요.'],
  ['환불은 어떻게 되나요?','결제 후 7일 안에 유료 기능을 쓰지 않았다면 전액 돌려드려요. 해지하면 이미 낸 기간까지는 계속 쓰고 다음 결제가 멈춰요. 자세한 내용은 이용약관 4번에 있어요. 지금은 시범 운영이라 실제 결제 자체가 없어요.'],
  ['ChatGPT에서도 되나요?','Claude에서는 연결과 사용을 확인했어요. ChatGPT와 Gemini는 같은 방법(커스텀 커넥터, OAuth)으로 연결하도록 만들어 두었지만 아직 시험 중이에요. 안 되면 문의해 주세요.'],
  ['HWP 공문서도 되나요?','AI가 HWP 파일을 바로 만들지는 못해요. 공문서·지원사업 서류 세트로 글을 만든 뒤 한글(HWP) 양식 칸에 붙여 넣어 쓰면 돼요.'],
@@ -1138,7 +1138,7 @@ function myLinkNote(){
  return '로그인: '+ids.map(i=>nm[i]).filter(Boolean).join(' · ');
 }
 function myFoot(){
- return `<div class="mymore">${isAdm()?'':`<a href="#ask">✉ 문의하기 · 내 문의${HELLO&&+HELLO.answers?` <b>(새 답변 ${+HELLO.answers})</b>`:''}</a>`}<a href="#bundles">📦 한국 업무 세트</a><a href="#guide">🔌 커넥터 연결 안내</a></div>
+ return `<div class="mymore">${isAdm()?'':`<a href="#ask">✉ 문의하기 · 내 문의${HELLO&&+HELLO.answers?` <b>(새 답변 ${+HELLO.answers})</b>`:''}</a>`}<a href="#bundles">📦 사장님 비서</a><a href="#guide">🔌 커넥터 연결 안내</a></div>
  <p class="msg" id="xm" role="status"></p>
  <button class="btn line" id="out" style="margin-top:20px">${SBC?'로그아웃':'로그아웃 (시범판 초기화)'}</button>`;
 }
@@ -1216,7 +1216,7 @@ function planCards(){
  </section>`}).join('')}</div>`;
 }
 function plans(){
- const rows=[['볼 수 있는 스킬 수','주제별 3개','주제별 10개','제한 없음 (기준 통과 전부)'],['상세 설명','추천 대상 · 예시 1개 · 복사 문구','전부','전부'],['따라하기 영상','—','✓','✓'],['변동 알림','매달 요약','매주 월요일','매주 + 하루 먼저'],['검색','—','✓','✓'],['한국 맞춤 표시','✓','✓','✓'],['스킬북 제작 한국 업무 스킬','—','—','✓'],['내 가게 정보 기억','—','—','✓'],['사장님 마감 달력','—','—','✓'],['업종별 스킬 세트','—','—','✓'],['AI 커넥터','—','—','✓']];
+ const rows=[['볼 수 있는 스킬 수','주제별 3개','주제별 10개','제한 없음 (기준 통과 전부)'],['상세 설명','추천 대상 · 예시 1개 · 복사 문구','전부','전부'],['따라하기 영상','—','✓','✓'],['변동 알림','매달 요약','매주 월요일','매주 + 하루 먼저'],['검색','—','✓','✓'],['한국 맞춤 표시','✓','✓','✓'],['스킬북 제작 한국 업무 스킬','—','—','✓'],['내 가게 정보 기억','—','—','✓'],['사장님 마감 달력','—','—','✓'],['사장님 비서 (업종별 스킬 묶음)','—','—','✓'],['AI 커넥터','—','—','✓']];
  return `<h1>내게 맞는 요금제</h1><p class="lead">첫 달은 <b>기본</b>을 무료로 써 보고, 끝나기 전에 고르면 돼요. 언제든 바꾸거나 해지할 수 있어요.</p>
  ${planCards()}
  <h2>한눈에 비교</h2><div class="scroll"><table class="cmp"><thead><tr><th></th><th>라이트</th><th>기본</th><th>프로</th></tr></thead><tbody>${rows.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -1224,11 +1224,11 @@ function plans(){
 }
 let KB;
 function bundles(){
- const head=`<h1>한국 업무 세트</h1><p class="lead">스마트스토어, 네이버 블로그, 한글(HWP) 공문서, 정부지원사업처럼 한국에서 일할 때 꼭 필요한 스킬을 쓰는 순서대로 묶었어요.</p>`;
+ const head=`<h1>사장님 비서</h1><p class="lead">스마트스토어, 네이버 블로그, 한글(HWP) 공문서, 정부지원사업처럼 한국에서 일할 때 꼭 필요한 스킬을 쓰는 순서대로 묶었어요.</p>`;
  if(!LIVE){
-  if(!member)return `<h1>업종별 스킬 세트</h1>`+lockBox();
-  if(!has('pro'))return `<h1>업종별 스킬 세트</h1><p class="lead">내 일에 맞는 스킬 5개와 쓰는 순서를 한 번에.</p>`+upBox('pro','업종별 세트는 프로 요금제 기능이에요.');
-  return `<h1>업종별 스킬 세트</h1><p class="lead">내 일에 맞는 스킬 5개를 쓰는 순서대로 묶었어요.</p>${BUNDLES.map(b=>`<section class="bundle"><h2>${b.name}</h2><p>${b.for}</p><ol class="stations" style="--c:var(--ink)">${b.list.map((n,i)=>{const s=SK.find(x=>x.name===n);return `<li class="st"><span class="stop num">${i+1}</span><a class="card" href="#${s.id}"><span class="nm">${esc(n)}</span><p class="ko">${esc(s.ko)}</p></a></li>`}).join('')}</ol><div class="notice">${b.how}</div></section>`).join('')}`;
+  if(!member)return `<h1>사장님 비서</h1>`+lockBox();
+  if(!has('pro'))return `<h1>사장님 비서</h1><p class="lead">내 일에 맞는 스킬 5개와 쓰는 순서를 한 번에.</p>`+upBox('pro','사장님 비서는 프로 요금제 기능이에요.');
+  return `<h1>사장님 비서</h1><p class="lead">내 일에 맞는 스킬 5개를 쓰는 순서대로 묶었어요.</p>${BUNDLES.map(b=>`<section class="bundle"><h2>${b.name}</h2><p>${b.for}</p><ol class="stations" style="--c:var(--ink)">${b.list.map((n,i)=>{const s=SK.find(x=>x.name===n);return `<li class="st"><span class="stop num">${i+1}</span><a class="card" href="#${s.id}"><span class="nm">${esc(n)}</span><p class="ko">${esc(s.ko)}</p></a></li>`}).join('')}</ol><div class="notice">${b.how}</div></section>`).join('')}`;
  }
  if(KB===undefined){KB=null;rpc('skillbook_bundles').then(r=>{KB=Array.isArray(r)?r:[]}).catch(()=>{KB=[]}).then(()=>{if(location.hash==='#bundles')render()})}
  if(!KB)return head+`<div class="notice">불러오는 중이에요.</div>`;
@@ -1596,7 +1596,7 @@ function askPage(){
 
 // ── 관리자: 이용 통계 ──
 let STD=30;const ST={};
-const PGN={home:'첫 화면',search:'검색',join:'가입·로그인',my:'내 정보',plans:'요금제',bundles:'업종별 세트',guide:'커넥터 연결 안내',wh:'스킬 창고',idx:'지수(순위)',cm:'커뮤니티',cw:'글쓰기',box:'내 스킬함',changes:'이번 주 변동',ask:'문의하기',admin:'관리자 통계',asks:'문의함'};
+const PGN={home:'첫 화면',search:'검색',join:'가입·로그인',my:'내 정보',plans:'요금제',bundles:'사장님 비서',guide:'커넥터 연결 안내',wh:'스킬 창고',idx:'지수(순위)',cm:'커뮤니티',cw:'글쓰기',box:'내 스킬함',changes:'이번 주 변동',ask:'문의하기',admin:'관리자 통계',asks:'문의함'};
 function pgName(v,st){
  if(PGN[v])return PGN[v];
  const m=/^([a-z]+)-(.+)$/.exec(v||'');if(!m)return v;

@@ -73,6 +73,10 @@ p{margin:0 0 12px}
 .chip{font-size:13px;font-weight:700;border:1.5px solid var(--line);border-radius:20px;padding:2px 10px;white-space:nowrap;color:var(--sub)}
 .chip.new{border-color:var(--ok);color:var(--ok)}
 .chip.app{border-color:var(--ink);color:var(--ink)}
+.chip.own{background:var(--ink);border-color:var(--ink);color:var(--bg)}.chip.kr{border-color:var(--blue);color:var(--blue)}.chip.krno{border-color:var(--amber);color:var(--amber)}
+.owncard{border:2px solid var(--ink);border-radius:16px;padding:16px;margin:12px 0}.owncard h3{margin:6px 0}.owncard ul{margin:8px 0;padding-left:20px}
+.calm{margin:20px 0 6px;font-size:15px;color:var(--sub)}.calr{display:flex;gap:12px;align-items:flex-start;border-top:1.5px solid var(--line);padding:12px 0}.calr .dd{min-width:64px;text-align:center;font-weight:800}.calr .dd small{display:block;font-weight:600;color:var(--sub)}.calr.soon .dd{color:var(--red)}.calr .bd{flex:1}.calr .bd p{margin:4px 0;color:var(--sub);font-size:14px}
+.shopf label.f{margin-top:14px}.shopf input:not([type=checkbox]){width:100%;box-sizing:border-box;min-height:44px;font:inherit;border:2px solid var(--ink);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink)}.shopf textarea{box-sizing:border-box}.shopf textarea{width:100%;min-height:72px;font:inherit;border:2px solid var(--ink);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}.shopf select{min-height:44px;font:inherit;border:2px solid var(--ink);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink)}
 .lock{text-align:center;padding:26px 18px;border:2px dashed var(--ink);border-radius:14px;margin:18px 0}
 .lock .lk{font-size:26px;font-weight:900;margin-bottom:6px}
 .hero{border-top:10px solid var(--c);padding-top:6px}
@@ -520,12 +524,14 @@ const whTopics=()=>{const m={};for(const s of whAll())m[s.topic]=(m[s.topic]||0)
 const ghUrl=s=>`https://github.com/${s.repo.split('/').map(encodeURIComponent).join('/')}/blob/HEAD/${s.path.split('/').map(encodeURIComponent).join('/')}`;
 // 실시간 데이터: 스킬북 전용 읽기 창구 (Supabase Edge Function, 읽기만 가능)
 const API='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-public';
-const RPC_FN={skillbook_site:'site',skillbook_detail:'detail',skillbook_warehouse:'warehouse',skillbook_find:'find',skillbook_bundles:'bundles'};
+const RPC_FN={skillbook_site:'site',skillbook_detail:'detail',skillbook_warehouse:'warehouse',skillbook_find:'find',skillbook_bundles:'bundles',skillbook_own:'own'};
 const rpc=(fn,body)=>{const b=body||{},q=new URLSearchParams({fn:RPC_FN[fn]});
  if(b.p_id)q.set('id',b.p_id);if(b.p_topic)q.set('topic',b.p_topic);if(b.p_q)q.set('q',b.p_q);if(b.p_limit)q.set('limit',b.p_limit);
  return fetch(API+'?'+q,SESSION?{headers:{Authorization:'Bearer '+SESSION.access_token}}:undefined).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})};
 let LIVE=null;const DET={},WHT={};
-const CARDS={};const CARDQ={};const fromCard=c=>(CARDS[+c.id]=c,{wid:+c.id,name:String(c.name||''),ko:String(c.ko||''),topic:String(c.topic||''),repo:String(c.repo||''),path:String(c.path||''),star:+c.stars||0,copies:+c.copies||1,lic:String(c.lic||''),vis:String(c.vis||''),useful:c.useful,caution:c.caution?String(c.caution):''});
+const CARDS={};const CARDQ={};const fromCard=c=>(CARDS[+c.id]=c,{wid:+c.id,name:String(c.name||''),ko:String(c.ko||''),topic:String(c.topic||''),repo:String(c.repo||''),path:String(c.path||''),star:+c.stars||0,copies:+c.copies||1,lic:String(c.lic||''),vis:String(c.vis||''),useful:c.useful,caution:c.caution?String(c.caution):'',own:!!c.own,kr:String(c.kr||''),krw:String(c.krw||'')});
+// 스킬북 제작 · 한국 맞춤 표시 (skillbook-krfit이 한국어·한국 서비스·한국 법·단위 기준으로 매김)
+const krChip=x=>x.own?'<span class="chip own" title="한국 법·플랫폼 규칙에 맞춰 스킬북이 직접 만든 회원 전용 스킬">스킬북 제작</span>':x.kr==='kr'?`<span class="chip kr" title="${esc(x.krw||'한국 업무에 잘 맞아요')}">한국 맞춤</span>`:x.kr==='no'?`<span class="chip krno" title="${esc(x.krw||'외국 기준이라 한국에서는 고쳐 써야 해요')}">외국 기준 주의</span>`:'';
 const liveTopic=t=>LIVE?LIVE.index.find(x=>x.topic===t):null;
 const STATUS={new:'신규',up:'상승',down:'하락',stay:'유지'};
 const kdate=s=>{const p=String(s||'').split('-');return p.length===3?`${+p[1]}월 ${+p[2]}일`:esc(s)};
@@ -538,7 +544,7 @@ function liveSection(tn,color){
  const es=t.entries,cap=has('basic')?10:3;
  return `<h2>${esc(tn)} TOP <span class="num">${es.length}</span></h2>${followBtn(tn)}<ol class="stations" style="--c:${color}">${es.slice(0,cap).map(liveCard).join('')}</ol>${es.length>cap?upBox('basic',`${esc(tn)} 4~${es.length}위는 기본 요금제부터 볼 수 있어요.`):''}`;
 }
-const whCard=(s,n)=>`<li class="st"><span class="stop num" style="border-color:var(--line);font-size:18px">${n}</span><div class="card"><a class="nm" href="#k-${+s.wid}">${esc(s.name)}</a>${s.caution?`<p class="ko" style="color:var(--red)">주의: ${esc(s.caution)}</p>`:''}<p class="ko">${esc(s.ko)}</p><div class="meta">${s.caution?'':'<span class="chip safe" title="자동 검사와 AI 검토에서 위험한 동작이 나오지 않았어요">✓ 안전 검사 통과</span>'}<span class="chip">${esc(s.topic)}</span><span class="chip">별 <span class="num">${s.star.toLocaleString('ko-KR')}</span>개</span>${s.copies>1?`<span class="chip">복사본 <span class="num">${s.copies}</span>곳</span>`:''}<span class="chip">${s.vis==='public'?esc(s.lic||'라이선스 있음'):'원본 링크만'}</span><a class="chip" href="${ghUrl(s)}">원본 보기</a></div></div></li>`;
+const whCard=(s,n)=>`<li class="st"><span class="stop num" style="border-color:var(--line);font-size:18px">${n}</span><div class="card"><a class="nm" href="#k-${+s.wid}">${esc(s.name)}</a>${s.caution?`<p class="ko" style="color:var(--red)">주의: ${esc(s.caution)}</p>`:''}<p class="ko">${esc(s.ko)}</p><div class="meta">${krChip(s)}${s.caution?'':'<span class="chip safe" title="자동 검사와 AI 검토에서 위험한 동작이 나오지 않았어요">✓ 안전 검사 통과</span>'}<span class="chip">${esc(s.topic)}</span>${s.own?'<span class="chip">회원 전용 · AI 커넥터로 사용</span>':`<span class="chip">별 <span class="num">${s.star.toLocaleString('ko-KR')}</span>개</span>${s.copies>1?`<span class="chip">복사본 <span class="num">${s.copies}</span>곳</span>`:''}<span class="chip">${s.vis==='public'?esc(s.lic||'라이선스 있음'):'원본 링크만'}</span><a class="chip" href="${ghUrl(s)}">원본 보기</a>`}</div></div></li>`;
 const BUNDLES=[
  {name:'쇼핑몰 사장님 세트',for:'상품 등록부터 손님 마음 읽기까지',list:['product-description-generator','copywriting','customer-research','seo-audit','frontend-design'],how:'상품 설명 → 문구 다듬기 → 후기 분석 → 검색 점검 → 소개 페이지 순서로 쓰세요.'},
  {name:'1인 마케터 세트',for:'혼자서 광고·콘텐츠를 굴릴 때',list:['content-strategy','ad-creative','ai-seo','competitor-profiling','brandkit'],how:'주제 정하기 → 광고 문구 → AI 검색 노출 → 경쟁사 비교 → 브랜드 정리 순서예요.'},
@@ -547,7 +553,7 @@ const BUNDLES=[
 const PLANS=[
  {id:'lite',name:'라이트',price:'4,900',year:'49,000',ym:'4,083',tag:'바로 고르기',key:'주제별 TOP 3',items:['주제별 TOP 3와 한 줄 설명','바로 복사해 쓰는 말','매달 1회 변동 요약 메일']},
  {id:'basic',name:'기본',price:'8,900',year:'89,000',ym:'7,417',tag:'제대로 써먹기',key:'TOP 10 + 따라하기 영상',items:['주제별 TOP 10 전체','전/후 결과 예시와 따라하기 영상','매주 월요일 변동 알림','하고 싶은 일로 검색']},
- {id:'pro',name:'프로',price:'14,900',year:'149,000',ym:'12,417',tag:'AI가 알아서',key:'개수 제한 없음 + AI 커넥터',items:['기본의 모든 것','개수 제한 없음: TOP 10 밖이라도 기준을 통과한 스킬 전부','업종별 스킬 세트와 쓰는 순서','AI 커넥터: Claude에게 물으면 스킬북에서 바로 답','새 편입 소식 하루 먼저']}
+ {id:'pro',name:'프로',price:'14,900',year:'149,000',ym:'12,417',tag:'AI가 알아서',key:'개수 제한 없음 + AI 커넥터',items:['기본의 모든 것','스킬북이 직접 만든 한국 업무 스킬 (지원사업 계획서·광고 문자·상세페이지·리뷰 답글)','내 가게 정보 기억: AI가 매번 다시 묻지 않아요','사장님 마감 달력: 세금 신고·명절 홍보를 미리 알려 줘요','개수 제한 없음: TOP 10 밖이라도 기준을 통과한 스킬 전부','업종별 스킬 세트와 쓰는 순서','AI 커넥터: Claude에게 물으면 스킬북에서 바로 답','새 편입 소식 하루 먼저']}
 ];
 const RANKN={lite:1,basic:2,pro:3};
 const costOf=(P,c)=>c==='y'?{amt:P.year,unit:'원/년',every:'매년',note:`월 ${P.ym}원꼴 · 두 달 무료`}:{amt:P.price,unit:'원/월',every:'매달',note:'언제든 해지'};
@@ -641,7 +647,7 @@ function home(){
   <h2 class="sec-title">노선별로 둘러보기</h2>
   <div class="subway-box"><img class="subway-illus" src="${IMG}subway.webp" alt="네 가지 색 노선 위를 달리는 기차 그림" width="520" height="208"></div>
   <div class="line-cards">${TOPICS.map(t=>{const n=SK.filter(s=>s.topic===t.id).length;return `<a href="#t-${t.id}" class="line-card"><div class="line-card-left"><span class="line-dot ${DOT[t.id]}"></span><div><div class="line-name">${t.name}</div><div class="line-desc">${t.sub} · <span class="num">${n}</span>개</div></div></div><span class="line-arrow">→</span></a>`}).join('')}</div>
-  ${LIVE?'<div class="sec-link-wrap"><a href="#bundles" class="text-link">한국 업무 세트 보기</a> · <a href="#wh" class="text-link">스킬 창고 둘러보기</a></div>':''}
+  ${LIVE?'<div class="sec-link-wrap"><a href="#own" class="text-link">스킬북이 직접 만든 한국 업무 스킬</a> · <a href="#bundles" class="text-link">한국 업무 세트 보기</a> · <a href="#wh" class="text-link">스킬 창고 둘러보기</a></div>':''}
  </div></section>
  <section class="sec sec-white"><div class="container">
   <h2 class="sec-title">요금</h2>
@@ -920,9 +926,10 @@ function kskill(id){
  if(!s&&CARDQ[id])s=fromCard(CARDQ[id]);
  if(!s&&CARDQ[id]===null)return `<h1>불러오는 중이에요</h1>`;
  if(!s)return `<h1>스킬을 찾지 못했어요</h1><p><a href="#idx">전체 주제 지수로</a></p>`;
- const hero=`<div class="hero" style="--c:var(--ink)"><p style="margin:10px 0 0;font-weight:700;color:var(--sub)">${esc(s.topic)}${e?` · <span class="num">${+e.rank}</span>위`:''}</p><h1 style="font-family:Figtree,sans-serif;overflow-wrap:anywhere">${esc(s.name)}</h1><p class="lead" style="color:var(--ink)">${esc(s.ko)}</p></div>`;
- if(!member)return hero+lockBox()+resultBox(id)+cmSkillBox(id);
- let h=hero+saveBtn(id);
+ const hero=`<div class="hero" style="--c:var(--ink)"><p style="margin:10px 0 0;font-weight:700;color:var(--sub)">${esc(s.topic)}${e?` · <span class="num">${+e.rank}</span>위`:''}</p><h1 style="font-family:Figtree,sans-serif;overflow-wrap:anywhere">${esc(s.name)}</h1><p class="lead" style="color:var(--ink)">${esc(s.ko)}</p>${krChip(s)?`<div class="meta">${krChip(s)}${!s.own&&s.krw?`<span style="color:var(--sub);font-size:14px">${esc(s.krw)}</span>`:''}</div>`:''}</div>`;
+ const ownNote=s.own?`<div class="notice"><b>스킬북이 직접 만든 회원 전용 스킬이에요</b><br>한국 법·플랫폼 규칙에 맞춰 스킬북이 직접 쓰고 고쳐 가는 스킬이라, 원문은 공개하지 않아요. 프로 요금제(무료 체험 포함)로 AI 커넥터를 연결한 뒤 AI에게 "스킬북 ${esc(s.name.replace(/\s*\(스킬북 제작\)/,''))} 스킬로 해 줘"라고 말하면 바로 써요. <a href="#shop">내 가게 정보</a>를 적어 두면 매번 다시 설명하지 않아도 돼요. <a href="#own">스킬북 제작 스킬 모두 보기</a></div>`:'';
+ if(!member)return hero+ownNote+lockBox()+resultBox(id)+cmSkillBox(id);
+ let h=hero+saveBtn(id)+ownNote;
  if(s.repo)h+=`<div class="facts"><div class="fact"><small>쓸모 점수</small><span class="num">${s.useful?+s.useful:'-'}</span>/5</div><div class="fact"><small>GitHub 별</small><span class="num">${s.star.toLocaleString('ko-KR')}</span>개</div><div class="fact"><small>라이선스</small><span class="t">${s.vis==='public'?esc(s.lic||'있음'):'확인 안 됨 (원본 링크만)'}</span></div></div>`;
  if(s.caution)h+=`<div class="notice"><b>주의</b><br>${esc(s.caution)}</div>`;
  else h+=`<div class="safebox"><b>✓ 안전 검사 통과</b><span>모든 스킬은 들어올 때 자동 검사기가 원본을 훑어 위험한 명령, 몰래 정보를 내보내는 코드, 숨긴 지시를 찾아요. 걸린 스킬은 AI가 원본을 다시 읽고 판단해서, 위험하면 숨기고 애매하면 빨간 주의 표시를 붙여요. 이 스킬은 두 단계에서 문제가 나오지 않았어요.</span></div>`;
@@ -1090,6 +1097,9 @@ function adminMy(){
  <a class="tcard" href="#cm"><span></span><span><b>💬 커뮤니티 관리</b><small>글·댓글 지우기 (글 화면에서 바로)</small></span><span aria-hidden="true">›</span></a></div>
  ${autoBox()}
  <p><a class="btn line" href="#box">⭐ 내 스킬함 · 관심 주제 새 소식${MEST&&MEST.unread?` (${MEST.unread})`:''}</a></p>
+ <p><a class="btn line" href="#cal">📅 사장님 마감 달력${MEST&&MEST.due?` (${MEST.due})`:''}</a></p>
+ <p><a class="btn line" href="#shop">🏪 내 가게 정보</a></p>
+ <p><a class="btn line" href="#own">🇰🇷 스킬북 제작 스킬</a></p>
  <h2>AI 커넥터</h2>${connBox()}
  ${linkBox()}
  <p class="msg" id="xm" role="status"></p>
@@ -1104,6 +1114,9 @@ function my(){
  <h2>요금제 바꿔 보기</h2><p style="color:var(--sub)">시범판에서는 눌러서 바로 바꿔 보며 차이를 확인할 수 있어요.</p>
  <div class="tabs">${PLANS.map(x=>`<button class="ibtn" data-plan="${x.id}" ${x.id===plan?'aria-current="true"':''}>${x.name}</button>`).join('')}</div>${cycleTabs()}
  <p><a class="btn line" href="#box">⭐ 내 스킬함 · 관심 주제 새 소식${MEST&&MEST.unread?` (${MEST.unread})`:''}</a></p>
+ <p><a class="btn line" href="#cal">📅 사장님 마감 달력${MEST&&MEST.due?` (${MEST.due})`:''}</a></p>
+ <p><a class="btn line" href="#shop">🏪 내 가게 정보</a></p>
+ <p><a class="btn line" href="#own">🇰🇷 스킬북 제작 스킬</a></p>
  <h2>AI 커넥터 <small style="font-size:15px;color:var(--sub)">시험판</small></h2>${connBox()}
  <p><a class="btn line" href="#bundles">한국 업무 세트 보기</a></p>
  <p><a class="btn line" href="#ask">✉ 문의하기 · 내 문의${HELLO&&HELLO.answers?` (새 답변 ${HELLO.answers})`:''}</a></p>
@@ -1162,7 +1175,7 @@ function planCards(){
  </section>`}).join('')}</div>`;
 }
 function plans(){
- const rows=[['볼 수 있는 스킬 수','주제별 3개','주제별 10개','제한 없음 (기준 통과 전부)'],['상세 설명','추천 대상 · 예시 1개 · 복사 문구','전부','전부'],['따라하기 영상','—','✓','✓'],['변동 알림','매달 요약','매주 월요일','매주 + 하루 먼저'],['검색','—','✓','✓'],['업종별 스킬 세트','—','—','✓'],['AI 커넥터','—','—','✓']];
+ const rows=[['볼 수 있는 스킬 수','주제별 3개','주제별 10개','제한 없음 (기준 통과 전부)'],['상세 설명','추천 대상 · 예시 1개 · 복사 문구','전부','전부'],['따라하기 영상','—','✓','✓'],['변동 알림','매달 요약','매주 월요일','매주 + 하루 먼저'],['검색','—','✓','✓'],['한국 맞춤 표시','✓','✓','✓'],['스킬북 제작 한국 업무 스킬','—','—','✓'],['내 가게 정보 기억','—','—','✓'],['사장님 마감 달력','—','—','✓'],['업종별 스킬 세트','—','—','✓'],['AI 커넥터','—','—','✓']];
  return `<h1>내게 맞는 요금제</h1><p class="lead">첫 달은 <b>기본</b>을 무료로 써 보고, 끝나기 전에 고르면 돼요. 언제든 바꾸거나 해지할 수 있어요.</p>
  ${planCards()}
  <h2>한눈에 비교</h2><div class="scroll"><table class="cmp"><thead><tr><th></th><th>라이트</th><th>기본</th><th>프로</th></tr></thead><tbody>${rows.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -1370,7 +1383,7 @@ const imgUrl=p=>IMGBASE+String(p).split('/').map(encodeURIComponent).join('/');
 let MEST,MEBOX,MEALR,MEMSG='';const RES={};
 const meGet=fn=>fetch(MEAPI+'?fn='+fn,{headers:cmHead()}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j&&j.error||'HTTP '+r.status);return j}));
 const mePost=(fn,body)=>fetch(MEAPI+'?fn='+fn,{method:'POST',headers:{...cmHead(),'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(r=>r.json().catch(()=>({})).then(j=>{if(!r.ok)throw new Error(j&&j.error||'잠시 뒤 다시 해 주세요.');return j}));
-function meLoad(){if(!SESSION||!member){MEST=null;return}MEST=null;meGet('state').then(j=>{MEST={saved:new Set((j.saved||[]).map(Number)),follows:new Set(j.follows||[]),unread:+j.unread||0}}).catch(()=>{MEST={saved:new Set(),follows:new Set(),unread:0,error:1}}).then(()=>render())}
+function meLoad(){if(!SESSION||!member){MEST=null;return}MEST=null;meGet('state').then(j=>{MEST={saved:new Set((j.saved||[]).map(Number)),follows:new Set(j.follows||[]),unread:+j.unread||0,due:+j.due||0,pro:!!j.pro}}).catch(()=>{MEST={saved:new Set(),follows:new Set(),unread:0,due:0,error:1}}).then(()=>render())}
 const meOn=()=>SESSION&&member&&MEST;
 const saveBtn=id=>meOn()?`<div class="votes" style="margin:12px 0"><button class="ibtn vote${MEST.saved.has(+id)?' on':''}" data-save="${+id}" aria-pressed="${MEST.saved.has(+id)}">${MEST.saved.has(+id)?'★ 내 스킬함에 담김':'☆ 내 스킬함에 담기'}</button>${MEST.saved.has(+id)?'<a class="ibtn" href="#box">내 스킬함 보기</a>':''}</div>`:'';
 const followBtn=tn=>meOn()?`<button class="ibtn vote fol${MEST.follows.has(tn)?' on':''}" data-follow="${esc(tn)}" aria-pressed="${MEST.follows.has(tn)}">${MEST.follows.has(tn)?'🔔 알림 받는 중':'🔔 이 주제 새 소식 받기'}</button>`:'';
@@ -1391,8 +1404,11 @@ function myBox(){
  const head=`<h1>내 스킬함</h1><p class="lead">담아 둔 스킬과 관심 주제 새 소식을 모아 봐요.</p>`;
  if(!SESSION||!member)return head+`<div class="notice">내 스킬함은 회원만 쓸 수 있어요.</div><a class="btn" href="#join">무료로 시작하기</a>`;
  if(MEBOX===undefined){MEBOX=null;meGet('saved').then(j=>{MEBOX=j.items||[]}).catch(e=>{MEBOX={error:e.message}}).then(()=>{if(location.hash==='#box')render()})}
- if(MEALR===undefined){MEALR=null;meGet('alerts').then(j=>{MEALR=j.items||[];if(MEST&&MEST.unread)mePost('seen').then(()=>{if(MEST)MEST.unread=0;render()}).catch(()=>{})}).catch(()=>{MEALR=[]}).then(()=>{if(location.hash==='#box')render()})}
+ if(MEALR===undefined){MEALR=null;meGet('alerts').then(j=>{MEALR=j.items||[];if(MEST&&(MEST.unread||MEST.due))mePost('seen').then(()=>{if(MEST){MEST.unread=0;MEST.due=0}render()}).catch(()=>{})}).catch(()=>{MEALR=[]}).then(()=>{if(location.hash==='#box')render()})}
  let h=head+`<p class="msg" role="status">${esc(MEMSG)}</p>`;MEMSG='';
+ if(MEST&&MEST.pro){if(MECAL===undefined)calLoad();
+  const soon=MECAL&&Array.isArray(MECAL.items)?MECAL.items.filter(x=>x.soon):[];
+  h+=`<h2>다가오는 마감</h2>`+(MECAL===null?'<p>불러오는 중이에요…</p>':soon.length?soon.map(calRow).join(''):'<p style="color:var(--sub)">곧 챙길 마감이 없어요.</p>')+`<p><a href="#cal">마감 달력 전체 보기 ›</a></p>`}
  h+=`<h2>관심 주제 새 소식</h2>`;
  if(!MEST||!MEST.follows.size)h+=`<p style="color:var(--sub)">아직 알림 받는 주제가 없어요. 아래에서 주제를 고르거나, 주제 순위 화면의 <b>🔔 이 주제 새 소식 받기</b>를 누르세요. 주제에 새 1위가 나오거나 TOP 10에 새 스킬이 들어오면 여기에 알려 드려요.</p>`;
  else if(!MEALR)h+=`<p>불러오는 중이에요…</p>`;
@@ -1656,6 +1672,80 @@ V.addEventListener('click',e=>{
   t.disabled=true;deskPost('reply',{id,reply}).then(()=>done(id,'답변을 저장했어요. 회원의 내 문의 화면에 보여요.')).catch(err=>{t.disabled=false;ASKNOTE[id]=err.message;render()});return}
  if(t.dataset.ast){const [id,status]=t.dataset.ast.split(':');t.disabled=true;deskPost('reply',{id:+id,status}).then(()=>done(+id,'')).catch(err=>{t.disabled=false;ASKNOTE[+id]=err.message;render()})}
 });
+// ===== 돈 내고 쓸 이유: 스킬북 제작 스킬 · 내 가게 정보 · 사장님 마감 달력 (sql/pro_features.sql) =====
+let OWN,MESHOP,MECAL,SHOPMSG='',CALMSG='';
+function ownPage(){
+ if(OWN===undefined){OWN=null;rpc('skillbook_own').then(r=>{OWN=Array.isArray(r)?r:[]}).catch(()=>{OWN=false}).then(()=>{if(location.hash==='#own')render()})}
+ const head=`<h1>스킬북이 직접 만든 한국 업무 스킬</h1><p class="lead">외국 스킬은 한국 법·플랫폼 규칙을 몰라요. 그래서 한국 사장님이 매일 하는 일은 스킬북이 직접 만들었어요. 광고 문자의 (광고) 표기와 야간 발송 금지, 스마트스토어 금지 표현, 정부지원사업 계획서 양식처럼 한국에서만 필요한 규칙이 처음부터 들어 있어요.</p>`;
+ let h=head;
+ if(OWN===null)h+='<p>불러오는 중이에요…</p>';
+ else if(!OWN)h+='<div class="notice">불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
+ else h+=OWN.map(c=>{const x=fromCard(c),L=v=>Array.isArray(v)?v:[];return `<section class="owncard"><div class="meta">${krChip(x)}<span class="chip">${esc(x.topic)}</span></div><h3><a href="#k-${x.wid}">${esc(x.name.replace(/\s*\(스킬북 제작\)/,''))}</a></h3><p>${esc(x.ko)}</p>${L(c.who).length?`<b>이런 분께</b><ul>${L(c.who).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}${L(c.prompts).length?`<b>AI에게 이렇게 말해요</b><ul>${L(c.prompts).map(w=>`<li>"${esc(w)}"</li>`).join('')}</ul>`:''}</section>`}).join('');
+ h+=`<div class="notice"><b>쓰는 법</b><br>프로 요금제(무료 체험 포함)로 <a href="#my">AI 커넥터</a>를 연결하고 위 문장처럼 말하면 돼요. 원문은 공개하지 않고, 스킬북 커넥터로만 불러 써요. <a href="#shop">내 가게 정보</a>를 적어 두면 상호·대표 메뉴·말투를 매번 다시 설명하지 않아도 돼요.</div>`;
+ h+=`<h2>다른 스킬에 붙는 "한국 맞춤" 표시</h2><p>창고의 다른 스킬도 AI가 네 가지 기준으로 다시 읽어요. ① 한국어로 쓰거나 한국어 결과를 내는지 ② 네이버·카카오·스마트스토어·홈택스·한글(HWP) 같은 한국 서비스와 형식을 다루는지 ③ 한국 법·세금·제도에 맞는지 ④ 원·평·주민번호 같은 한국 단위와 형식을 쓰는지. 잘 맞으면 <span class="chip kr">한국 맞춤</span>, 외국 법·단위가 박혀 있어 고쳐 써야 하면 <span class="chip krno">외국 기준 주의</span>를 붙이고, 검색과 추천에서 한국 맞춤 스킬을 먼저 보여 드려요.</p>`;
+ if(!has('pro'))h+=member?upBox('pro','스킬북 제작 스킬, 가게 정보 기억, 마감 달력은 프로 요금제 기능이에요.'):`<a class="btn" href="#join">한 달 무료로 써 보기</a>`;
+ return h;
+}
+const proGate=(title,lead)=>{
+ const head=`<h1>${title}</h1><p class="lead">${lead}</p>`;
+ if(!SESSION||!member)return head+`<div class="notice">회원만 쓸 수 있어요. 무료 체험 중에는 바로 써 볼 수 있어요.</div><a class="btn" href="#join">한 달 무료로 시작</a>`;
+ if(!MEST)return head+'<p>불러오는 중이에요…</p>';
+ if(!MEST.pro)return head+upBox('pro','프로 요금제(무료 체험 포함) 기능이에요.');
+ return '';
+};
+const SHOPK=[['name','상호 (가게 이름)','예: 망원 떡볶이'],['biz','업종','예: 분식집, 초등 수학학원, 스마트스토어 여성 의류'],['region','지역','예: 서울 마포구 망원동'],['items','대표 상품·서비스와 가격','예: 국물떡볶이 5,000원, 김말이 3개 2,000원',1],['customers','주 손님','예: 근처 직장인, 초등학생 학부모'],['tone','글 말투','예: 친근한 존댓말, 이모티콘 조금'],['extra','그 밖에 알아 두면 좋은 것','예: 영업시간 11시~21시, 일요일 휴무, 080 수신거부 번호',1]];
+function shopPage(){
+ const g=proGate('내 가게 정보','한 번 적어 두면 AI가 스킬북 스킬을 쓸 때마다 이 정보를 함께 받아요. 광고 문자, 리뷰 답글, 상세페이지, 지원사업 계획서를 쓸 때 상호·메뉴·말투를 다시 설명하지 않아도 돼요.');
+ if(g)return g;
+ if(MESHOP===undefined){MESHOP=null;meGet('shop').then(j=>{MESHOP=j.shop||{}}).catch(()=>{MESHOP=false}).then(()=>{if(location.hash==='#shop')render()})}
+ let h=`<h1>내 가게 정보</h1><p class="lead">한 번 적어 두면 AI가 스킬북 스킬을 쓸 때마다 이 정보를 함께 받아요. 상호·메뉴·말투를 다시 설명하지 않아도 돼요.</p>`;
+ if(MESHOP===null)return h+'<p>불러오는 중이에요…</p>';
+ if(MESHOP===false)return h+'<div class="notice">불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
+ const v=MESHOP;
+ h+=`<form id="shopf" class="shopf">${SHOPK.map(([k,l,ph,big])=>`<label class="f" for="sh_${k}">${l}</label>${big?`<textarea id="sh_${k}" maxlength="600" placeholder="${esc(ph)}">${esc(v[k]||'')}</textarea>`:`<input id="sh_${k}" maxlength="200" placeholder="${esc(ph)}" value="${esc(v[k]||'')}">`}`).join('')}
+ <label class="f" for="sh_tax">사업자 종류 <small style="color:var(--sub)">(마감 달력이 나에게 맞는 세금 일정만 보여 줘요)</small></label><select id="sh_tax"><option value="">모르겠어요 / 아직 없어요</option>${['일반','간이','면세'].map(t=>`<option${v.tax===t?' selected':''}>${t}</option>`).join('')}</select>
+ <label class="check"><input type="checkbox" id="sh_staff"${v.staff?' checked':''}><span>직원·알바가 있어요 (원천세·연말정산 마감을 알려 드려요)</span></label>
+ <button class="btn" type="submit">저장하기</button><p class="msg" id="shm" role="status">${esc(SHOPMSG)}</p></form>
+ <div class="notice">AI에게 "우리 가게 대표 메뉴 바뀌었어, 가게 정보 고쳐 줘"라고 말해도 바로 고쳐져요. 이 정보는 스킬을 쓸 때만 AI에게 넘기고, 다른 사람에게는 보이지 않아요.</div>`;
+ SHOPMSG='';
+ return h;
+}
+const KINDN={tax:'세금',season:'시즌 홍보',mine:'내 마감'};
+function calLoad(){MECAL=null;meGet('cal').then(j=>{MECAL=j}).catch(()=>{MECAL=false}).then(()=>{if(/^#(cal|box)$/.test(location.hash))render()})}
+function calRow(x){
+ const d=new Date(x.day+'T00:00:00'),k=x.mine?'mine':x.kind;
+ return `<div class="calr${x.soon?' soon':''}"><div class="dd">${+x.left===0?'오늘':'D-'+(+x.left)}<small>${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})</small></div><div class="bd"><span class="chip${k==='tax'?' kr':k==='mine'?' new':''}">${KINDN[k]||esc(k)}</span> <b>${esc(x.title)}</b>${x.about?`<p>${esc(x.about)}</p>`:''}${Array.isArray(x.skills)&&x.skills.length?`<p>준비에 쓸 스킬: ${x.skills.map(s=>`<a href="#k-${+s.id}">${esc(String(s.name).replace(/\s*\(스킬북 제작\)/,''))}</a>${s.own?' <span class="chip own">스킬북 제작</span>':''}`).join(' · ')}</p>`:''}${x.mine?`<button class="lnk" data-caldel="${+x.id}">지우기</button>`:''}</div></div>`;
+}
+function calPage(){
+ const g=proGate('사장님 마감 달력','부가세·종합소득세·원천세 신고일과 설·추석·크리스마스 같은 대목을 미리 알려 드려요.');
+ if(g)return g;
+ if(MECAL===undefined)calLoad();
+ let h=`<h1>사장님 마감 달력</h1><p class="lead">앞으로 120일 동안 챙길 세금 신고와 대목, 내가 넣은 마감이에요. 마감이 다가오면 위쪽 <b>내 정보</b> 버튼에 숫자로 알려 드리고, 준비에 쓸 스킬도 붙여 드려요.</p>`;
+ if(MECAL===null)return h+'<p>불러오는 중이에요…</p>';
+ if(!MECAL)return h+'<div class="notice">불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
+ if(!MECAL.tax)h+=`<div class="notice"><a href="#shop">내 가게 정보</a>에 사업자 종류(일반·간이·면세)와 직원 여부를 넣으면 나에게 맞는 세금 마감만 보여 드려요.</div>`;
+ const L=Array.isArray(MECAL.items)?MECAL.items:[];let m='';
+ if(!L.length)h+='<p style="color:var(--sub)">앞으로 120일 안에 마감이 없어요.</p>';
+ for(const x of L){const mm=x.day.slice(0,7);if(mm!==m){m=mm;h+=`<p class="calm">${+mm.slice(0,4)}년 ${+mm.slice(5)}월</p>`}h+=calRow(x)}
+ h+=`<h2>내 마감 넣기</h2><form id="calf" class="shopf"><label class="f" for="cal_day">날짜</label><input id="cal_day" type="date" required><label class="f" for="cal_title">무슨 마감인가요?</label><input id="cal_title" maxlength="80" placeholder="예: 예비창업패키지 서류 마감" required><label class="f" for="cal_note">메모 (선택)</label><input id="cal_note" maxlength="200"><button class="btn" type="submit" style="margin-top:12px">넣기</button><p class="msg" id="calm" role="status">${esc(CALMSG)}</p></form>`;
+ CALMSG='';
+ h+=`<p style="color:var(--sub);font-size:14px">세무 날짜는 국세청 일정을 기준으로 넣었어요. 주말·공휴일이면 다음 날로 미뤄지니, 실제 신고 전에 홈택스에서 한 번 더 확인해 주세요. AI에게 "다음 달 뭐 챙겨야 해?"라고 물어도 이 달력으로 답해요.</p>`;
+ return h;
+}
+V.addEventListener('submit',e=>{
+ const id=e.target.id;if(id!=='shopf'&&id!=='calf')return;e.preventDefault();e.stopImmediatePropagation();
+ const val=k=>(document.getElementById(k)||{}).value||'';
+ const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
+ if(id==='shopf'){
+  const b={};for(const [k] of SHOPK)b[k]=val('sh_'+k).trim();b.tax=val('sh_tax')||null;b.staff=document.getElementById('sh_staff').checked;
+  mePost('shop',b).then(()=>{MESHOP=undefined;MECAL=undefined;SHOPMSG='저장했어요. 이제 AI가 스킬을 쓸 때 이 정보를 함께 받아요.'}).catch(err=>{SHOPMSG=err.message}).then(()=>render());return}
+ mePost('cal_add',{day:val('cal_day'),title:val('cal_title').trim(),note:val('cal_note').trim()}).then(()=>{CALMSG='넣었어요.'}).catch(err=>{CALMSG=err.message}).then(()=>calLoad());
+},true);
+V.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-caldel]');if(!b)return;
+ if(!confirm('이 마감을 지울까요?'))return;b.disabled=true;
+ mePost('cal_del',{id:+b.dataset.caldel}).then(()=>calLoad()).catch(err=>{CALMSG=err.message;render()});
+});
 let LASTH=null,MHT=0;
 function render(){
  const h=location.hash.slice(1)||'home';
@@ -1683,6 +1773,9 @@ function render(){
  else if(h.startsWith('cp-'))html=cmPostView(h.slice(3));
  else if(h==='cw'||h.startsWith('cw-'))html=cmWrite(h.slice(3));
  else if(h==='box')html=myBox();
+ else if(h==='own')html=ownPage();
+ else if(h==='shop')html=shopPage();
+ else if(h==='cal')html=calPage();
  else if(h==='ask')html=askPage();
  else if(h==='admin')html=adminPage();
  else if(h==='asks')html=asksPage();
@@ -1692,10 +1785,10 @@ function render(){
  if(h==='search'&&PENDQ){const q=document.getElementById('q');if(q){q.value=PENDQ;runSearch(PENDQ)}PENDQ=''}
  if(SESSION&&member&&MEST===undefined)meLoad();
  logPage(h);
- const a=document.getElementById('acct'),nu=MEST&&MEST.unread,na=HELLO?(HELLO.admin?+HELLO.new_asks||0:+HELLO.answers||0):0;
+ const a=document.getElementById('acct'),nu=MEST&&(MEST.unread+(MEST.due||0)),na=HELLO?(HELLO.admin?+HELLO.new_asks||0:+HELLO.answers||0):0;
  if(member&&na&&!nu){a.textContent=`내 정보 ✉${na>99?'99+':na}`;a.href=HELLO.admin?'#asks':'#ask';a.setAttribute('aria-label',HELLO.admin?`새 문의 ${na}건, 문의함`:`문의 답변 ${na}건, 내 문의`)}
  else{a.textContent=member?(nu?`내 정보 🔔${nu>99?'99+':nu}`:'내 정보'):'무료 시작';a.href=member?(nu?'#box':'#my'):'#join';a.setAttribute('aria-label',member?(nu?`새 소식 ${nu}개, 내 스킬함`:'내 정보'):'무료 시작')}
- {const t=/^(idx|i-|k-)/.test(h)?'idx':/^(wh|w-)/.test(h)?'wh':h==='search'?'search':/^(cm|cp-|cw)/.test(h)?'cm':/^(my|join|box|ask|asks|admin|plans)$/.test(h)?'acct':'';
+ {const t=/^(idx|i-|k-)/.test(h)?'idx':/^(wh|w-)/.test(h)?'wh':h==='search'?'search':/^(cm|cp-|cw)/.test(h)?'cm':/^(my|join|box|ask|asks|admin|plans|shop|cal)$/.test(h)?'acct':h==='own'?'idx':'';
   document.querySelectorAll('.tabbar a').forEach(x=>{if(x.dataset.tab===t)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   const b=document.getElementById('acct2');if(b){const c=(a.textContent.match(/(\d+\+?)/)||[])[1];b.href=a.getAttribute('href');b.setAttribute('aria-label',a.getAttribute('aria-label')||'');b.querySelector('span:not(.ic)').textContent=member?'내 정보':'무료 시작';let d=b.querySelector('.dot');if(c){if(!d){d=document.createElement('b');d.className='dot';b.appendChild(d)}d.textContent=c}else if(d)d.remove()}}
  // 같은 화면을 다시 그릴 때(버튼·자동 새로고침)는 보던 위치 그대로, 다른 화면으로 갈 때만 맨 위로

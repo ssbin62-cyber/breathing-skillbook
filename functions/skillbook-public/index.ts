@@ -6,6 +6,7 @@
 //   ?fn=warehouse&topic=..&q=..&limit=..   창고 목록·검색
 //   ?fn=find&q=..&limit=..          하고 싶은 일(문장)로 찾기: 낱말을 뽑아 비슷한 말까지 넓혀 잘 맞는 순서로
 //   ?fn=bundles                      한국 업무 세트
+//   ?fn=own                          스킬북이 직접 만든 스킬 목록 (설명만, 원문은 커넥터로만)
 //   ?fn=votes&id=123                 회원 평가 수 (로그인하면 내 표도)
 //   POST ?fn=rate {id, vote}         회원 평가 남기기 (1 효과 있었어요, -1 별로였어요)
 //   ?fn=me                           로그인한 회원 정보 (처음이면 30일 무료 체험 시작)
@@ -139,6 +140,10 @@ Deno.serve(async (req) => {
       const [r] = await sql`select public.skillbook_bundles() as j`;
       return out(r.j, 200, 300);
     }
+    if (fn === "own") {
+      const [r] = await sql`select public.skillbook_own() as j`;
+      return out(r.j, 200, 300);
+    }
     if (fn === "site") {
       const [r] = await sql`select public.skillbook_site() as j`;
       return out(r.j, 200, 120);
@@ -178,7 +183,7 @@ Deno.serve(async (req) => {
         from skillbook.members where user_id = ${user.id}`;
       return out({ email: user.email, ...m }, 200, 0);
     }
-    return out({ error: "fn은 site, detail, warehouse, find, bundles, votes, rate, me 중 하나예요" }, 400, 0);
+    return out({ error: "fn은 site, detail, warehouse, find, bundles, own, votes, rate, me 중 하나예요" }, 400, 0);
   } catch (e) {
     console.error(e);
     return out({ error: "잠시 뒤 다시 시도해 주세요" }, 500, 0);

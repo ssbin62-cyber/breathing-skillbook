@@ -5,13 +5,20 @@
 //   POST ?fn=save   {skill_id, on?} 담기/빼기 (on 없으면 바꾸기)
 //   POST ?fn=follow {topic, on?}    주제 알림 켜기/끄기
 //   GET  ?fn=alerts                 알림 받는 주제의 새 소식 (최근 30일)
-//   POST ?fn=seen                   새 소식 다 읽음
+//   POST ?fn=seen                   새 소식·마감 알림 다 읽음
+// 프로 전용 (체험 중 포함, skillbook.connector_ok):
+//   GET  ?fn=shop                   내 가게 정보
+//   POST ?fn=shop {name, biz, ...}  내 가게 정보 저장 (AI 커넥터가 스킬을 쓸 때 함께 넘김)
+//   GET  ?fn=cal                    사장님 마감 달력 (앞으로 120일)
+//   POST ?fn=cal_add {day, title, note?}  내 마감 넣기
+//   POST ?fn=cal_del {id}           내 마감 지우기
 import postgres from "npm:postgres@3.4.4";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 });
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
-const MAX_SAVED = 300, MAX_FOLLOW = 30;
+const MAX_SAVED = 300, MAX_FOLLOW = 30, MAX_MINE = 50;
+const SHOP_K = ["name", "biz", "region", "items", "customers", "tone", "extra"] as const;
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -45,7 +52,7 @@ Deno.serve(async (req) => {
   try {
     const user = await userOf(req);
     if (!user) return out({ error: "로그인이 필요해요" }, 401);
-    const [me] = await sql`select user_id, alert_seen from skillbook.members where user_id = ${user.id}`;
+    const [me] = await sql`select user_id, alert_seen, skillbook.connector_ok(user_id) pro from skillbook.members where user_id = ${user.id}`;
     if (!me) return out({ error: "회원만 쓸 수 있어요" }, 403);
     const uid = user.id;
 
@@ -54,8 +61,9 @@ Deno.serve(async (req) => {
         const [r] = await sql`select
           (select coalesce(json_agg(skill_id order by at desc), '[]') from skillbook.saved where user_id = ${uid}) saved,
           (select coalesce(json_agg(topic order by at), '[]') from skillbook.follows where user_id = ${uid}) follows,
-          (select count(*)::int from skillbook.alerts a join skillbook.follows f on f.topic = a.topic and f.user_id = ${uid} where a.at > ${me.alert_seen}) unread`;
-        return out({ saved: r.saved, follows: r.follows, unread: r.unread });
+          (select count(*)::int from skillbook.alerts a join skillbook.follows f on f.topic = a.topic and f.user_id = ${uid} where a.at > ${me.alert_seen}) unread,
+          case when ${me.pro} then skillbook.cal_due(${uid}::uuid) else 0 end due`;
+        return out({ saved: r.saved, follows: r.follows, unread: r.unread, due: r.due, pro: me.pro });
       }
       if (fn === "saved") {
         const [r] = await sql`select skillbook.saved_list(${uid}::uuid) j`;
@@ -65,7 +73,16 @@ Deno.serve(async (req) => {
         const rows = await alertsOf(uid, new Date(Date.now() - 30 * 864e5).toISOString());
         return out({ items: rows.map((r) => ({ ...r, unread: r.at > me.alert_seen })) });
       }
-      return out({ error: "fn은 state, saved, alerts 중 하나예요" }, 400);
+      if (fn === "shop" || fn === "cal") {
+        if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+        if (fn === "shop") {
+          const [s] = await sql`select name, biz, region, items, customers, tone, extra, tax, staff, updated_at from skillbook.shop where user_id = ${uid}`;
+          return out({ shop: s ?? null });
+        }
+        const [r] = await sql`select skillbook.cal_for(${uid}::uuid, 120) j, (select tax from skillbook.shop where user_id = ${uid}) tax`;
+        return out({ items: r.j ?? [], tax: r.tax ?? null });
+      }
+      return out({ error: "fn은 state, saved, alerts, shop, cal 중 하나예요" }, 400);
     }
     if (req.method !== "POST") return out({ error: "안 되는 방법이에요" }, 405);
     const b = await req.json().catch(() => ({}));
@@ -99,10 +116,35 @@ Deno.serve(async (req) => {
       return out({ follow: on });
     }
     if (fn === "seen") {
-      await sql`update skillbook.members set alert_seen = now() where user_id = ${uid}`;
+      await sql`update skillbook.members set alert_seen = now(), cal_seen = (now() at time zone 'Asia/Seoul')::date where user_id = ${uid}`;
       return out({ ok: true });
     }
-    return out({ error: "fn은 save, follow, seen 중 하나예요" }, 400);
+    if (fn === "shop" || fn === "cal_add" || fn === "cal_del") {
+      if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+      if (fn === "shop") {
+        const v: Record<string, unknown> = {};
+        for (const k of SHOP_K) { const x = String(b?.[k] ?? "").trim(); v[k] = x ? x.slice(0, k === "items" || k === "extra" ? 600 : 200) : null; }
+        v.tax = ["일반", "간이", "면세"].includes(b?.tax) ? b.tax : null;
+        v.staff = b?.staff === true;
+        await sql`insert into skillbook.shop ${sql({ user_id: uid, ...v })}
+          on conflict (user_id) do update set ${sql(v)}, updated_at = now()`;
+        return out({ ok: true });
+      }
+      if (fn === "cal_add") {
+        const day = String(b?.day ?? ""), title = String(b?.title ?? "").trim().slice(0, 80), note = String(b?.note ?? "").trim().slice(0, 300) || null;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || isNaN(Date.parse(day))) return out({ error: "날짜를 골라 주세요" }, 400);
+        if (!title) return out({ error: "마감 이름을 적어 주세요" }, 400);
+        const [c] = await sql`select count(*)::int n from skillbook.my_deadlines where user_id = ${uid} and day >= current_date`;
+        if (c.n >= MAX_MINE) return out({ error: `내 마감은 앞으로 ${MAX_MINE}개까지 넣을 수 있어요.` }, 400);
+        await sql`insert into skillbook.my_deadlines (user_id, day, title, note) values (${uid}, ${day}, ${title}, ${note})`;
+        return out({ ok: true });
+      }
+      const id = Number(b?.id);
+      if (!Number.isSafeInteger(id) || id <= 0) return out({ error: "번호가 이상해요" }, 400);
+      await sql`delete from skillbook.my_deadlines where id = ${id} and user_id = ${uid}`;
+      return out({ ok: true });
+    }
+    return out({ error: "fn은 save, follow, seen, shop, cal_add, cal_del 중 하나예요" }, 400);
   } catch (e) {
     console.error(e);
     return out({ error: "잠시 뒤 다시 시도해 주세요" }, 500);

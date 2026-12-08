@@ -144,6 +144,7 @@ footer{margin-top:56px;border-top:2px solid var(--ink);padding:20px 0 40px;font-
 .guide{list-style:none;padding:0;margin:0}.gstep{display:grid;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}@media(min-width:640px){.gstep{grid-template-columns:1fr 300px;align-items:center}}
 .gtxt{display:flex;gap:12px}.gtxt p{margin:4px 0 0;color:var(--sub);word-break:keep-all}.gtxt b{word-break:keep-all}.gn{flex:none;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:18px}.gsm{font-size:14px;color:var(--sub);font-weight:500}
 .scr{border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--bg);font-size:13px}.scr-top{display:flex;align-items:center;gap:5px;padding:6px 10px;background:var(--soft);border-bottom:1px solid var(--line)}.scr-top i{width:8px;height:8px;border-radius:50%;background:var(--line)}.scr-top span{margin-left:6px;color:var(--sub)}.scr-body{padding:12px;display:grid;gap:8px}
+.ld i{font-style:normal}@media(prefers-reduced-motion:no-preference){.ld i{animation:ld1 1.6s steps(1,end) infinite}.ld i+i{animation-name:ld2}.ld i+i+i{animation-name:ld3}@keyframes ld1{0%{opacity:0}25%{opacity:1}}@keyframes ld2{0%{opacity:0}50%{opacity:1}}@keyframes ld3{0%{opacity:0}75%{opacity:1}}}
 .m-hl{outline:3px solid var(--red);outline-offset:2px;border-radius:6px;animation:hl 1.6s ease-in-out infinite}@keyframes hl{50%{outline-color:transparent}}@media(prefers-reduced-motion:reduce){.m-hl{animation:none}}
 .m-card{display:grid;gap:4px;padding:10px;border:1px solid var(--line);border-radius:8px}.m-card small{color:var(--sub)}.m-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.m-gh{background:#1f883d;color:#fff;padding:4px 10px;border-radius:6px;font-weight:700;margin-left:auto}
 .m-menu{display:grid;gap:4px;padding:6px;border:1px solid var(--line);border-radius:8px}.m-menu span{padding:4px 6px}.m-tree{display:grid;gap:3px}.m-tree .in{padding-left:16px}.m-tree .in2{padding-left:36px;color:var(--sub)}
@@ -1017,7 +1018,7 @@ function reqBox(q){
 }
 function runRequest(btn){
  const q=btn.dataset.req,o=document.getElementById('rqout');if(!q||!o||!SESSION)return;
- btn.disabled=true;btn.textContent='찾는 중이에요…';
+ btn.disabled=true;btn.innerHTML='찾는 중이에요<span class="ld" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>';
  o.innerHTML=`<p style="margin:12px 0 0">GitHub에서 "${esc(q)}"에 맞는 스킬을 찾고, 안전 검사와 한국어 설명까지 붙이는 중이에요. 창을 닫지 말고 잠시만 기다려 주세요.</p>`;
  fetch(REQ,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+SESSION.access_token},body:JSON.stringify({q})})
  .then(r=>r.json().catch(()=>({error:'잠시 뒤 다시 해 주세요.'})))
@@ -1037,7 +1038,7 @@ function runSearch(q){
  const hits=SK.filter(s=>{const d=DETAIL[s.name];const hay=(s.name+' '+s.ko+' '+topicOf(s.topic).name+' '+(d?d.who.join(' ')+d.ex.flat().join(' '):'')).toLowerCase();return words.every(w=>hay.includes(w))});
  if(LIVE){
   const cap=has('pro')?300:20;
-  clearTimeout(runSearch.t);box.innerHTML='<p>찾는 중이에요…</p>';
+  clearTimeout(runSearch.t);box.innerHTML='<p>찾는 중이에요<span class="ld" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>';
   runSearch.t=setTimeout(()=>{rpc('skillbook_find',{p_q:q.trim(),p_limit:cap}).then(r=>{
    if(document.getElementById('q')?.value!==q)return;
    const seenN=new Set(),items=(r&&Array.isArray(r.items)?r.items:[]).filter(c=>{const n=String(c.name||'').toLowerCase();if(seenN.has(n))return false;seenN.add(n);return true});const wl=items.map(c=>({...fromCard(c),hits:+c.hits||0,matched:Array.isArray(c.matched)?c.matched.map(String):[],ranked:!!c.ranked}));

@@ -13,6 +13,7 @@
 //   POST ?fn=cal_add {day, title, note?}  내 마감 넣기
 //   POST ?fn=cal_del {id}           내 마감 지우기
 //   POST ?fn=shop_quick {biz?, tax?, staff}  처음 묻는 3문항(업종·사업자 종류·직원)만 저장, 다른 칸은 그대로
+//   POST ?fn=biz_list {list:[{biz,tax}], staff}  세금 알림 설정: 내 사업 목록(여러 개)·직원 여부 바꾸기 (sql/biz_list.sql)
 //   POST ?fn=cal_seen               마감 알림만 확인함 (사이트 맨 위 알림 닫기)
 //   GET  ?fn=vapid                  폰·PC 알림 공개 열쇠 (없으면 처음 한 번 만듦)
 //   GET  ?fn=road&id=N              마감 하나의 신고 완료 로드맵 (단계·하는 법·사이트·내 진행)
@@ -44,6 +45,15 @@ async function vapid() {
   return VAPID_PUB;
 }
 const MAX_SAVED = 300, MAX_FOLLOW = 30, MAX_MINE = 50;
+// 내 가게 정보 화면·처음 3문항에서 업종·사업자 종류를 바꾸면 사업 목록(bizs)의 첫 칸도 맞춘다 (칸이 아직 없으면 그냥 넘어감)
+async function syncFirstBiz(uid: string) {
+  try {
+    await sql`update skillbook.shop set bizs = case when jsonb_array_length(bizs) > 0
+        then jsonb_set(bizs, '{0}', jsonb_build_object('biz', coalesce(biz, ''), 'tax', tax))
+        else case when biz is null and tax is null then '[]'::jsonb else jsonb_build_array(jsonb_build_object('biz', coalesce(biz, ''), 'tax', tax)) end end
+      where user_id = ${uid}`;
+  } catch { /* sql/biz_list.sql 실행 전 */ }
+}
 const SHOP_K = ["name", "biz", "region", "items", "customers", "tone", "extra"] as const;
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -118,8 +128,11 @@ Deno.serve(async (req) => {
       if (fn === "shop" || fn === "cal") {
         if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
         if (fn === "shop") {
-          const [s] = await sql`select name, biz, region, items, customers, tone, extra, tax, staff, updated_at from skillbook.shop where user_id = ${uid}`;
-          return out({ shop: s ?? null });
+          // to_jsonb: bizs 칸(sql/biz_list.sql)이 아직 없어도 돌게
+          const [s] = await sql`select to_jsonb(s) - 'user_id' j from skillbook.shop s where user_id = ${uid}`;
+          const j = s?.j ?? null;
+          if (j && (!Array.isArray(j.bizs) || !j.bizs.length)) j.bizs = j.biz || j.tax ? [{ biz: j.biz ?? "", tax: j.tax ?? null }] : [];
+          return out({ shop: j });
         }
         const [r] = await sql`select skillbook.cal_for(${uid}::uuid, 120) j, (select tax from skillbook.shop where user_id = ${uid}) tax`;
         return out({ items: r.j ?? [], tax: r.tax ?? null });
@@ -204,6 +217,24 @@ Deno.serve(async (req) => {
       const [p] = await sql`select done, finished_at from skillbook.road_progress where user_id = ${uid} and deadline_id = ${id}`;
       return out({ done: p.done, finished: !!p.finished_at });
     }
+    if (fn === "biz_list") {
+      if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+      const raw = Array.isArray(b?.list) ? b.list.slice(0, 5) : [];
+      const list = raw.map((x: any) => ({ biz: String(x?.biz ?? "").trim().slice(0, 60), tax: ["일반", "간이", "면세"].includes(x?.tax) ? x.tax : null }))
+        .filter((x: any) => x.biz || x.tax);
+      const staff = b?.staff === true;
+      const first = list[0] ?? { biz: null, tax: null };
+      try {
+        await sql`insert into skillbook.shop (user_id, biz, tax, staff, bizs) values (${uid}, ${first.biz || null}, ${first.tax}, ${staff}, ${sql.json(list)})
+          on conflict (user_id) do update set biz = excluded.biz, tax = excluded.tax, staff = excluded.staff, bizs = excluded.bizs, updated_at = now()`;
+      } catch (e) {
+        console.error(e);
+        if (list.length > 1) return out({ error: "업종을 여러 개 넣는 기능은 곧 열려요. 지금은 하나만 저장할 수 있어요." }, 503);
+        await sql`insert into skillbook.shop (user_id, biz, tax, staff) values (${uid}, ${first.biz || null}, ${first.tax}, ${staff})
+          on conflict (user_id) do update set biz = excluded.biz, tax = excluded.tax, staff = excluded.staff, updated_at = now()`;
+      }
+      return out({ ok: true });
+    }
     if (fn === "shop" || fn === "shop_quick" || fn === "cal_add" || fn === "cal_del" || fn === "cal_seen") {
       if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
       if (fn === "shop") {
@@ -213,6 +244,7 @@ Deno.serve(async (req) => {
         v.staff = b?.staff === true;
         await sql`insert into skillbook.shop ${sql({ user_id: uid, ...v })}
           on conflict (user_id) do update set ${sql(v)}, updated_at = now()`;
+        await syncFirstBiz(uid);
         return out({ ok: true });
       }
       if (fn === "shop_quick") {
@@ -222,6 +254,7 @@ Deno.serve(async (req) => {
         await sql`insert into skillbook.shop (user_id, biz, tax, staff) values (${uid}, ${biz}, ${tax}, ${staff})
           on conflict (user_id) do update set biz = coalesce(skillbook.shop.biz, excluded.biz),
             tax = coalesce(excluded.tax, skillbook.shop.tax), staff = excluded.staff, updated_at = now()`;
+        await syncFirstBiz(uid);
         return out({ ok: true });
       }
       if (fn === "cal_seen") {
@@ -242,7 +275,7 @@ Deno.serve(async (req) => {
       await sql`delete from skillbook.my_deadlines where id = ${id} and user_id = ${uid}`;
       return out({ ok: true });
     }
-    return out({ error: "fn은 save, follow, seen, shop, shop_quick, cal_add, cal_del, cal_seen, road_step, road_finish, push_sub, push_unsub 중 하나예요" }, 400);
+    return out({ error: "fn은 save, follow, seen, shop, shop_quick, biz_list, cal_add, cal_del, cal_seen, road_step, road_finish, push_sub, push_unsub 중 하나예요" }, 400);
   } catch (e) {
     console.error(e);
     return out({ error: "잠시 뒤 다시 시도해 주세요" }, 500);

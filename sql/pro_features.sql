@@ -282,3 +282,19 @@ from generate_series('2027-01-10'::date,'2027-12-10'::date,'1 month') d
 on conflict do nothing;
 update skillbook.deadlines set day='2027-10-12', about = about || ' (10월 11일이 한글날 대체공휴일이라 12일까지)'
 where title='10월 원천세 신고·납부' and day <> '2027-10-12';
+
+-- 2026-12-08: 창고 주제 목록에서 스킬북 제작 스킬을 맨 위에 (별 점수가 없어 맨 뒤에 묻혀 있었음)
+create or replace function public.skillbook_warehouse(p_topic text default null, p_q text default null, p_limit integer default 100)
+ returns jsonb language sql stable security definer set search_path to ''
+as $function$
+  select coalesce(jsonb_agg(skillbook.card(k) order by coalesce(k.own,false) desc, k.score desc nulls last, k.id), '[]')
+  from (
+    select * from skillbook.skills k
+    where k.ko_summary is not null and not coalesce(k.risky,false) and coalesce(k.review_verdict,'') <> 'block'
+      and k.visibility in ('public','link_only') and k.dup_of is null and k.safety in ('pass','warn')
+      and (p_topic is null or k.topic = p_topic)
+      and (p_q is null or length(trim(p_q)) < 1 or (k.name || ' ' || k.ko_summary || ' ' || coalesce(k.topic,'')) ilike '%' || trim(p_q) || '%')
+    order by coalesce(k.own,false) desc, k.score desc nulls last, k.id
+    limit least(greatest(coalesce(p_limit,100),1), 300)
+  ) k;
+$function$;

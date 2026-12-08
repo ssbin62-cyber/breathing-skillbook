@@ -6,6 +6,7 @@
 <title>브리딩 스킬북</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app-icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -75,7 +76,7 @@ p{margin:0 0 12px}
 .chip.app{border-color:var(--ink);color:var(--ink)}
 .chip.own{background:var(--ink);border-color:var(--ink);color:var(--bg)}.chip.kr{border-color:var(--blue);color:var(--blue)}.chip.krno{border-color:var(--amber);color:var(--amber)}
 .owncard{border:2px solid var(--ink);border-radius:16px;padding:16px;margin:12px 0}.owncard h3{margin:6px 0}.owncard ul{margin:8px 0;padding-left:20px}
-.calm{margin:20px 0 6px;font-size:15px;color:var(--sub)}.calr{display:flex;gap:12px;align-items:flex-start;border-top:1.5px solid var(--line);padding:12px 0}.calr .dd{min-width:64px;text-align:center;font-weight:800}.calr .dd small{display:block;font-weight:600;color:var(--sub)}.calr.soon .dd{color:var(--red)}.calr .bd{flex:1}.calr .bd p{margin:4px 0;color:var(--sub);font-size:14px}
+.road{list-style:none;padding:0;margin:12px 0}.road li{border-top:1.5px solid var(--line);padding:12px 0;display:flex;gap:12px}.road li.dn .rt{text-decoration:line-through;color:var(--sub)}.road input{width:26px;height:26px;margin-top:2px;flex:none}.road .rd{margin:4px 0;color:var(--sub);font-size:15px}.road .rl{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.pbar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}.pbar i{display:block;height:100%;background:var(--red)}.topn{border:2px solid var(--red);border-radius:14px;padding:12px 14px;margin:0 0 16px;background:var(--soft)}.topn b.h{display:block;margin-bottom:6px}.topn ul{margin:0 0 8px;padding-left:18px}.topn li{margin:3px 0}.topn .opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.topn .opts .ibtn{min-height:44px}.topn small{color:var(--sub)}.calm{margin:20px 0 6px;font-size:15px;color:var(--sub)}.calr{display:flex;gap:12px;align-items:flex-start;border-top:1.5px solid var(--line);padding:12px 0}.calr .dd{min-width:64px;text-align:center;font-weight:800}.calr .dd small{display:block;font-weight:600;color:var(--sub)}.calr.soon .dd{color:var(--red)}.calr .bd{flex:1}.calr .bd p{margin:4px 0;color:var(--sub);font-size:14px}
 .shopf label.f{margin-top:14px}.shopf input:not([type=checkbox]){width:100%;box-sizing:border-box;min-height:44px;font:inherit;border:2px solid var(--ink);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink)}.shopf textarea{box-sizing:border-box}.shopf textarea{width:100%;min-height:72px;font:inherit;border:2px solid var(--ink);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}.shopf select{min-height:44px;font:inherit;border:2px solid var(--ink);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink)}
 .lock{text-align:center;padding:26px 18px;border:2px dashed var(--ink);border-radius:14px;margin:18px 0}
 .lock .lk{font-size:26px;font-weight:900;margin-bottom:6px}
@@ -1390,7 +1391,7 @@ const imgUrl=p=>IMGBASE+String(p).split('/').map(encodeURIComponent).join('/');
 let MEST,MEBOX,MEALR,MEMSG='';const RES={};
 const meGet=fn=>fetch(MEAPI+'?fn='+fn,{headers:cmHead()}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j&&j.error||'HTTP '+r.status);return j}));
 const mePost=(fn,body)=>fetch(MEAPI+'?fn='+fn,{method:'POST',headers:{...cmHead(),'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(r=>r.json().catch(()=>({})).then(j=>{if(!r.ok)throw new Error(j&&j.error||'잠시 뒤 다시 해 주세요.');return j}));
-function meLoad(){if(!SESSION||!member){MEST=null;return}MEST=null;meGet('state').then(j=>{MEST={saved:new Set((j.saved||[]).map(Number)),follows:new Set(j.follows||[]),unread:+j.unread||0,due:+j.due||0,pro:!!j.pro}}).catch(()=>{MEST={saved:new Set(),follows:new Set(),unread:0,due:0,error:1}}).then(()=>render())}
+function meLoad(){if(!SESSION||!member){MEST=null;return}MEST=null;meGet('state').then(j=>{MEST={saved:new Set((j.saved||[]).map(Number)),follows:new Set(j.follows||[]),unread:+j.unread||0,due:+j.due||0,pro:!!j.pro,tax:j.tax||null,biz:j.biz||null}}).catch(()=>{MEST={saved:new Set(),follows:new Set(),unread:0,due:0,error:1}}).then(()=>render())}
 const meOn=()=>SESSION&&member&&MEST;
 const saveBtn=id=>meOn()?`<div class="votes" style="margin:12px 0"><button class="ibtn vote${MEST.saved.has(+id)?' on':''}" data-save="${+id}" aria-pressed="${MEST.saved.has(+id)}">${MEST.saved.has(+id)?'★ 내 스킬함에 담김':'☆ 내 스킬함에 담기'}</button>${MEST.saved.has(+id)?'<a class="ibtn" href="#box">내 스킬함 보기</a>':''}</div>`:'';
 const followBtn=tn=>meOn()?`<button class="ibtn vote fol${MEST.follows.has(tn)?' on':''}" data-follow="${esc(tn)}" aria-pressed="${MEST.follows.has(tn)}">${MEST.follows.has(tn)?'🔔 알림 받는 중':'🔔 이 주제 새 소식 받기'}</button>`:'';
@@ -1414,8 +1415,8 @@ function myBox(){
  if(MEALR===undefined){MEALR=null;meGet('alerts').then(j=>{MEALR=j.items||[];if(MEST&&(MEST.unread||MEST.due))mePost('seen').then(()=>{if(MEST){MEST.unread=0;MEST.due=0}render()}).catch(()=>{})}).catch(()=>{MEALR=[]}).then(()=>{if(location.hash==='#box')render()})}
  let h=head+`<p class="msg" role="status">${esc(MEMSG)}</p>`;MEMSG='';
  if(MEST&&MEST.pro){if(MECAL===undefined)calLoad();
-  const soon=MECAL&&Array.isArray(MECAL.items)?MECAL.items.filter(x=>x.soon):[];
-  h+=`<h2>다가오는 마감</h2>`+(MECAL===null?'<p>불러오는 중이에요…</p>':soon.length?soon.map(calRow).join(''):'<p style="color:var(--sub)">곧 챙길 마감이 없어요.</p>')+`<p><a href="#cal">마감 달력 전체 보기 ›</a></p>`}
+  const soon=MECAL&&Array.isArray(MECAL.items)?MECAL.items.filter(x=>x.soon&&!x.finished):[];
+  h+=`<h2>다가오는 마감</h2>`+(MECAL===null?'<p>불러오는 중이에요…</p>':soon.length?soon.map(calRow).join(''):'<p style="color:var(--sub)">곧 챙길 마감이 없어요.</p>')+`<p><a href="#cal">마감 달력 전체 보기 ›</a></p>`+pushBox()}
  h+=`<h2>관심 주제 새 소식</h2>`;
  if(!MEST||!MEST.follows.size)h+=`<p style="color:var(--sub)">아직 알림 받는 주제가 없어요. 아래에서 주제를 고르거나, 주제 순위 화면의 <b>🔔 이 주제 새 소식 받기</b>를 누르세요. 주제에 새 1위가 나오거나 TOP 10에 새 스킬이 들어오면 여기에 알려 드려요.</p>`;
  else if(!MEALR)h+=`<p>불러오는 중이에요…</p>`;
@@ -1718,16 +1719,115 @@ function shopPage(){
  return h;
 }
 const KINDN={tax:'세금',season:'시즌 홍보',mine:'내 마감'};
-function calLoad(){MECAL=null;meGet('cal').then(j=>{MECAL=j}).catch(()=>{MECAL=false}).then(()=>{if(/^#(cal|box)$/.test(location.hash))render()})}
+// 처음 한 번: 업종·사업자 종류·직원 여부를 객관식으로 하나씩 묻는다 (솔빈 규칙 12-08). 답에 맞는 마감만 알려 줌
+let SETUP={step:1,biz:'',tax:null,other:false},SETUPMSG='';
+const SETQ=[null,
+ {q:'어떤 일을 하세요?',why:'업종에 맞는 세금·대목 알림을 골라 드리려고 여쭤요.',o:[['음식점·카페','음식점·카페'],['가게·온라인 판매','소매점·온라인 판매'],['학원·교육','학원·교육'],['미용·서비스','미용·서비스'],['기타(직접 입력)','']]},
+ {q:'사업자 종류는 무엇인가요?',why:'사업자등록증의 "과세유형" 칸에 적혀 있어요. 신고 날짜가 종류마다 달라요.',o:[['일반과세자','일반'],['간이과세자','간이'],['면세사업자','면세'],['모르겠어요','']]},
+ {q:'직원이나 알바가 있나요?',why:'있으면 매달 원천세 신고일도 알려 드려요.',o:[['있어요','1'],['없어요','0']]}];
+function setupCard(){
+ if(!meOn()||!MEST.pro||MEST.tax||localStorage.getItem('sb_setup'))return '';
+ const n=SETUP.step,Q=SETQ[n];
+ let h=`<div class="topn" role="region" aria-label="마감 알림 맞추기"><b class="h">📅 나에게 맞는 마감만 알려 드릴게요 (${n}/3)</b><p style="margin:0 0 4px"><b>${Q.q}</b><br><small>${Q.why}</small></p>`;
+ if(n===1&&SETUP.other)h+=`<form id="setupf" class="opts"><input id="setup_biz" maxlength="60" placeholder="예: 꽃집, 세탁소, 스마트스토어 의류" aria-label="업종 직접 입력" required style="flex:1;min-width:180px"><button class="ibtn" type="submit">다음</button></form>`;
+ else h+=`<div class="opts">${Q.o.map(([l,v],i)=>`<button class="ibtn" data-setup="${n}" data-v="${esc(v)}" data-i="${i}">${i+1}. ${esc(l)}</button>`).join('')}</div>`;
+ if(n===2&&/학원|교육/.test(SETUP.biz))h+=`<small>학원·교습소는 보통 면세사업자예요.</small><br>`;
+ return h+`<small><button class="lnk" data-setup="skip">나중에 할게요</button>${SETUPMSG?' · '+esc(SETUPMSG):''}</small></div>`;
+}
+// 알릴 때가 된 마감: 어느 화면이든 맨 위에 띄운다. "확인했어요"를 누르면 다음 마감 때까지 안 뜸
+function calTop(){
+ if(!meOn()||!MEST.pro||!MEST.due||/^#(cal|box|road-)/.test(location.hash))return '';
+ if(MECAL===undefined){calLoad();return ''}
+ const L=MECAL&&Array.isArray(MECAL.items)?MECAL.items.filter(x=>x.soon&&!x.finished).slice(0,3):[];if(!L.length)return '';
+ return `<div class="topn" role="status"><b class="h">📅 다가오는 마감이 있어요</b><ul>${L.map(x=>{const s=(x.skills||[])[0];return `<li><b>${+x.left===0?'오늘':'D-'+(+x.left)}</b> ${x.mine?esc(x.title):`<a href="#road-${+x.id}">${esc(x.title)}</a>`}${x.total?` <small>(${+x.done}/${+x.total}단계)</small>`:''}${s?` · <a href="#k-${+s.id}">${esc(String(s.name).replace(/\s*\(스킬북 제작\)/,''))}로 준비하기</a>`:''}</li>`}).join('')}</ul><div class="opts"><button class="ibtn" data-calok="${+L[0].id}" data-mine="${L[0].mine?1:''}">확인했어요 · 신고 로드맵 열기</button><a class="ibtn" href="#cal">달력 보기</a></div></div>`;
+}
+V.addEventListener('click',e=>{
+ const c=e.target.closest&&e.target.closest('[data-calok]');
+ if(c){c.disabled=true;const id=+c.dataset.calok,mine=!!c.dataset.mine;mePost('cal_seen').catch(()=>{}).then(()=>{if(MEST)MEST.due=0;if(!mine&&id)location.hash='road-'+id;else render()});return}
+ const b=e.target.closest&&e.target.closest('[data-setup]');if(!b)return;
+ const st=b.dataset.setup;
+ if(st==='skip'){localStorage.setItem('sb_setup','later');render();return}
+ const n=+st,v=b.dataset.v,Q=SETQ[n];
+ if(n===1){if(+b.dataset.i===Q.o.length-1){SETUP.other=true;render();setTimeout(()=>{const i=document.getElementById('setup_biz');if(i)i.focus()},0);return}SETUP.biz=v;SETUP.step=2}
+ else if(n===2){SETUP.tax=v||null;SETUP.step=3}
+ else{b.disabled=true;setupSave(v==='1')}
+ render();
+});
+V.addEventListener('submit',e=>{
+ if(e.target.id!=='setupf')return;e.preventDefault();e.stopImmediatePropagation();
+ const v=(document.getElementById('setup_biz').value||'').trim();if(!v)return;SETUP.biz=v;SETUP.other=false;SETUP.step=2;render();
+},true);
+function setupSave(staff){
+ mePost('shop_quick',{biz:SETUP.biz,tax:SETUP.tax,staff}).then(()=>{
+  if(!SETUP.tax)localStorage.setItem('sb_setup','unknown');
+  MEMSG='저장했어요. 이제 나에게 맞는 마감이 다가오면 묻지 않아도 맨 위에 알려 드려요.';
+  if(MEST){MEST.tax=SETUP.tax;MEST.biz=MEST.biz||SETUP.biz}MESHOP=undefined;MECAL=undefined;SETUP={step:1,biz:'',tax:null,other:false};meLoad();
+ }).catch(err=>{SETUPMSG=err.message;render()});
+}
+function calLoad(){MECAL=null;meGet('cal').then(j=>{MECAL=j}).catch(()=>{MECAL=false}).then(()=>render())}
 function calRow(x){
  const d=new Date(x.day+'T00:00:00'),k=x.mine?'mine':x.kind;
- return `<div class="calr${x.soon?' soon':''}"><div class="dd">${+x.left===0?'오늘':'D-'+(+x.left)}<small>${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})</small></div><div class="bd"><span class="chip${k==='tax'?' kr':k==='mine'?' new':''}">${KINDN[k]||esc(k)}</span> <b>${esc(x.title)}</b>${x.about?`<p>${esc(x.about)}</p>`:''}${Array.isArray(x.skills)&&x.skills.length?`<p>준비에 쓸 스킬: ${x.skills.map(s=>`<a href="#k-${+s.id}">${esc(String(s.name).replace(/\s*\(스킬북 제작\)/,''))}</a>${s.own?' <span class="chip own">스킬북 제작</span>':''}`).join(' · ')}</p>`:''}${x.mine?`<button class="lnk" data-caldel="${+x.id}">지우기</button>`:''}</div></div>`;
+ return `<div class="calr${x.soon?' soon':''}"><div class="dd">${+x.left===0?'오늘':'D-'+(+x.left)}<small>${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})</small></div><div class="bd"><span class="chip${k==='tax'?' kr':k==='mine'?' new':''}">${KINDN[k]||esc(k)}</span> <b>${esc(x.title)}</b>${x.about?`<p>${esc(x.about)}</p>`:''}${Array.isArray(x.skills)&&x.skills.length?`<p>준비에 쓸 스킬: ${x.skills.map(s=>`<a href="#k-${+s.id}">${esc(String(s.name).replace(/\s*\(스킬북 제작\)/,''))}</a>${s.own?' <span class="chip own">스킬북 제작</span>':''}`).join(' · ')}</p>`:''}${x.total?`<p><a class="ibtn" href="#road-${+x.id}">${x.finished?'✅ 완료':x.done?`로드맵 이어 하기 (${+x.done}/${+x.total}단계)`:'신고 로드맵 보기'} ›</a></p>`:''}${x.mine?`<button class="lnk" data-caldel="${+x.id}">지우기</button>`:''}</div></div>`;
+}
+// 신고 완료 로드맵 (#road-N): 알림을 확인하면 여기로 와서 단계별로 체크하며 끝까지 간다
+let ROAD={},ROADMSG='';
+function roadPage(id){
+ const g=proGate('신고 완료 로드맵','마감마다 신고 방법과 들어갈 사이트를 단계별로 안내하고, 신고 완료까지 진행을 기억해 드려요.');
+ if(g)return g;
+ id=+id;const R=ROAD[id];
+ if(R===undefined){ROAD[id]=null;meGet('road&id='+id).then(j=>{ROAD[id]=j.item}).catch(e=>{ROAD[id]={error:e.message}}).then(()=>{if(location.hash==='#road-'+id)render()})}
+ if(!R)return '<p>불러오는 중이에요…</p>';
+ if(R.error)return `<div class="notice">${esc(R.error)}</div><p><a href="#cal">마감 달력으로 ›</a></p>`;
+ const S=Array.isArray(R.steps)?R.steps:[],D=new Set((R.done||[]).map(Number)),n=S.length,k=S.filter((_,i)=>D.has(i)).length,fin=!!R.finished_at,d=new Date(R.day+'T00:00:00');
+ let h=`<p><a href="#cal">‹ 마감 달력</a></p><h1>${esc(R.title)}</h1><p class="lead"><b>${+R.left<0?'지난 마감':+R.left===0?'오늘 마감':'D-'+(+R.left)}</b> · ${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})까지${R.goal?` · 목표: <b>${esc(R.goal)}</b>`:''}</p>`;
+ if(R.about)h+=`<p>${esc(R.about)}</p>`;
+ if(!n)return h+`<p><button class="btn" data-roadfin="${id}" data-on="${fin?'':1}">${fin?'완료 취소':'✅ 끝냈어요'}</button></p>`;
+ h+=`<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${k}" aria-label="진행"><i style="width:${Math.round(k/n*100)}%"></i></div><p>${fin?'🎉 <b>완료했어요!</b> 수고 많으셨어요. 접수증은 꼭 보관해 두세요.':`<b>${n}단계 중 ${k}단계</b> 했어요. 하나씩 끝낼 때마다 체크해 주세요. 끝낼 때까지 마감 전에 폰·PC로 알려 드려요.`}</p>`;
+ const nx=S.findIndex((_,i)=>!D.has(i));
+ h+=`<ol class="road">${S.map((st,i)=>`<li class="${D.has(i)?'dn':''}"><input type="checkbox" data-roadstep="${id}" data-i="${i}"${D.has(i)?' checked':''} aria-label="${i+1}단계 ${esc(st.t)} 했어요"><div><b class="rt">${i+1}. ${esc(st.t)}</b>${i===nx?' <span class="chip new">지금 할 일</span>':''}<p class="rd">${esc(st.d||'')}</p>${(st.links&&st.links.length)||st.skill?`<div class="rl">${(st.links||[]).map(l=>/^https:\/\//.test(l.u)?`<a class="ibtn" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.l)} ↗</a>`:'').join('')}${st.skill?`<a class="ibtn" href="#k-${+st.skill}">스킬북 스킬로 하기</a>`:''}</div>`:''}</div></li>`).join('')}</ol>`;
+ h+=`<p class="msg" role="status">${esc(ROADMSG)}</p>`;ROADMSG='';
+ h+=`<div class="notice">AI에 스킬북 커넥터를 연결했다면 "${esc(R.title)} 로드맵 이어서 도와줘"라고 말해 보세요. 지금 단계부터 같이 해요. 모르는 건 국세청 상담센터(국번 없이 126)에 물어보세요.</div>`;
+ return h+pushBox();
+}
+V.addEventListener('change',e=>{
+ const c=e.target.closest&&e.target.closest('[data-roadstep]');if(!c)return;
+ const id=+c.dataset.roadstep,i=+c.dataset.i,on=c.checked;c.disabled=true;
+ mePost('road_step',{id,step:i,on}).then(j=>{const R=ROAD[id];if(R){R.done=j.done;R.finished_at=j.finished?new Date().toISOString():null}MECAL=undefined;if(MEST)meLoad();ROADMSG=j.finished?'모든 단계를 끝냈어요. 신고 완료!':''}).catch(err=>{ROADMSG=err.message}).then(()=>render());
+});
+V.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-roadfin],[data-push]');if(!b)return;
+ if(b.dataset.push){pushToggle(b.dataset.push==='on');return}
+ const id=+b.dataset.roadfin;b.disabled=true;
+ mePost('road_finish',{id,on:!!b.dataset.on}).then(()=>{ROAD[id]=undefined;MECAL=undefined}).catch(err=>{ROADMSG=err.message}).then(()=>render());
+});
+// 폰·PC 알림(웹 푸시): 이 기기에서 한 번 켜면 사이트를 닫아도 마감 전에 알림이 뜬다
+const VAPID='BE3XFo8ymUnyTBuiFXcM2yCwlaGYKlna_WvavOrUs3Ka7him-WkvnbrjzmAL6no9LYCSugm-ZpS3gH9Om_lrxFs';let PUSHON=null,PUSHMSG='';
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent),isApp=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function pushReady(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+function pushCheck(){if(PUSHON!==null||!pushReady())return;PUSHON=false;navigator.serviceWorker.getRegistration().then(r=>r&&r.pushManager.getSubscription()).then(s=>{PUSHON=!!s;if(s)mePost('push_sub',{...s.toJSON(),quiet:true}).catch(()=>{})}).catch(()=>{}).then(()=>{if(/^#(cal|box|road-)/.test(location.hash))render()})}
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+function pushToggle(on){
+ PUSHMSG='';
+ if(!on){navigator.serviceWorker.getRegistration().then(r=>r&&r.pushManager.getSubscription()).then(s=>s&&mePost('push_unsub',{endpoint:s.endpoint}).then(()=>s.unsubscribe())).then(()=>{PUSHON=false;PUSHMSG='이 기기의 알림을 껐어요.'}).catch(()=>{}).then(()=>render());return}
+ Notification.requestPermission().then(p=>{
+  if(p!=='granted'){PUSHMSG='알림이 허용되지 않았어요. 브라우저 주소창 옆 자물쇠(또는 설정)에서 알림을 "허용"으로 바꾼 뒤 다시 눌러 주세요.';render();return}
+  return navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>r.pushManager.getSubscription().then(s=>s||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}))).then(s=>mePost('push_sub',s.toJSON())).then(j=>{PUSHON=true;PUSHMSG=j.test?'켜졌어요! 방금 시험 알림을 하나 보냈어요.':'켜졌어요.'}).catch(err=>{PUSHMSG='알림을 켜지 못했어요: '+(err&&err.message||'잠시 뒤 다시 해 주세요.')}).then(()=>render());
+ });
+}
+function pushBox(){
+ if(!meOn()||!MEST.pro)return '';
+ pushCheck();
+ let h=`<div class="topn" style="border-color:var(--ink)"><b class="h">📲 폰·PC로 마감 알림 받기</b>`;
+ if(!pushReady()&&isIOS&&!isApp)h+=`<p style="margin:0">아이폰은 사이트를 홈 화면에 추가해야 알림을 받을 수 있어요.<br>사파리 아래쪽 <b>공유 버튼(□↑) → 홈 화면에 추가</b>를 누르고, 홈 화면에 생긴 <b>스킬북</b>으로 열어 이 버튼을 눌러 주세요.</p>`;
+ else if(!pushReady())h+=`<p style="margin:0">이 브라우저는 알림을 받을 수 없어요. 크롬·엣지·삼성 인터넷이나 사파리(아이폰은 홈 화면에 추가)로 열어 주세요.</p>`;
+ else h+=`<p style="margin:0 0 6px">사이트를 닫아 둬도 나에게 맞는 세금 마감 <b>7일·3일·1일 전과 당일</b>에 알림이 와요. 신고를 끝내면 그 마감 알림은 멈춰요.</p><div class="opts">${PUSHON?`<span class="chip">이 기기에서 알림 받는 중 ✅</span><button class="lnk" data-push="off">이 기기 알림 끄기</button>`:`<button class="btn" data-push="on">이 기기에서 알림 받기</button>`}</div>`;
+ return h+(PUSHMSG?`<p class="msg" role="status">${esc(PUSHMSG)}</p>`:'')+`</div>`;
 }
 function calPage(){
  const g=proGate('사장님 마감 달력','부가세·종합소득세·원천세 신고일과 설·추석·크리스마스 같은 대목을 미리 알려 드려요.');
  if(g)return g;
  if(MECAL===undefined)calLoad();
- let h=`<h1>사장님 마감 달력</h1><p class="lead">앞으로 120일 동안 챙길 세금 신고와 대목, 내가 넣은 마감이에요. 마감이 다가오면 위쪽 <b>내 정보</b> 버튼에 숫자로 알려 드리고, 준비에 쓸 스킬도 붙여 드려요.</p>`;
+ let h=`<h1>사장님 마감 달력</h1><p class="lead">앞으로 120일 동안 챙길 세금 신고와 대목, 내가 넣은 마감이에요. 마감이 다가오면 폰·PC 알림과 사이트 맨 위로 먼저 알려 드리고, 확인하면 신고 완료까지 단계별 로드맵으로 안내해 드려요.</p>`+pushBox();
  if(MECAL===null)return h+'<p>불러오는 중이에요…</p>';
  if(!MECAL)return h+'<div class="notice">불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
  if(!MECAL.tax)h+=`<div class="notice"><a href="#shop">내 가게 정보</a>에 사업자 종류(일반·간이·면세)와 직원 여부를 넣으면 나에게 맞는 세금 마감만 보여 드려요.</div>`;
@@ -1783,10 +1883,12 @@ function render(){
  else if(h==='own')html=ownPage();
  else if(h==='shop')html=shopPage();
  else if(h==='cal')html=calPage();
+ else if(h.startsWith('road-'))html=roadPage(h.slice(5));
  else if(h==='ask')html=askPage();
  else if(h==='admin')html=adminPage();
  else if(h==='asks')html=asksPage();
  else html=home();
+ if(!/^(join|admin|asks)$/.test(h))html=calTop()+setupCard()+html;
  if(/^(idx|wh|i-|w-)/.test(h))html=`<form id="ms" role="search" class="msearch"><input id="mq" type="search" enterkeyhint="search" placeholder="스킬 검색 (예: 상세페이지, 경쟁사)" aria-label="스킬 검색" autocomplete="off"><button class="ibtn" type="submit">검색</button></form>`+html;
  V.innerHTML=html;
  if(h==='search'&&PENDQ){const q=document.getElementById('q');if(q){q.value=PENDQ;runSearch(PENDQ)}PENDQ=''}
@@ -1795,7 +1897,7 @@ function render(){
  const a=document.getElementById('acct'),nu=MEST&&(MEST.unread+(MEST.due||0)),na=HELLO?(HELLO.admin?+HELLO.new_asks||0:+HELLO.answers||0):0;
  if(member&&na&&!nu){a.textContent=`내 정보 ✉${na>99?'99+':na}`;a.href=HELLO.admin?'#asks':'#ask';a.setAttribute('aria-label',HELLO.admin?`새 문의 ${na}건, 문의함`:`문의 답변 ${na}건, 내 문의`)}
  else{a.textContent=member?(nu?`내 정보 🔔${nu>99?'99+':nu}`:'내 정보'):'무료 시작';a.href=member?(nu?'#box':'#my'):'#join';a.setAttribute('aria-label',member?(nu?`새 소식 ${nu}개, 내 스킬함`:'내 정보'):'무료 시작')}
- {const t=/^(idx|i-|k-)/.test(h)?'idx':/^(wh|w-)/.test(h)?'wh':h==='search'?'search':/^(cm|cp-|cw)/.test(h)?'cm':/^(my|join|box|ask|asks|admin|plans|shop|cal)$/.test(h)?'acct':h==='own'?'idx':'';
+ {const t=/^(idx|i-|k-)/.test(h)?'idx':/^(wh|w-)/.test(h)?'wh':h==='search'?'search':/^(cm|cp-|cw)/.test(h)?'cm':/^(my|join|box|ask|asks|admin|plans|shop|cal)$/.test(h)||h.startsWith('road-')?'acct':h==='own'?'idx':'';
   document.querySelectorAll('.tabbar a').forEach(x=>{if(x.dataset.tab===t)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   const b=document.getElementById('acct2');if(b){const c=(a.textContent.match(/(\d+\+?)/)||[])[1];b.href=a.getAttribute('href');b.setAttribute('aria-label',a.getAttribute('aria-label')||'');b.querySelector('span:not(.ic)').textContent=member?'내 정보':'무료 시작';let d=b.querySelector('.dot');if(c){if(!d){d=document.createElement('b');d.className='dot';b.appendChild(d)}d.textContent=c}else if(d)d.remove()}}
  // 같은 화면을 다시 그릴 때(버튼·자동 새로고침)는 보던 위치 그대로, 다른 화면으로 갈 때만 맨 위로

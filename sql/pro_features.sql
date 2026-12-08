@@ -243,7 +243,7 @@ revoke all on function skillbook.krfit_next(int), skillbook.trigger_krfit(), ski
 select cron.unschedule(jobname) from cron.job where jobname = 'skillbook-krfit-every-3min';
 select cron.schedule('skillbook-krfit-every-3min', '2-59/3 * * * *', 'select skillbook.trigger_krfit()');
 
--- 스킬북 제작 스킬 4개(지원사업 계획서·광고 문자·상세페이지·리뷰 답글)는 skills(own=true, id 49198~49201)·details·own_files에
+-- 스킬북 제작 스킬(지원사업 계획서·광고 문자·상세페이지·리뷰 답글 49198~49201, 알바 계약서와 급여 53023)은 skills(own=true)·details·own_files에
 -- 직접 넣었다. 원문은 공개 저장소에 두지 않는다 (원본은 프로젝트 파일 skillbook/own-skills/).
 
 -- 마감 달력 기본 일정 (2026-12 ~ 2028-01). 해마다 새 해 일정을 더 넣는다.

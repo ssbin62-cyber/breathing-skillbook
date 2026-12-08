@@ -800,10 +800,17 @@ function indexTopic(i){
  if(!LIVE)return home();
  const t=LIVE.index[+i];if(!t)return allIndex();
  const h=`<p><a href="#idx">‹ 전체 주제 지수</a></p><div class="hero" style="--c:var(--ink)"><h1>${esc(t.topic)}</h1><p style="font-size:15px;color:var(--sub)">${kdate(LIVE.week)} 주간 지수</p></div>${flowBox(t.topic)}`;
- if(!member)return h+lockBox();
- let x=h+liveSection(t.topic,'var(--ink)');
+ if(!member)return h+ownSlot(t.topic)+lockBox();
+ let x=h+ownSlot(t.topic)+liveSection(t.topic,'var(--ink)');
  if(t.out&&t.out.length)x+=`<h2>이번 주 빠진 스킬</h2><ul class="plain">${t.out.map(o=>`<li>${esc(o.name)} (지난주 ${+o.prev}위)</li>`).join('')}</ul>`;
  return x;
+}
+// 순위표 위 '스킬북 제작' 소개 칸: 순위와 섞지 않고 따로 보여 준다 (2026-12-08 솔빈 결정)
+function ownSlot(tn){
+ if(OWN===undefined){OWN=null;rpc('skillbook_own').then(r=>{OWN=Array.isArray(r)?r:[]}).catch(()=>{OWN=false}).then(()=>{if(/^#i-/.test(location.hash))render()})}
+ const L=Array.isArray(OWN)?OWN.filter(c=>String(c.topic)===tn):[];
+ if(!L.length)return '';
+ return `<section class="owncard" style="margin:16px 0 8px"><p style="margin:0 0 6px;font-size:14px;color:var(--sub)">순위와 따로, 이 주제에 맞춰 스킬북이 직접 만든 스킬이에요</p>${L.map(c=>{const x=fromCard(c);return `<div class="meta">${krChip(x)}</div><h3><a href="#k-${x.wid}">${esc(x.name.replace(/\s*\(스킬북 제작\)/,''))}</a></h3><p style="margin:4px 0 8px">${esc(x.ko)}</p>`}).join('')}<a href="#own" style="font-size:14px">스킬북 제작 스킬 모두 보기 ›</a></section>`;
 }
 const FLOW={
 'AI 에이전트 만들기':['스스로 계획을 세우고 여러 단계를 이어서 처리해요','반복 업무를 맡길 나만의 AI 비서가 생겨요'],

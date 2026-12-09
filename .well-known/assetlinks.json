@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "kr.sollabs.skillbook",
+        "sha256_cert_fingerprints": ["42:35:20:CF:63:6C:EA:98:6A:D6:DF:1B:38:42:DB:B1:32:2E:BA:79:73:9C:17:C7:B8:24:6F:DD:BE:B6:95:66"]
+      }
+    }]

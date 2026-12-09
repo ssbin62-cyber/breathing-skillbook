@@ -6,6 +6,7 @@
 <title>브리딩 스킬북</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="app-icon-180.png">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -2250,5 +2251,6 @@ if(SBC)SBC.auth.onAuthStateChange((ev,s)=>{
 rpc('skillbook_site').then(j=>{if(j&&Array.isArray(j.index)){LIVE=j;reRender()}else throw new Error('bad')}).catch(()=>fetch('data.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.skills)){WH=j;reRender()}}).catch(()=>{}));
 }
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>

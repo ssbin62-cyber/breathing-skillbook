@@ -1,14 +1,44 @@
 {
+  "id": "./",
   "name": "브리딩 스킬북",
   "short_name": "스킬북",
+  "description": "매주 검수·순위를 매긴 AI 스킬 모음. 하고 싶은 일을 말하면 맞는 스킬을 골라 주고, 세금·마감 일정도 알려 줘요.",
   "start_url": "./#cal",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "lang": "ko",
+  "dir": "ltr",
+  "categories": [
+    "productivity",
+    "business",
+    "education"
+  ],
   "icons": [
-    { "src": "app-icon-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "app-icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "app-icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "app-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

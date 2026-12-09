@@ -496,6 +496,28 @@ table{background:var(--card);border-radius:16px;overflow:hidden}
 .jd .jd-item{padding:20px}
 }
 
+
+/* 첫 화면 안내 (2026-12-09): 처음 열 때 스킬북 소개·필수 사용법. "다시 보지 않기"면 localStorage bsb_intro=off */
+.sbi{position:fixed;inset:0;z-index:9999;background:rgba(42,31,82,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;word-break:keep-all;overflow-y:auto}
+@media(min-width:640px){.sbi{align-items:center}}
+.sbi-card{width:100%;max-width:520px;background:#f6f1ff;color:#2a1f52;border:3px solid #2a1f52;border-radius:28px;box-shadow:0 6px 0 #2a1f52;padding:18px 16px 16px;font-family:'Noto Sans KR',sans-serif;max-height:calc(100dvh - 24px);overflow-y:auto}
+.sbi-top{background:#7b5cff;color:#fff;border:3px solid #2a1f52;border-radius:22px;padding:14px 14px 10px;text-align:center;box-shadow:0 4px 0 #2a1f52}
+.sbi-top .jd-mascot{width:150px;height:auto;display:block;margin:0 auto -4px}
+.sbi h2{font-family:Jua,sans-serif;font-weight:400;font-size:26px;line-height:1.25;margin:4px 0 6px;color:#fff}
+.sbi-top p{margin:0;font-size:15px;line-height:1.55;color:#fff}
+.sbi h3{font-family:Jua,sans-serif;font-weight:400;font-size:20px;margin:16px 2px 8px}
+.sbi ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sbi li{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2.5px solid #2a1f52;border-radius:16px;padding:10px 12px;box-shadow:0 3px 0 #2a1f52}
+.sbi li .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:Jua,sans-serif;font-size:17px;color:#fff;border:2.5px solid #2a1f52}
+.sbi li:nth-child(1) .n{background:#ff5c8a}.sbi li:nth-child(2) .n{background:#ffc93c;color:#2a1f52}.sbi li:nth-child(3) .n{background:#21c48a}.sbi li:nth-child(4) .n{background:#29b6f6}
+.sbi li b{display:block;font-size:16px;line-height:1.35}.sbi li span{display:block;font-size:14px;line-height:1.5;color:#4c416f}
+.sbi li a{color:#5a3ee0;font-weight:700}
+.sbi-pro{margin:12px 2px 0;font-size:14px;line-height:1.5;color:#4c416f}
+.sbi-foot{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.sbi-chk{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;cursor:pointer;min-height:44px}
+.sbi-chk input{width:22px;height:22px;accent-color:#7b5cff;margin:0}
+.sbi-go{font-family:Jua,sans-serif;font-size:21px;background:#ff5c8a;color:#fff;border:3px solid #2a1f52;border-radius:20px;padding:13px;box-shadow:0 5px 0 #2a1f52;cursor:pointer;width:100%}
+.sbi-go:active{transform:translateY(3px);box-shadow:0 2px 0 #2a1f52}
 </style>
 </head>
 <body>
@@ -2175,7 +2197,7 @@ function render(){
  else window.scrollTo(0,0);
  LASTH=h;
 }
-document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF}</p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>설명은 브리딩 스킬북이 직접 썼어요. 사이트에는 스킬 원문을 싣지 않고, AI 커넥터는 오픈소스 라이선스가 확인된 스킬만 출처·라이선스와 함께 원본 그대로 전해요. 각 스킬의 저작권은 원작자에게 있어요.</p><p><a href="#ex">결과 예시</a> · <a href="#safe">안전·권한 안내</a> · <a href="#about">만든 사람·자주 묻는 질문</a></p><p><a href="#ask"><b>문의하기</b></a> · <a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보처리방침</b></a></p>`;
+document.getElementById('foot').innerHTML=`<p><b>브리딩 스킬북 시범판</b> · 집계 ${AS_OF} · <a href="#intro">사용법 다시 보기</a></p><p>설치 수·별 수 출처: <a href="https://skills.sh">skills.sh</a>, <a href="https://claudeskills.info/ko/skills/">claudeskills.info</a>, 각 스킬의 GitHub 저장소. 숫자는 집계 시점의 반올림 값이에요.</p><p>설명은 브리딩 스킬북이 직접 썼어요. 사이트에는 스킬 원문을 싣지 않고, AI 커넥터는 오픈소스 라이선스가 확인된 스킬만 출처·라이선스와 함께 원본 그대로 전해요. 각 스킬의 저작권은 원작자에게 있어요.</p><p><a href="#ex">결과 예시</a> · <a href="#safe">안전·권한 안내</a> · <a href="#about">만든 사람·자주 묻는 질문</a></p><p><a href="#ask"><b>문의하기</b></a> · <a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보처리방침</b></a></p>`;
 V.addEventListener('click',e=>{
  const b=e.target.closest&&e.target.closest('#gb,#kb,#nb');if(!b)return;const prov=b.id==='kb'?'kakao':b.id==='nb'?'custom:naver':'google';
  const m=document.getElementById('jm');m.className='msg err';
@@ -2250,6 +2272,44 @@ if(SBC)SBC.auth.onAuthStateChange((ev,s)=>{
 });
 rpc('skillbook_site').then(j=>{if(j&&Array.isArray(j.index)){LIVE=j;reRender()}else throw new Error('bad')}).catch(()=>fetch('data.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.skills)){WH=j;reRender()}}).catch(()=>{}));
 }
+</script>
+<script>
+// 첫 화면 안내: 처음 열면 스킬북이 왜 있는지와 꼭 알아야 할 사용법 4가지. "다시 보지 않기"를 체크하고 닫으면 다음부터 안 보임.
+// 체크 안 하면 다음에 앱/사이트를 새로 열 때 다시 보임(같은 창에서는 한 번만). #intro 로 언제든 다시 열 수 있음.
+(function(){
+ const KEY='bsb_intro';
+ const off=()=>{try{return localStorage.getItem(KEY)==='off'}catch(e){return false}};
+ const shownNow=()=>{try{return sessionStorage.getItem(KEY)==='1'}catch(e){return false}};
+ const authHash=()=>/access_token|error_code|error_description|type=recovery/.test(location.hash+location.search);
+ function close(){const el=document.getElementById('sbi');if(!el)return;const c=el.querySelector('#sbi-off');try{if(c&&c.checked)localStorage.setItem(KEY,'off');sessionStorage.setItem(KEY,'1')}catch(e){}el.remove();document.body.style.overflow='';if(location.hash==='#intro')history.replaceState(null,'',location.pathname+location.search);}
+ function open(force){
+  if(document.getElementById('sbi'))return;
+  if(!force&&(off()||shownNow()||authHash()))return;
+  const cat=typeof JD_CAT==='string'?JD_CAT:'';
+  const d=document.createElement('div');d.id='sbi';d.className='sbi';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','sbi-t');
+  d.innerHTML=`<div class="sbi-card">
+   <div class="sbi-top">${cat}<h2 id="sbi-t">브리딩 스킬북에 오신 걸 환영해요</h2>
+    <p>AI는 <b>스킬</b>(일하는 방법을 적은 설명서)이 있으면 훨씬 일을 잘해요. 그런데 인터넷에 스킬이 너무 많아 뭘 써야 할지 모르죠. 스킬북이 <b>매주 안전 검사와 순위</b>를 매겨, 사장님 일에 맞는 것만 골라 드려요.</p></div>
+   <h3>꼭 알아야 할 사용법</h3>
+   <ol>
+    <li><span class="n">1</span><div><b>하고 싶은 일을 적어요</b><span>“리뷰 답글 써 줘”, “지원사업 계획서”처럼 평소 말투 그대로 검색해요.</span></div></li>
+    <li><span class="n">2</span><div><b>추천 스킬을 내 스킬함에 담아요</b><span>맞는 스킬 3개를 골라 줘요. 마음에 들면 ☆를 눌러 담아 두세요.</span></div></li>
+    <li><span class="n">3</span><div><b>AI에 커넥터를 한 번만 연결해요</b><span>Claude·ChatGPT·Gemini 어디든 돼요. <a href="#guide" data-sbi-close>연결 안내 보기</a></span></div></li>
+    <li><span class="n">4</span><div><b>“스킬북으로 ~해 줘”라고 말하면 끝</b><span>스킬은 설치하지 않아요. AI가 그때그때 불러와 그대로 일해요.</span></div></li>
+   </ol>
+   <p class="sbi-pro">프로 회원은 세금·마감 알림과 가게 정보 기억도 쓸 수 있어요. 이 안내는 맨 아래 <b>사용법 다시 보기</b>에서 언제든 다시 볼 수 있어요.</p>
+   <div class="sbi-foot"><label class="sbi-chk"><input type="checkbox" id="sbi-off"${off()?' checked':''}> 다시 보지 않기</label><button type="button" class="sbi-go" data-sbi-close>시작하기</button></div>
+  </div>`;
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-sbi-close]'))close()});
+  d.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  document.body.appendChild(d);document.body.style.overflow='hidden';
+  setTimeout(()=>{const b=d.querySelector('.sbi-go');if(b)b.focus()},50);
+ }
+ window.sbIntro=open;
+ addEventListener('hashchange',()=>{if(location.hash==='#intro')open(true)});
+ const start=()=>open(location.hash==='#intro');
+ if(document.readyState==='loading')addEventListener('DOMContentLoaded',start);else start();
+})();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>

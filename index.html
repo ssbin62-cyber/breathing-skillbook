@@ -569,9 +569,9 @@ const BUNDLES=[
  {name:'앱 만들기 첫걸음 세트',for:'코딩 몰라도 첫 웹앱을 완성할 때',list:['research','prototype','frontend-design','implement','web-artifacts-builder'],how:'조사 → 시험판 → 화면 디자인 → 기능 만들기 → 한 파일로 공유 순서예요.'}
 ];
 const PLANS=[
- {id:'lite',name:'라이트',price:'4,900',year:'49,000',ym:'4,083',tag:'바로 고르기',key:'주제별 TOP 3',items:['주제별 TOP 3와 한 줄 설명','바로 복사해 쓰는 말','매달 1회 변동 요약 메일']},
- {id:'basic',name:'기본',price:'8,900',year:'89,000',ym:'7,417',tag:'제대로 써먹기',key:'TOP 10 + 따라하기 영상',items:['주제별 TOP 10 전체','전/후 결과 예시와 따라하기 영상','매주 월요일 변동 알림','하고 싶은 일로 검색']},
- {id:'pro',name:'프로',price:'14,900',year:'149,000',ym:'12,417',tag:'AI가 알아서',key:'개수 제한 없음 + AI 커넥터',items:['기본의 모든 것','스킬북이 직접 만든 한국 업무 스킬 (지원사업 계획서·광고 문자·상세페이지·리뷰 답글·알바 계약서와 급여)','내 가게 정보 기억: AI가 매번 다시 묻지 않아요','사장님 마감 달력: 세금 신고·명절 홍보를 미리 알려 줘요','개수 제한 없음: TOP 10 밖이라도 기준을 통과한 스킬 전부','사장님 비서 (업종별 스킬과 쓰는 순서)','AI 커넥터: Claude에게 물으면 스킬북에서 바로 답','새 편입 소식 하루 먼저']}
+ {id:'lite',name:'라이트',price:'3,900',year:'39,000',ym:'3,250',tag:'바로 고르기',key:'주제별 TOP 3',items:['주제별 TOP 3와 한 줄 설명','바로 복사해 쓰는 말','매달 1회 변동 요약 메일']},
+ {id:'basic',name:'기본',price:'6,900',year:'69,000',ym:'5,750',tag:'제대로 써먹기',key:'TOP 10 + 따라하기 영상',items:['주제별 TOP 10 전체','전/후 결과 예시와 따라하기 영상','매주 월요일 변동 알림','하고 싶은 일로 검색']},
+ {id:'pro',name:'프로',price:'9,900',year:'99,000',ym:'8,250',tag:'AI가 알아서',key:'개수 제한 없음 + AI 커넥터',items:['기본의 모든 것','스킬북이 직접 만든 한국 업무 스킬 (지원사업 계획서·광고 문자·상세페이지·리뷰 답글·알바 계약서와 급여)','내 가게 정보 기억: AI가 매번 다시 묻지 않아요','사장님 마감 달력: 세금 신고·명절 홍보를 미리 알려 줘요','개수 제한 없음: TOP 10 밖이라도 기준을 통과한 스킬 전부','사장님 비서 (업종별 스킬과 쓰는 순서)','AI 커넥터: Claude에게 물으면 스킬북에서 바로 답','새 편입 소식 하루 먼저']}
 ];
 const RANKN={lite:1,basic:2,pro:3};
 const costOf=(P,c)=>c==='y'?{amt:P.year,unit:'원/년',every:'매년',note:`월 ${P.ym}원꼴 · 두 달 무료`}:{amt:P.price,unit:'원/월',every:'매달',note:'언제든 해지'};
@@ -669,7 +669,7 @@ function home(){
  </div></section>
  <section class="sec sec-white"><div class="container">
   <h2 class="sec-title">요금</h2>
-  <div class="price-hero-row"><div class="price-hero">0원 · 첫 달 기본 요금제</div><img class="price-illus" src="${IMG}piggy.webp" alt="" width="62" height="62"></div>
+  <div class="price-hero-row"><div class="price-hero">0원 · 첫 달 프로 요금제</div><img class="price-illus" src="${IMG}piggy.webp" alt="" width="62" height="62"></div>
   <p class="sec-intro">가입할 땐 카드가 필요 없어요. 체험이 끝나기 전에 세 가지 중 고르고, 동의한 뒤 카드를 등록해요.</p>
   <div class="billing-toggle" role="group" aria-label="결제 주기"><button type="button" class="toggle-btn${cycle==='m'?' active':''}" data-cycle="m">월간</button><button type="button" class="toggle-btn${cycle==='y'?' active':''}" data-cycle="y">연간 (두 달 무료)</button></div>
   <div class="plan-list">${PLANS.map(p=>{const c=costOf(p,cycle);return `<article class="plan-card${p.id==='basic'?' highlighted':''}">${p.id==='basic'?'<span class="plan-badge">가장 많이 고르는 요금제</span>':''}
@@ -1099,14 +1099,14 @@ function today(){const d=new Date();return d}
 function fmt(d){return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`}
 function join(){
  if(member)return my();
- if(SBC)return `<h1>한 달 무료로 시작</h1><p class="lead">이메일만 있으면 돼요. 카드는 필요 없고, 30일 동안 <b>기본 요금제</b>를 무료로 써요. 이미 가입하셨어도 같은 방법으로 로그인해요.</p>
+ if(SBC)return `<h1>한 달 무료로 시작</h1><p class="lead">이메일만 있으면 돼요. 카드는 필요 없고, 30일 동안 <b>프로 요금제</b>를 무료로 써요. 이미 가입하셨어도 같은 방법으로 로그인해요.</p>
  <form id="ef"><label class="check"><input type="checkbox" id="agree"><span><a href="terms.html" target="_blank">이용약관</a>과 <a href="privacy.html" target="_blank">개인정보 처리</a>에 동의해요 (필수)</span></label>
  ${OAUTH.google?`<button class="btn line" type="button" id="gb" style="margin-bottom:8px"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" style="margin-right:10px"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>구글로 시작하기</button>`:''}${OAUTH.kakao&&KAKAO_READY?`<button class="btn" type="button" id="kb" style="margin-bottom:8px;background:#FEE500;color:#191919"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="margin-right:10px"><path fill="#191919" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오로 시작하기</button>`:''}${NAVER_READY?`<button class="btn" type="button" id="nb" style="margin-bottom:8px;background:#03C75A;color:#fff"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="margin-right:10px"><path fill="#fff" d="M16.3 12.8 7.4 0H0v24h7.7V11.2L16.6 24H24V0h-7.7z"/></svg>네이버로 시작하기</button>`:''}${OAUTH.google||(OAUTH.kakao&&KAKAO_READY)||NAVER_READY?`<p class="orline">또는 이메일로</p>`:''}
  <div class="mailbox"><label class="f" for="em">이메일 주소</label><div class="mailwrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="이메일 주소를 입력해 주세요"></div>
  <button class="btn" type="submit" id="eb">로그인 링크 받기</button><p style="margin:0;font-size:14px;color:var(--sub)">비밀번호 없이, 메일로 온 링크를 누르면 바로 로그인돼요.</p></div><p class="msg" id="jm" role="status">${mailSent?`<b>${esc(mailSent)}</b>(으)로 로그인 링크를 보냈어요. 메일의 링크를 누르면 바로 로그인돼요. 안 보이면 스팸함도 확인해 주세요.`:''}</p></form>
  <p style="color:var(--sub)">휴대폰 로그인도 곧 붙여요.</p>
  <div class="notice">체험이 끝나기 7일 전과 1일 전에 가격·결제일·해지 방법을 알려드리고, 동의하신 분만 카드를 등록해 이어서 써요. 동의하지 않으면 자동으로 결제되지 않아요.</div>`;
- return `<h1>한 달 무료로 시작</h1><p class="lead">가입할 땐 카드가 필요 없어요. 30일 동안 <b>기본 요금제</b>를 무료로 써 보세요. 끝나기 전에 라이트·기본·프로 중에서 고르면 돼요.</p>
+ return `<h1>한 달 무료로 시작</h1><p class="lead">가입할 땐 카드가 필요 없어요. 30일 동안 <b>프로 요금제</b>를 무료로 써 보세요. 끝나기 전에 라이트·기본·프로 중에서 고르면 돼요.</p>
  <form id="jf"><label class="f" for="ph">휴대폰 번호 (본인인증, 1인 1회 체험)</label><input id="ph" type="tel" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel">
  ${joinStep>0?`<label class="f" for="code">인증번호 6자리</label><input id="code" type="text" inputmode="numeric" maxlength="6" placeholder="시범판은 아무 숫자 6자리">`:''}
  <label class="check"><input type="checkbox" id="agree"><span><a href="terms.html" target="_blank">이용약관</a>과 <a href="privacy.html" target="_blank">개인정보 처리</a>에 동의해요 (필수)</span></label>
@@ -1223,7 +1223,7 @@ function plans(){
  return `<h1>내게 맞는 요금제</h1><p class="lead">첫 달은 <b>기본</b>을 무료로 써 보고, 끝나기 전에 고르면 돼요. 언제든 바꾸거나 해지할 수 있어요.</p>
  ${planCards()}
  <h2>한눈에 비교</h2><div class="scroll"><table class="cmp"><thead><tr><th></th><th>라이트</th><th>기본</th><th>프로</th></tr></thead><tbody>${rows.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
- <div class="notice">1년 결제는 10달 값으로 12달을 써요. 라이트 49,000원 · 기본 89,000원 · 프로 149,000원. 1년 결제 중에도 요금제를 올릴 수 있고, 해지하면 남은 달만큼 돌려드려요.</div>`;
+ <div class="notice">1년 결제는 10달 값으로 12달을 써요. 라이트 39,000원 · 기본 69,000원 · 프로 99,000원. 1년 결제 중에도 요금제를 올릴 수 있고, 해지하면 남은 달만큼 돌려드려요.</div>`;
 }
 const AIP={};
 function aiPage(svc){
@@ -2063,7 +2063,7 @@ V.addEventListener('submit',e=>{
   if(!document.getElementById('agree').checked){m.textContent='필수 동의에 체크해 주세요.';return}
   if(joinStep===0){joinStep=1;render();document.getElementById('ph').value=ph;document.getElementById('agree').checked=true;document.getElementById('jm').className='msg';document.getElementById('jm').textContent='인증번호를 보냈어요 (시범판은 실제로 보내지 않아요).';return}
   if(!/^\d{6}$/.test(document.getElementById('code').value)){m.textContent='인증번호 6자리를 넣어 주세요.';return}
-  const d=today();d.setDate(d.getDate()+30);trialEnd=d.toISOString();member=true;plan='basic';card=false;cancelled=false;joinStep=0;save();location.hash='my';render();
+  const d=today();d.setDate(d.getDate()+30);trialEnd=d.toISOString();member=true;plan='pro';card=false;cancelled=false;joinStep=0;save();location.hash='my';render();
  }
  if(e.target.id==='cf'){
   const m=document.getElementById('cm');

@@ -520,20 +520,25 @@ table{background:var(--card);border-radius:16px;overflow:hidden}
 .sbi-go:active{transform:translateY(3px);box-shadow:0 2px 0 #2a1f52}
 .sbs{position:fixed;inset:0;z-index:10000;background:#f6f1ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#2a1f52;transition:opacity .35s ease,visibility .35s}
 .sbs.out{opacity:0;visibility:hidden}
-.sbs-logo{width:112px;height:112px;background:#fff;border:3px solid #2a1f52;border-radius:28px;box-shadow:0 6px 0 #2a1f52;display:flex;align-items:center;justify-content:center;animation:sbs-hop 1.1s ease-in-out infinite}
+.sbs-logo{width:112px;height:112px;background:#fff;border:3px solid #2a1f52;border-radius:28px;box-shadow:0 6px 0 #2a1f52;display:flex;align-items:center;justify-content:center;}
 .sbs-logo svg{width:76px;height:76px}
 .sbs-name{font-family:'Jua',sans-serif;font-size:30px;margin-top:8px}
 .sbs-sub{font-size:15px;opacity:.75;padding:0 20px;text-align:center}
 .sbs-dots{display:flex;gap:8px;margin-top:4px}.sbs-dots i{width:11px;height:11px;border-radius:50%;border:2px solid #2a1f52;animation:sbs-dot 1s infinite}
 .sbs-dots i:nth-child(1){background:#ff5c8a}.sbs-dots i:nth-child(2){background:#ffc93c;animation-delay:.15s}.sbs-dots i:nth-child(3){background:#21c48a;animation-delay:.3s}.sbs-dots i:nth-child(4){background:#29b6f6;animation-delay:.45s}
 .sbs-stripe{position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(90deg,#ff5c8a 0 40px,#ffc93c 40px 80px,#21c48a 80px 120px,#29b6f6 120px 160px,#7b5cff 160px 200px)}
+.sbs-logo .bk{animation:sbs-pull 1.6s ease-in-out infinite;transform-box:fill-box}
+.sbs-logo .bk2{animation-delay:.2s}.sbs-logo .bk3{animation-delay:.4s}
+.sbs-logo .bk4{transform-box:fill-box;transform-origin:50% 100%;animation:sbs-lean 1.6s ease-in-out infinite;animation-delay:.6s}
+@keyframes sbs-pull{0%,60%,100%{transform:translateY(0)}20%{transform:translateY(-60px)}35%{transform:translateY(6px)}45%{transform:translateY(0)}}
+@keyframes sbs-lean{0%,100%{transform:rotate(14deg)}25%{transform:rotate(0deg) translateY(-50px)}45%{transform:rotate(16deg)}60%{transform:rotate(14deg)}}
 @keyframes sbs-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes sbs-dot{0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
-@media (prefers-reduced-motion:reduce){.sbs-logo,.sbs-dots i{animation:none}}
+@media (prefers-reduced-motion:reduce){.sbs-logo .bk,.sbs-logo .bk4,.sbs-dots i{animation:none}.sbs-logo .bk4{transform:rotate(14deg)}}
 </style>
 </head>
 <body>
-<div id="sbs" class="sbs" role="status" aria-label="브리딩 스킬북 불러오는 중"><div class="sbs-stripe"></div><div class="sbs-logo"><svg viewBox="56 70 400 400" aria-hidden="true"><rect x="92" y="150" width="62" height="250" rx="10" fill="#e6261f"/><rect x="166" y="110" width="62" height="290" rx="10" fill="#0a5cff"/><rect x="240" y="170" width="62" height="230" rx="10" fill="#e09a00"/><rect x="318" y="130" width="62" height="270" rx="10" fill="#00a05a" transform="rotate(14 340 400)"/><g fill="#fff" opacity=".9"><rect x="104" y="190" width="38" height="10" rx="5"/><rect x="178" y="150" width="38" height="10" rx="5"/><rect x="252" y="210" width="38" height="10" rx="5"/></g><rect x="70" y="400" width="372" height="30" rx="15" fill="#2a1f52"/></svg></div><div class="sbs-name">브리딩 스킬북</div><div class="sbs-sub">사장님 일에 맞는 AI 스킬을 꺼내 오는 중이에요</div><div class="sbs-dots"><i></i><i></i><i></i><i></i></div></div>
+<div id="sbs" class="sbs" role="status" aria-label="브리딩 스킬북 불러오는 중"><div class="sbs-stripe"></div><div class="sbs-logo"><svg viewBox="56 70 400 400" aria-hidden="true"><g class="bk bk1"><rect x="92" y="150" width="62" height="250" rx="10" fill="#e6261f"/><rect x="104" y="190" width="38" height="10" rx="5" fill="#fff" opacity=".9"/></g><g class="bk bk2"><rect x="166" y="110" width="62" height="290" rx="10" fill="#0a5cff"/><rect x="178" y="150" width="38" height="10" rx="5" fill="#fff" opacity=".9"/></g><g class="bk bk3"><rect x="240" y="170" width="62" height="230" rx="10" fill="#e09a00"/><rect x="252" y="210" width="38" height="10" rx="5" fill="#fff" opacity=".9"/></g><g class="bk4"><rect x="318" y="130" width="62" height="270" rx="10" fill="#00a05a"/></g><rect x="70" y="400" width="372" height="30" rx="15" fill="#2a1f52"/></svg></div><div class="sbs-name">브리딩 스킬북</div><div class="sbs-sub">사장님 일에 맞는 AI 스킬을 꺼내 오는 중이에요</div><div class="sbs-dots"><i></i><i></i><i></i><i></i></div></div>
 <script>
 // 로딩 화면: 첫 데이터가 오면(늦어도 5초) 걷힘. 최소 0.6초는 보여 줌. 첫 화면 안내 창은 이게 걷힌 뒤에 뜸.
 (function(){const t0=Date.now();let done=false,cbs=[];

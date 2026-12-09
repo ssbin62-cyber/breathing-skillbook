@@ -536,6 +536,10 @@ table{background:var(--card);border-radius:16px;overflow:hidden}
 @keyframes sbs-dot{0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
 @media (prefers-reduced-motion:reduce){.sbs-logo .bk,.sbs-logo .bk4,.sbs-dots i{animation:none}.sbs-logo .bk4{transform:rotate(14deg)}}
 .iosapp a[href="#plans"],.iosapp .mysec[data-my="plan"]{display:none!important}
+.a2hs{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#fff;color:#2a1f52;border:3px solid #2a1f52;border-radius:20px;box-shadow:0 5px 0 #2a1f52;padding:12px 40px 12px 14px;font-size:14px;line-height:1.5;word-break:keep-all;max-width:520px;margin:0 auto}
+.a2hs b.t{display:block;font-family:'Jua',sans-serif;font-size:17px;font-weight:400;margin-bottom:2px}
+.a2hs .x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;line-height:1;color:#2a1f52;cursor:pointer;padding:6px}
+.a2hs .sh{display:inline-block;border:2px solid #2a1f52;border-radius:6px;padding:0 4px;font-size:12px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -2354,6 +2358,27 @@ rpc('skillbook_site').then(j=>{if(j&&Array.isArray(j.index)){LIVE=j;reRender()}e
  addEventListener('hashchange',()=>{if(location.hash==='#intro')open(true)});
  const start=()=>{const go=()=>open(location.hash==='#intro');if(window.sbSplashThen)sbSplashThen(go);else go()};
  if(document.readyState==='loading')addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+<script>
+// 아이폰 사파리 안내: 앱스토어 앱 대신(2026-12-09 솔빈 결정) "홈 화면에 추가"로 앱처럼 쓰게. 닫으면 다시 안 뜸. 첫 화면 안내 창이 닫힌 뒤에 뜸
+(function(){
+ const ua=navigator.userAgent,KEY='bsb_a2hs';
+ const ios=/iP(hone|od|ad)/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+ const standalone=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+ const safari=/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS|KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//.test(ua);
+ let off=false;try{off=localStorage.getItem(KEY)==='off'}catch(e){}
+ if(!ios||standalone||off||/SkillbookApp-iOS/.test(ua))return;
+ function show(){
+  if(document.getElementById('a2hs'))return;
+  const d=document.createElement('div');d.id='a2hs';d.className='a2hs';d.setAttribute('role','dialog');d.setAttribute('aria-label','홈 화면에 추가 안내');
+  d.innerHTML=safari?`<b class="t">📱 스킬북을 앱처럼 쓰세요</b>아래쪽 <span class="sh">공유 □↑</span> 버튼 → <b>홈 화면에 추가</b>를 누르면 홈 화면에 스킬북 아이콘이 생겨요. 주소창 없이 열리고 마감 알림도 받을 수 있어요.<button class="x" type="button" aria-label="닫기">×</button>`
+   :`<b class="t">📱 스킬북을 앱처럼 쓰세요</b>이 화면을 <b>사파리</b>로 연 다음, 아래쪽 <span class="sh">공유 □↑</span> → <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있어요.<button class="x" type="button" aria-label="닫기">×</button>`;
+  d.querySelector('.x').addEventListener('click',()=>{try{localStorage.setItem(KEY,'off')}catch(e){}d.remove()});
+  document.body.appendChild(d);
+ }
+ function wait(){if(document.getElementById('sbi')||document.getElementById('sbs'))return setTimeout(wait,1000);setTimeout(show,2500)}
+ if(document.readyState==='loading')addEventListener('DOMContentLoaded',wait);else wait();
 })();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>

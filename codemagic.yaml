@@ -1,0 +1,43 @@
+# 아이폰 앱 클라우드 빌드 (Codemagic, Mac 없이). 사이트(skillbook.sollabs.kr)를 여는 앱이라
+# 사이트를 고치면 앱은 다시 빌드할 필요 없음. 앱 껍데기(아이콘·알림 설정 등)를 바꿀 때만 빌드.
+# 준비(애플 개발자 등록 뒤 한 번): Codemagic > Teams > Integrations > Developer Portal 에
+# App Store Connect API 키를 "skillbook_asc" 이름으로 연결.
+workflows:
+  ios-testflight:
+    name: 아이폰 앱 → TestFlight
+    max_build_duration: 40
+    instance_type: mac_mini_m2
+    working_directory: ios-app
+    integrations:
+      app_store_connect: skillbook_asc
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: kr.sollabs.skillbook
+      vars:
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
+        XCODE_SCHEME: "App"
+        APP_STORE_APPLE_ID: "0"   # 앱스토어 커넥트에 앱을 만든 뒤 그 앱의 Apple ID 숫자로 바꾸기
+    triggering:
+      events: []   # 자동 빌드 없음. Codemagic에서 "Start new build"로만 실행
+    scripts:
+      - name: 패키지 설치
+        script: npm ci
+      - name: Capacitor 동기화
+        script: npx cap sync ios
+      - name: 서명 설정
+        script: xcode-project use-profiles
+      - name: 빌드 번호 올리기
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          cd ios/App && agvtool new-version -all $(($LATEST + 1))
+      - name: ipa 만들기
+        script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

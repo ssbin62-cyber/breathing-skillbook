@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>AI 연결 허락 · 브리딩 스킬북</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 /* AI 커넥터 연결 허락 화면. Supabase OAuth 서버가 ?authorization_id= 를 붙여 이리로 보낸다. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#f2f4f7);--sub:light-dark(#4a5260,#b5bcc8);--line:light-dark(#d9dde3,#2a3140);--soft:light-dark(#f4f6f8,#171c25);--red:#e6261f}
+:root{color-scheme:light dark;--bg:light-dark(#f6f1ff,#0e1116);--ink:light-dark(#2a1f52,#f2f4f7);--sub:light-dark(#5a5080,#b5bcc8);--line:light-dark(#d9cff5,#2a3140);--soft:light-dark(#ffffff,#171c25);--sh:light-dark(#2a1f52,#000);--red:#e6261f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR","Apple SD Gothic Neo",sans-serif}
 main{max-width:520px;margin:0 auto;padding:28px 18px 60px}
@@ -20,6 +21,11 @@ h1{font-size:26px;line-height:1.35;margin:22px 0 10px}
 .btn[disabled]{opacity:.5}
 .sub{color:var(--sub);font-size:15px}
 ul{padding-left:20px;margin:6px 0}
+body::before{content:"";display:block;height:8px;background:repeating-linear-gradient(90deg,#ff5c8a 0 28px,#ffc93c 28px 56px,#21c48a 56px 84px,#29b6f6 84px 112px)}
+.logo,h1{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}.logo{font-size:22px}
+.box{border:3px solid var(--sh);border-radius:20px;box-shadow:0 4px 0 var(--sh)}
+.btn{background:#ff5c8a;color:#fff;border:3px solid var(--sh);border-radius:18px;box-shadow:0 5px 0 var(--sh);font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;font-size:20px}
+.btn.line{background:var(--soft);color:var(--ink);border:3px solid var(--sh)}
 </style>
 </head>
 <body>

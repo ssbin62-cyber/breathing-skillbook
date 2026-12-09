@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="app-icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 친절한 안내판. 40~60대 사장님이 한눈에 읽는 큰 글씨, 짧은 말.
    IDEA: 지하철 노선도. 주제 = 노선, 순위 = 역. 매주 역이 바뀌는 살아있는 노선도.
@@ -386,6 +386,115 @@ body.kb .tabbar{display:none}body.kb{padding-bottom:0}
 .jh .num{font-family:Figtree,"Noto Sans KR",sans-serif}
 .jh .btn-plan{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .jh .btn-plan[aria-disabled]{opacity:.7;cursor:default}
+/* ===== 2026-12-09 시안 D를 모든 화면에: 연보라 바탕·보라 먹색·Jua 제목·스티커 테두리 ===== */
+:root{--bg:light-dark(#f6f1ff,#0e1116);--ink:light-dark(#2a1f52,#f2f4f7);--sub:light-dark(#5a5080,#b5bcc8);--line:light-dark(#d9cff5,#2a3140);--soft:light-dark(#ece6ff,#171c25);--card:light-dark(#ffffff,#171c25);--pop:#7b5cff;--pink:#ff5c8a;--sun:#ffc93c;--mint:#21c48a;--sky:#29b6f6;--shadow:light-dark(#2a1f52,#000)}
+.pilot{background:#2a1f52;color:#fff}
+header{border-bottom:3px solid var(--ink)}
+header::after{content:"";display:block;height:6px;background:repeating-linear-gradient(90deg,var(--pink) 0 28px,var(--sun) 28px 56px,var(--mint) 56px 84px,var(--sky) 84px 112px)}
+.logo{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;font-size:21px}
+:where(#view) h1,:where(#view) h2{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;letter-spacing:0}
+:where(#view) h1{font-size:clamp(30px,8vw,42px)}
+:where(#view) h2{font-size:25px}
+.ibtn{border-width:2.5px;box-shadow:0 3px 0 var(--shadow);background:var(--card)}
+.ibtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+.btn{border-radius:18px;background:var(--pink);color:#fff;border:3px solid var(--shadow);box-shadow:0 5px 0 var(--shadow);font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;font-size:20px}
+.btn.line{background:var(--card);color:var(--ink);border:3px solid var(--shadow)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--shadow)}
+.hero{border-top:0;padding:18px 18px 14px;margin:18px 0 6px;background:var(--card);border:3px solid var(--shadow);border-radius:24px;box-shadow:0 5px 0 var(--shadow);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:var(--c,var(--pop))}
+.hero h1{margin-top:8px}
+.tcard,.qt,.owncard,.flowbox li,.askcard,.exb,.mysec,.prompt,.ex,.safebox,.lock,.mailbox{border:3px solid var(--shadow);border-radius:22px;background:var(--card);box-shadow:0 4px 0 var(--shadow)}
+.lock{border-style:dashed;box-shadow:none}
+.qgrid .qt:nth-child(5n+1){background:light-dark(#ffe0ea,var(--card))}.qgrid .qt:nth-child(5n+2){background:light-dark(#fff0c2,var(--card))}.qgrid .qt:nth-child(5n+3){background:light-dark(#d6f7ea,var(--card))}.qgrid .qt:nth-child(5n+4){background:light-dark(#dcf2ff,var(--card))}.qgrid .qt:nth-child(5n+5){background:light-dark(#ece6ff,var(--card))}
+.flowbox li:last-child{background:var(--pop);color:#fff}
+.notice{border-left:6px solid var(--pop);background:var(--soft);border-radius:0 16px 16px 0}
+.fact{background:var(--card);border:2.5px solid var(--shadow);border-radius:16px}
+.chip{border-width:2px}
+.chip.own{background:var(--pop);border-color:var(--pop);color:#fff}
+.st .stop{background:var(--card);box-shadow:0 3px 0 var(--shadow)}
+.tabs a[aria-current]{background:var(--pop);color:#fff;border-color:var(--shadow)}
+.tabbar{border-top:3px solid var(--ink)}
+.tabbar a[aria-current="page"]{color:var(--pop)}
+.tabbar a[aria-current="page"] .ic{background:light-dark(#ece6ff,#2a2342);color:var(--pop)}
+input[type=tel],input[type=text],input[type=search],input[type=email],.msearch input{border-width:3px;border-radius:16px;background:var(--card)}
+table{background:var(--card);border-radius:16px;overflow:hidden}
+/* ===== 2026-12-09 시안 D: 사탕 스티커 + 고양이 사장님 (홈 .jh.jd) ===== */
+.jh.jd{word-break:keep-all;--ink-navy:#2a1f52;--ink-body:#4c416f;--ink-muted:#6d6390;--warm-cream:#f6f1ff;--surface-card:#fff;background:#f6f1ff;color:#2a1f52}
+.jd .jd-awning{height:22px;max-width:456px;margin:0 auto;background:repeating-linear-gradient(90deg,#ff5c8a 0 28px,#ffc93c 28px 56px,#21c48a 56px 84px,#29b6f6 84px 112px);border:3px solid #2a1f52;border-top:0;border-radius:0 0 14px 14px}
+.jd .jhero{background:#f6f1ff;padding:14px 0 8px}
+.jd .jd-card{background:#7b5cff;color:#fff;border-radius:30px;padding:22px 16px 16px;position:relative;overflow:hidden;border:3px solid #2a1f52;box-shadow:0 6px 0 #2a1f52;text-align:center}
+.jd .jd-card:before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:#9b84ff;right:-80px;top:-70px}
+.jd .jd-card:after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;background:#ff5c8a;left:-55px;bottom:110px;opacity:.5}
+.jd .jd-card>*{position:relative;z-index:1}
+.jd .hero-headline{font-family:Jua,'Noto Sans KR',sans-serif;font-weight:400;font-size:30px;line-height:1.25;letter-spacing:0;color:#fff}
+.jd .hero-headline em{font-style:normal;color:#ffe27a}
+.jd .hero-sub{color:#fff;opacity:.95;font-size:14.5px;line-height:1.6}
+.jd .hero-sub .num{color:#ffe27a;font-weight:800}
+.jd .jd-stage{margin:6px 0 4px}
+.jd .jd-mascot{width:230px;height:186px;display:block;margin:0 auto}
+.jd .jd-talk{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:-2px}
+.jd .jd-talk span{font-family:Jua,sans-serif;font-size:16px;background:#fff;color:#2a1f52;border:3px solid #2a1f52;border-radius:16px;padding:4px 12px;box-shadow:0 3px 0 #2a1f52}
+.jd .jd-talk span:last-child{background:#ffe27a}
+.jd .search-pill{margin-top:16px;border:3px solid #2a1f52;border-radius:20px;padding:6px 6px 6px 14px;box-shadow:none}
+.jd .search-pill:focus-within{box-shadow:0 0 0 3px #ffe27a}
+.jd .search-input{font-size:16px;color:#2a1f52}
+.jd .btn-search{font-family:Jua,sans-serif;font-weight:400;font-size:18px;background:#ffc93c;border:0;border-radius:14px;padding:9px 18px;color:#2a1f52}
+.jd .chip-row{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:14px -18px 0;padding:2px 18px 6px;gap:8px}
+.jd .chip-row::-webkit-scrollbar{display:none}
+.jd .chip-btn{flex:none;font-size:14px;font-weight:700;padding:8px 14px;border-radius:999px;border:2.5px solid #2a1f52;background:#fff;color:#2a1f52;box-shadow:0 3px 0 #2a1f52}
+.jd .jd-c0{background:#ffe0ea}.jd .jd-c1{background:#fff0c2}.jd .jd-c2{background:#d6f7ea}.jd .jd-c3{background:#dcf2ff}
+.jd .btn-trial{font-family:Jua,sans-serif;font-weight:400;font-size:21px;background:#ff5c8a;color:#fff;border:3px solid #2a1f52;border-radius:22px;padding:15px;box-shadow:0 5px 0 #2a1f52;margin-top:16px}
+.jd .hero-small-note{text-align:center;color:#6d6390}
+.jd .text-link{color:#5a3fe0}
+/* 섹션 */
+.jd .sec{padding:32px 0}
+.jd .sec-cream,.jd .jd-sec{background:#f6f1ff}
+.jd .sec-white,.jd .jd-sec-white{background:#fff}
+.jd .sec-yellow{background:#fff0c2}
+.jd .sec-title{font-family:Jua,'Noto Sans KR',sans-serif;font-weight:400;font-size:25px;letter-spacing:0;color:#2a1f52}
+.jd .jd-steps{margin-top:14px}
+.jd .jd-step{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.jd .jd-n{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-family:Jua,sans-serif;font-size:24px;color:#fff;border:3px solid #2a1f52;box-shadow:0 3px 0 #2a1f52}
+.jd .jd-step-card{flex:1;border:3px solid #2a1f52;border-radius:20px;padding:10px 14px;box-shadow:0 4px 0 #2a1f52}
+.jd .jd-step-card h3{font-size:16px;font-weight:700}.jd .jd-step-card p{margin-top:3px;font-size:13.5px;color:#4c416f}
+.jd .jd-b0{background:#7b5cff}.jd .jd-b1{background:#ff5c8a}.jd .jd-b2{background:#ffc93c}.jd .jd-b3{background:#21c48a}.jd .jd-b4{background:#29b6f6}
+.jd .jd-s0{background:#ece6ff}.jd .jd-s1{background:#ffe0ea}.jd .jd-s2{background:#fff0c2}.jd .jd-s3{background:#d6f7ea}.jd .jd-s4{background:#dcf2ff}
+.jd .jd-steps .jd-s0{background:#ffe0ea}.jd .jd-steps .jd-s1{background:#fff0c2}.jd .jd-steps .jd-s2{background:#d6f7ea}
+.jd .jd-shelf{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jd .jd-item{position:relative;display:block;border:3px solid #2a1f52;border-radius:22px;padding:14px;box-shadow:0 4px 0 #2a1f52;color:#2a1f52;transition:transform .15s}
+.jd .jd-item:active{transform:translateY(2px);box-shadow:0 2px 0 #2a1f52}
+.jd .jd-item:first-child{grid-column:1/-1;display:flex;gap:12px;align-items:center}
+.jd .jd-ic{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;color:#fff;border:3px solid #2a1f52;margin-bottom:8px;flex:none}
+.jd .jd-item:first-child .jd-ic{margin:0}
+.jd .jd-txt b{display:block;font-size:15px;line-height:1.35;margin-bottom:4px;padding-right:34px}
+.jd .jd-txt span{display:block;font-size:12.5px;line-height:1.5;color:#4c416f}
+.jd .jd-tag{position:absolute;top:12px;right:10px;font-size:11px;font-weight:900;background:#2a1f52;color:#ffe27a;border-radius:999px;padding:2px 8px}
+/* 기존 카드들도 스티커 모양으로 */
+.jd .chat-card,.jd .topic-tile,.jd .rank-item,.jd .comp-card,.jd .example-card,.jd .line-card,.jd .plan-card{border:3px solid #2a1f52;border-radius:22px;box-shadow:0 4px 0 #2a1f52;background:#fff}
+.jd .topic-tile:nth-child(4n+1){background:#ffe0ea}.jd .topic-tile:nth-child(4n+2){background:#fff0c2}.jd .topic-tile:nth-child(4n+3){background:#d6f7ea}.jd .topic-tile:nth-child(4n+4){background:#dcf2ff}
+.jd .bubble.user{background:#fff0c2}.jd .bubble.ai{background:#ece6ff}
+.jd .comp-col.paid{background:#ece6ff}
+.jd .plan-card.highlighted{background:#fff0c2}
+.jd .btn-plan,.jd .btn-example{border:3px solid #2a1f52;border-radius:16px;background:#ffc93c;color:#2a1f52;box-shadow:0 3px 0 #2a1f52}
+.jd .toggle-btn.active{background:#7b5cff;color:#fff}
+@media (min-width:960px){
+.jd .jd-awning{max-width:1056px}
+.jd .jhero{padding:28px 0 16px;text-align:center}
+.jd .jhero .container{display:block}
+.jd .jd-card{display:grid;grid-template-columns:1.1fr .9fr;column-gap:32px;align-items:center;text-align:left;padding:44px 48px}
+.jd .jd-card>*{grid-column:1}
+.jd .jd-stage{grid-column:2;grid-row:1/span 3}
+.jd .jd-mascot{width:100%;max-width:380px;height:auto}
+.jd .hero-headline{font-size:48px}
+.jd .hero-sub{font-size:18px}
+.jd .chip-row{justify-content:center;margin:18px 0 0;padding:2px 0 6px}
+.jd .btn-trial{max-width:520px;margin:18px auto 0}
+.jh.jd .jhero .hero-small-note{text-align:center}
+.jd .jd-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.jd .jd-shelf{grid-template-columns:repeat(4,1fr);gap:16px}
+.jd .jd-item{padding:20px}
+}
+
 </style>
 </head>
 <body>
@@ -612,6 +721,11 @@ function mapSvg(){
  <text x="311" y="136" text-anchor="middle" font-size="14" font-weight="900" fill="currentColor">TOP</text>
  </svg>`;
 }
+// 2026-12-09 시안 D(사탕 스티커 + 고양이 사장님·꼬마 로봇). 캐릭터는 직접 그린 SVG
+const JD_CAT=`<svg class="jd-mascot" viewBox="0 0 260 210" role="img" aria-label="고양이 사장님과 꼬마 로봇 캐릭터"> <ellipse cx="130" cy="200" rx="100" ry="8" fill="#3b2a6b" opacity=".14"/> <path d="M44 196c0-40 18-64 54-64s54 24 54 64z" fill="#f6a04d" stroke="#2a1f52" stroke-width="5"/> <path d="M66 196v-38q32-14 64 0v38z" fill="#21c48a" stroke="#2a1f52" stroke-width="5" stroke-linejoin="round"/> <rect x="86" y="170" width="24" height="16" rx="4" fill="#14a06f" stroke="#2a1f52" stroke-width="4"/> <path d="M50 70 L46 24 L84 48z" fill="#f6a04d" stroke="#2a1f52" stroke-width="5" stroke-linejoin="round"/> <path d="M146 70 L150 24 L112 48z" fill="#f6a04d" stroke="#2a1f52" stroke-width="5" stroke-linejoin="round"/> <path d="M56 54l-2-18 14 10zM140 54l2-18-14 10z" fill="#ffb3c1"/> <ellipse cx="98" cy="90" rx="58" ry="50" fill="#f6a04d" stroke="#2a1f52" stroke-width="5"/> <path d="M84 44q14 10 28 0" stroke="#d9772a" stroke-width="5" fill="none" stroke-linecap="round"/> <ellipse cx="98" cy="110" rx="26" ry="18" fill="#fff3e3"/> <ellipse cx="76" cy="88" rx="6.5" ry="8.5" fill="#2b1a0c"/><ellipse cx="120" cy="88" rx="6.5" ry="8.5" fill="#2b1a0c"/> <circle cx="78" cy="85" r="2.4" fill="#fff"/><circle cx="122" cy="85" r="2.4" fill="#fff"/> <path d="M93 102h10l-5 5z" fill="#ff7a8a" stroke="#2a1f52" stroke-width="2" stroke-linejoin="round"/> <path d="M98 107q-6 8-12 2M98 107q6 8 12 2" fill="none" stroke="#2a1f52" stroke-width="3.5" stroke-linecap="round"/> <path d="M40 100h22M42 110l20-4M156 100h-22M154 110l-20-4" stroke="#2a1f52" stroke-width="2.5" stroke-linecap="round"/> <ellipse cx="62" cy="106" rx="8" ry="5" fill="#ff8f8f" opacity=".7"/><ellipse cx="134" cy="106" rx="8" ry="5" fill="#ff8f8f" opacity=".7"/> <path d="M206 64v-14" stroke="#2a1f52" stroke-width="4" stroke-linecap="round"/><circle cx="206" cy="46" r="6" fill="#ffcf3f" stroke="#2a1f52" stroke-width="4"/> <rect x="174" y="64" width="64" height="52" rx="18" fill="#8fdcff" stroke="#2a1f52" stroke-width="5"/> <rect x="184" y="74" width="44" height="30" rx="10" fill="#26324f"/> <circle cx="197" cy="88" r="4.5" fill="#7dffb2"/><circle cx="215" cy="88" r="4.5" fill="#7dffb2"/> <path d="M200 97q6 5 12 0" stroke="#7dffb2" stroke-width="3" fill="none" stroke-linecap="round"/> <rect x="182" y="122" width="48" height="44" rx="14" fill="#c9ecff" stroke="#2a1f52" stroke-width="5"/> <path d="M194 140h24" stroke="#2a1f52" stroke-width="4" stroke-linecap="round"/> <rect x="190" y="166" width="12" height="20" rx="6" fill="#2a1f52"/><rect x="210" y="166" width="12" height="20" rx="6" fill="#2a1f52"/> <path d="M182 134l-16-14" stroke="#2a1f52" stroke-width="6" stroke-linecap="round"/> </svg>`;
+const JD_STEPS=[['하고 싶은 일을 말해요','“리뷰 답글 써 줘”처럼 평소 말투 그대로요.'],['맞는 스킬 3개를 골라 줘요','이번 주 순위에서 지금 쓸 만한 것만요.'],['AI가 그대로 일해요','Claude·ChatGPT에서 바로 결과가 나와요.']];
+const JD_FEATS=[['#idx','rank','주제별 주간 순위','매주 월요일 새로 매겨요. 뒤처진 스킬은 빠져요.',''],['#own','kr','스킬북 제작 한국 업무 스킬','지원사업 계획서·광고 문자·상세페이지·리뷰 답글·알바 급여','프로'],['#shop','shop','내 가게 정보 기억','한 번 알려 주면 AI가 매번 다시 묻지 않아요.','프로'],['#cal','cal','사장님 마감 알림','세금·신고 날짜를 미리 알려 드려요.','프로'],['#guide','plug','AI 커넥터','Claude에 연결하면 AI가 알아서 스킬을 찾아 써요.','프로']];
+const JD_ICON=(()=>{const I={rank:'<path d="M5 20V11M12 20V5M19 20v-6" stroke-width="2.6" stroke-linecap="round"/><path d="M3 21h18" stroke-width="2" stroke-linecap="round"/>',kr:'<rect x="5" y="3" width="14" height="18" rx="3" stroke-width="2.2"/><path d="M9 8h6M9 12h6M9 16h3" stroke-width="2.2" stroke-linecap="round"/>',shop:'<path d="M4 9l1.5-5h13L20 9M4 9h16v11H4z" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 20v-5h4v5" stroke-width="2.2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3" stroke-width="2.2"/><path d="M4 10h16M9 3v4M15 3v4" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="15" r="1.6" fill="currentColor" stroke="none"/>',plug:'<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 17v4" stroke-width="2.2" stroke-linecap="round"/>'};const o={};for(const k in I)o[k]=`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" aria-hidden="true">${I[k]}</svg>`;return o})();
 function home(){
  // 2026-12-08 Juice 시안(gen_Y1CQryVhr4jrsZOzLfCgucZS)으로 바꾼 홈. 글·기능은 예전 홈과 같고 모양만 바뀜. 스타일은 .jh 아래에만 걸림
  const total=LIVE?(+LIVE.total):WH?(+WH.total):0;
@@ -623,14 +737,24 @@ function home(){
   ['r-shield','안전 검사를 거쳐요','위험할 수 있거나 다른 스킬의 복사본이면 순위에서 빼요.'],
   ['r-source','원본 출처를 밝혀요','모든 스킬에 GitHub 저장소와 라이선스를 함께 보여 줘요.']];
  const ex=EXS[0];
- return `<div class="jh">
+ return `<div class="jh jd">
  <section class="jhero"><div class="container">
-  <h1 class="hero-headline">할 일을 말하면, 맞는 AI 스킬을 골라 드려요</h1>
-  <p class="hero-sub">${total?`<span class="num">${total.toLocaleString('ko-KR')}</span>개 스킬 중 `:''}매주 월요일 다시 순위를 매겨, 지금 쓸 만한 것만 보여 줘요.</p>
-  <img class="hero-illustration" src="${IMG}hero-book.webp" alt="" width="480" height="314">
-  <form id="ms" role="search" class="search-pill"><input id="mq" type="search" class="search-input" enterkeyhint="search" placeholder="무엇을 하고 싶으세요?" aria-label="하고 싶은 일로 스킬 찾기" autocomplete="off"><button type="submit" class="btn-search">찾기</button></form>
-  <div class="chip-row" aria-label="이렇게 적어 보세요">${ASK_EX.slice(0,4).map(x=>`<button type="button" class="chip-btn" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+  <div class="jd-card">
+   <h1 class="hero-headline">할 일을 말하면,<br><em>맞는 AI 스킬</em>을 골라 드려요</h1>
+   <p class="hero-sub">${total?`<span class="num">${total.toLocaleString('ko-KR')}</span>개 스킬 중 `:''}매주 월요일 다시 순위를 매겨, 지금 쓸 만한 것만 보여 줘요.</p>
+   <div class="jd-stage">${JD_CAT}<div class="jd-talk"><span>사장님, 오늘 뭐 해요?</span><span>제가 찾아 줄게요!</span></div></div>
+   <form id="ms" role="search" class="search-pill"><input id="mq" type="search" class="search-input" enterkeyhint="search" placeholder="무엇을 하고 싶으세요?" aria-label="하고 싶은 일로 스킬 찾기" autocomplete="off"><button type="submit" class="btn-search">찾기</button></form>
+  </div>
+  <div class="chip-row" aria-label="이렇게 적어 보세요">${ASK_EX.slice(0,4).map((x,i)=>`<button type="button" class="chip-btn jd-c${i}" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
   ${member?'<a href="#t-webapp" class="btn-trial">순위표 보러 가기</a>':'<a href="#join" class="btn-trial">카드 없이 30일 무료로 시작하기</a><p class="hero-small-note">카드 등록 없이 가입해요 · 체험이 끝나도 저절로 결제되지 않아요 · <a href="#ex" class="text-link">가입 전에 결과 예시 보기</a></p>'}
+ </div></section>
+ <section class="sec jd-sec"><div class="container">
+  <h2 class="sec-title">딱 3단계면 끝!</h2>
+  <div class="jd-steps">${JD_STEPS.map((x,i)=>`<div class="jd-step"><span class="jd-n jd-b${i}">${i+1}</span><div class="jd-step-card jd-s${i}"><h3>${x[0]}</h3><p>${x[1]}</p></div></div>`).join('')}</div>
+ </div></section>
+ <section class="sec jd-sec jd-sec-white"><div class="container">
+  <h2 class="sec-title">우리 가게 진열대</h2>
+  <div class="jd-shelf">${JD_FEATS.map((x,i)=>`<a href="${x[0]}" class="jd-item jd-s${i}">${x[4]?`<span class="jd-tag">${x[4]}</span>`:''}<span class="jd-ic jd-b${i}">${JD_ICON[x[1]]}</span><span class="jd-txt"><b>${x[2]}</b><span>${x[3]}</span></span></a>`).join('')}</div>
  </div></section>
  <section class="sec sec-cream"><div class="container">
   <h2 class="sec-title">AI에게 이렇게만 말하면 돼요 (예시 화면)</h2>

@@ -2328,7 +2328,7 @@ rpc('skillbook_site').then(j=>{if(j&&Array.isArray(j.index)){LIVE=j;reRender()}e
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-sbi-close]'))close()});
   d.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   document.body.appendChild(d);document.body.style.overflow='hidden';
-  setTimeout(()=>{const b=d.querySelector('.sbi-go');if(b)b.focus()},50);
+  setTimeout(()=>{const b=d.querySelector('.sbi-go');if(b)b.focus({preventScroll:true});const c=d.querySelector('.sbi-card');if(c)c.scrollTop=0;d.scrollTop=0},50);
  }
  window.sbIntro=open;
  addEventListener('hashchange',()=>{if(location.hash==='#intro')open(true)});

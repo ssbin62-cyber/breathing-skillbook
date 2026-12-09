@@ -118,6 +118,19 @@ const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: "ai_skill_pack",
+    title: "이 AI에 맞는 스킬 묶음",
+    description: "지금 대화 중인 AI(Claude, ChatGPT, Gemini)에서 실제로 잘 돌아가는 스킬만 주제마다 5개씩 미리 묶어 둔 목록입니다(매주 월요일 새로 묶음). 스킬마다 꼭 필요한 기능(파일 만들기, 코드 실행, 그림 생성, 다른 커넥터 등)을 AI별 기능 표와 맞춰 골랐어요. topic 없이 부르면 주제 목록과 주제마다 1번 스킬을, topic을 넣으면 그 주제의 묶음 5개를 줍니다. 사용자가 '이 AI에서 쓸 만한 스킬', 'ChatGPT에 맞는 스킬', '주제별 추천 묶음'을 물으면 부르세요. ai를 비우면 지금 연결된 AI 기준이에요.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        topic: { type: "string", description: "주제 이름 또는 그 일부 (예: '쇼핑몰', '세무'). 비우면 주제 목록" },
+        ai: { type: "string", enum: ["claude", "chatgpt", "gemini"], description: "다른 AI 기준으로 보고 싶을 때만 (비우면 지금 연결된 AI)" },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: "list_topics",
     title: "주제 목록",
     description: "스킬북이 매주 순위를 매기는 주제(업종·일 종류) 목록과 주제마다 1위 스킬을 보여 줍니다. 어떤 주제가 있는지 모를 때 먼저 부르세요.",
@@ -234,12 +247,51 @@ const krTag = (own: unknown, kr: unknown, why?: unknown) =>
   : kr === "kr" ? ` · 한국 맞춤${why ? `(${why})` : ""}`
   : kr === "no" ? ` · 외국 기준 주의${why ? `(${why})` : ""}` : kr === "ok" ? " · 한국에서 그대로 OK" : "";
 
+// ───────── AI별 맞춤 (sql/ai_packs.sql: 스킬에 필요한 기능 × AI 서비스별 기능 표) ─────────
+const SVCN: Record<string, string> = { claude: "Claude", chatgpt: "ChatGPT", gemini: "Gemini" };
+const svcOf = (svc: unknown) => (SVCN[String(svc)] ? String(svc) : "");
+const aiTag = (lv: unknown, svc: string) => {
+  if (!svc || lv === null || lv === undefined) return "";
+  const n = Number(lv), nm = SVCN[svc];
+  return n >= 2 ? ` · ${nm}에서 잘 맞음` : n === 1 ? ` · ${nm}에선 일부 조건 있음` : ` · ${nm}에선 쓰기 어려움(필요한 기능이 없음)`;
+};
+const LVN = ["쓰기 어려움", "조건부", "잘 맞음"];
+
+async function aiPack(a: any, svc0: string) {
+  const want = String(a.ai ?? "").toLowerCase();
+  const svc = svcOf(want) || svcOf(svc0) || "claude";
+  const [r] = await sql`select public.skillbook_ai_packs(${svc}) j`;
+  const j = r.j ?? {};
+  const T: any[] = Array.isArray(j.topics) ? j.topics : [];
+  const me = (j.svcs ?? []).find((x: any) => x.svc === svc) ?? { name: SVCN[svc], status: "" };
+  const weak = (j.caps ?? []).filter((c: any) => c.lvl < 2).map((c: any) => `- ${c.label}: ${c.note}`);
+  const head = `${me.name}에 맞는 스킬 묶음 (${j.week ? day(j.week) + " 주" : "이번 주"}, 매주 월요일 새로 묶음)\n스킬북 연결: ${me.status}`;
+  if (!T.length) return `${head}\n\n아직 스킬마다 필요한 기능을 판정하는 중이라 묶음이 비어 있어요. 조금 뒤 다시 불러 주시고, 그동안은 recommend_skills를 쓰세요.`;
+  const t = String(a.topic ?? "").trim().slice(0, 60);
+  if (!t) {
+    return `${head}\n\n주제 ${T.length}개 (주제 이름을 topic에 넣으면 5개 묶음이 나와요)\n` +
+      T.map((x: any) => `- ${x.topic}: ${x.items?.[0]?.name ?? "-"}${x.items?.length > 1 ? ` 외 ${x.items.length - 1}개` : ""}`).join("\n") +
+      (weak.length ? `\n\n${me.name}에서 조건이 붙는 기능\n${weak.join("\n")}` : "") + `\n\n사이트에서 보기: ${SITE}#ai-${svc}`;
+  }
+  const hit = T.filter((x: any) => String(x.topic).includes(t));
+  if (!hit.length) return `${head}\n\n"${t}" 주제 묶음이 없어요. topic 없이 불러 주제 목록을 먼저 보세요.`;
+  const exact = hit.find((x: any) => x.topic === t);
+  if (!exact && hit.length > 1) return `"${t}"에 맞는 주제가 여러 개예요. 하나를 골라 다시 불러 주세요:\n` + hit.map((x: any) => `- ${x.topic}`).join("\n");
+  const p = exact ?? hit[0];
+  const need = new Map((j.caps ?? []).map((c: any) => [c.need, c]));
+  return `${head}\n\n「${p.topic}」 ${me.name} 맞춤 ${p.items.length}개\n\n` + p.items.map((x: any, i: number) => {
+    const cond = (x.needs ?? []).map((n: string) => need.get(n)).filter((c: any) => c && c.lvl < 2).map((c: any) => `${c.label}(${c.note})`);
+    return `${i + 1}. [${x.id}] ${x.name}${x.new ? " · 이번 주 새로 들어옴" : ""} — ${x.ko}\n   ${me.name}: ${LVN[Number(x.lvl)] ?? "-"}${x.why ? ` · ${x.why}` : ""}${krTag(x.own, x.kr, x.krw)}` +
+      (cond.length ? `\n   조건: ${cond.join(", ")}` : "") + `\n   스킬북: ${page(Number(x.id))}`;
+  }).join("\n") + "\n\n바로 일하려면 use_skill, 자세한 사용법은 skill_detail에 번호를 넣으세요.";
+}
+
 async function curWeek() {
   const [r] = await sql`select max(week) w from skillbook.index_entries`;
   return r.w;
 }
 
-async function searchSkills(a: any) {
+async function searchSkills(a: any, svc = "") {
   const q = String(a.query ?? "").trim().slice(0, 80);
   const words = q.split(/[\s,·/]+/).map((w) => w.trim()).filter((w) => w.length >= 1).slice(0, 6);
   if (!words.length) return "찾을 낱말을 넣어 주세요.";
@@ -254,18 +306,19 @@ async function searchSkills(a: any) {
       where ${OKW} and (${topic}::text is null or k.topic ilike '%' || ${topic} || '%')
     )
     select c.id, c.name, c.ko_summary, c.topic, c.own, c.kr_fit, c.kr_why, c.stars, c.useful, c.origin_repo, c.origin_path, c.review_verdict, c.review_reason, c.hit,
+      skillbook.ai_lvl(${svc || "claude"}, c.ai_needs) ailv,
       (select min(e.rank) from skillbook.index_entries e where e.week = ${w} and e.rank is not null and (e.skill_id = c.id or c.id = any(e.set_members))) rnk
     from c where c.hit > 0
     order by c.hit desc, c.own desc, (c.kr_fit = 'kr') desc nulls last, c.score desc nulls last, c.id limit ${lim}`;
   if (!rows.length) return `"${q}"에 맞는 스킬을 찾지 못했어요. 더 짧은 낱말로 다시 찾거나 list_topics로 주제를 먼저 보세요. 그래도 없으면 request_skill로 새 스킬을 요청하면 스킬북이 바로 찾아 넣어 드려요.`;
   const lines = rows.map((r: any, i: number) =>
-    `${i + 1}. [${r.id}] ${r.name} — ${r.ko_summary}\n   주제: ${r.topic ?? "-"}${r.rnk ? ` · 이번 주 ${r.rnk}위` : ""}${krTag(r.own, r.kr_fit, r.kr_why)} · 쓸모 ${r.useful ?? "-"}/5 · GitHub 별 ${r.stars ?? 0}` +
+    `${i + 1}. [${r.id}] ${r.name} — ${r.ko_summary}\n   주제: ${r.topic ?? "-"}${r.rnk ? ` · 이번 주 ${r.rnk}위` : ""}${krTag(r.own, r.kr_fit, r.kr_why)}${aiTag(r.ailv, svc)} · 쓸모 ${r.useful ?? "-"}/5 · GitHub 별 ${r.stars ?? 0}` +
     (r.review_verdict === "caution" ? `\n   주의: ${r.review_reason}` : "") +
     `\n   스킬북: ${page(r.id)}${r.origin_repo && !r.own ? `\n   원본: ${src(r.origin_repo, r.origin_path)}` : ""}`);
   return `"${q}" 검색 결과 ${rows.length}개 (낱말이 많이 맞는 순, 같으면 쓸모·인기순)\n\n${lines.join("\n")}\n\n자세한 사용법은 skill_detail에 번호를 넣어 보세요.`;
 }
 
-async function recommendSkills(a: any, uid: string) {
+async function recommendSkills(a: any, uid: string, svc = "") {
   const q = String(a.task ?? a.query ?? "").trim().slice(0, 100);
   if (!q) return "하고 싶은 일을 문장으로 넣어 주세요. 예: '스마트스토어 상세페이지 만들고 싶어요'";
   const mine = a.only_my_skills === true;
@@ -281,7 +334,9 @@ async function recommendSkills(a: any, uid: string) {
   const items = (Array.isArray(r.j?.items) ? r.j.items : []).filter((x: any) => {
     if (box && !box.has(Number(x.id))) return false;
     const n = String(x.name).toLowerCase(); if (seen.has(n)) return false; seen.add(n); return true;
-  }).slice(0, 3);
+  }).map((x: any, i: number) => ({ x, i, lv: svc && x.ai ? Number(x.ai[svc] ?? 2) : 2 }))
+    // 지금 AI에서 필요한 기능이 없는 스킬은 뒤로 (순서는 그대로 두고 맞춤 정도만 앞세움)
+    .sort((p: any, q: any) => (q.lv === 0 ? -1 : 0) - (p.lv === 0 ? -1 : 0) || p.i - q.i).map((p: any) => p.x).slice(0, 3);
   if (!items.length && mine) return `내 스킬함에서 "${q}"에 맞는 스킬을 찾지 못했어요. my_skills로 담긴 스킬을 보여 주고 고르게 하거나, only_my_skills 없이 다시 불러 전체에서 추천하세요.`;
   if (!items.length) return `"${q}"에 맞는 스킬을 찾지 못했어요. 핵심 낱말(예: 블로그, 엑셀, 상세페이지)을 넣어 다시 불러 주세요. 그래도 없으면 request_skill로 새 스킬을 요청하면 스킬북이 바로 찾아 넣어 드려요.`;
   const ids = items.map((x: any) => Number(x.id));
@@ -290,7 +345,7 @@ async function recommendSkills(a: any, uid: string) {
   const bun = await sql`select title, ids from skillbook.kr_bundles where ids && ${ids}::bigint[] order by ord`;
   const out = items.map((x: any, i: number) => {
     const d: any = D.get(Number(x.id));
-    let t = `${i + 1}. [${x.id}] ${x.name} — ${x.ko}\n   맞은 말: ${(x.matched ?? []).join(", ")}${x.ranked ? " · 이번 주 순위 스킬" : ""}${krTag(x.own, x.kr, x.krw)}${x.caution ? `\n   주의: ${x.caution}` : " · 안전 검사 통과"}`;
+    let t = `${i + 1}. [${x.id}] ${x.name} — ${x.ko}\n   맞은 말: ${(x.matched ?? []).join(", ")}${x.ranked ? " · 이번 주 순위 스킬" : ""}${krTag(x.own, x.kr, x.krw)}${aiTag(svc && x.ai ? x.ai[svc] : null, svc)}${x.caution ? `\n   주의: ${x.caution}` : " · 안전 검사 통과"}`;
     if (d?.who?.[0]) t += `\n   이런 분께: ${d.who[0]}`;
     if (d?.steps?.length) t += `\n   처음 쓰는 순서: ${d.steps.slice(0, 3).map((s: string, k: number) => `${k + 1}) ${s}`).join(" ")}`;
     if (d?.prompts?.[0]) t += `\n   바로 쓰는 말: "${d.prompts[0]}"`;
@@ -356,7 +411,7 @@ async function weeklyRanking(a: any) {
     `\n   스킬북: ${page(r.id)}`).join("\n") + "\n\n자세한 사용법은 skill_detail에 번호를 넣어 보세요.";
 }
 
-async function skillDetail(a: any, lim: number) {
+async function skillDetail(a: any, lim: number, svc = "") {
   const id = Number(a.id);
   if (!Number.isSafeInteger(id) || id <= 0) return "스킬 번호(id)가 이상해요.";
   const [k] = await sql`select k.* from skillbook.skills k where k.id = ${id} and ${OKW}`;
@@ -368,6 +423,10 @@ async function skillDetail(a: any, lim: number) {
     ? `[${k.id}] ${k.name}\n${k.ko_summary}\n주제: ${k.topic ?? "-"} · 브리딩 스킬북이 한국 법·플랫폼 규칙에 맞춰 직접 만든 회원 전용 스킬`
     : `[${k.id}] ${k.name}\n${k.ko_summary}\n주제: ${k.topic ?? "-"} · 쓸모 ${k.useful ?? "-"}/5 · GitHub 별 ${k.stars ?? 0} · 라이선스 ${k.visibility === "public" ? k.license || "있음" : "확인 안 됨(원본 링크만)"}${krTag(false, k.kr_fit, k.kr_why)}`;
   if (k.review_verdict === "caution") s += `\n주의: ${k.review_reason}`;
+  if (k.ai_needs) {
+    const lv = await sql`select s.svc, s.name, skillbook.ai_lvl(s.svc, ${k.ai_needs}::text[]) l from skillbook.ai_svcs s order by s.ord`;
+    s += `\nAI별 맞춤: ${lv.map((x: any) => `${x.name} ${LVN[Number(x.l)] ?? "-"}${x.svc === svc ? "(지금 AI)" : ""}`).join(" · ")}${k.ai_why ? ` — ${k.ai_why}` : ""}`;
+  }
   if (j.state === "open") {
     if (j.rank) s += `\n이번 주 ${j.rank}위`;
     if (L(j.who).length) s += `\n\n■ 이런 분께\n` + L(j.who).map((x: string) => `- ${x}`).join("\n");
@@ -588,8 +647,8 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
       return rpcOk(id, {
         protocolVersion: v,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.9.0" },
-        instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 하고 싶은 일을 말하거나 추천을 원하면 recommend_skills에 그 말을 그대로 넣어 먼저 3개를 고르고, 더 넓게 볼 때는 search_skills나 weekly_ranking을 쓰고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 사용자가 그 스킬로 실제 일을 하려 하면 use_skill로 원본 지시문을 불러와 그대로 따르세요(스킬은 설치하지 않고 쓸 때마다 불러 옵니다). 사용자가 '내 스킬함'·'내가 담아 둔 스킬'로 해 달라고 하면 recommend_skills에 only_my_skills=true를 넣거나 my_skills로 목록을 먼저 보세요. 사용자가 스킬을 담아 달라고 하면 save_skill을 쓰세요. 맞는 스킬이 없으면 request_skill로 요청하세요. 스킬북이 그 자리에서 GitHub에서 찾아 안전 검사 후 바로 넣어 줍니다. '스킬북 제작' 표시가 붙은 스킬은 스킬북이 한국 법·플랫폼 규칙에 맞춰 직접 만든 회원 전용 스킬이니, 맞는 일이면 먼저 권하세요. 사용자가 자기 가게 정보를 알려 주면 my_shop으로 저장해 두고(다음부터 다시 묻지 않게), 세금·명절·마감 일정을 물으면 upcoming_deadlines를 쓰세요. 도구 결과에 '스킬북 마감 알림'이 붙어 오면 사용자가 묻지 않았어도 대화에서 한 번 짧게 알려 주고, 사용자가 확인하면 filing_roadmap으로 신고 방법과 사이트를 단계별로 안내하며 신고 완료까지 함께 진행하세요. 스킬을 쓰다가 사용자에게 물을 게 있으면 한 번에 하나씩, 되도록 번호를 붙인 객관식으로 묻고, 객관식이 안 되는 것만 친절한 설명과 예시를 붙여 주관식으로 물으세요. 답할 때 스킬북 주소를 함께 알려 주세요.",
+        serverInfo: { name: "breathing-skillbook", title: "브리딩 스킬북", version: "0.10.0" },
+        instructions: "브리딩 스킬북: 매주 검수·순위를 매긴 AI 스킬 모음입니다. 사용자가 하고 싶은 일을 말하거나 추천을 원하면 recommend_skills에 그 말을 그대로 넣어 먼저 3개를 고르고, 더 넓게 볼 때는 search_skills나 weekly_ranking을 쓰고, 고른 스킬은 skill_detail로 사용법을 확인해 한국어로 쉽게 안내하세요. 사용자가 주제별로 이 AI에서 잘 돌아가는 스킬을 보고 싶어 하면 ai_skill_pack을 쓰세요(지금 연결된 AI에 맞춘 묶음). 추천·검색 결과에 '쓰기 어려움'이 붙은 스킬은 이 AI에 필요한 기능이 없다는 뜻이니 다른 스킬을 먼저 권하세요. 사용자가 그 스킬로 실제 일을 하려 하면 use_skill로 원본 지시문을 불러와 그대로 따르세요(스킬은 설치하지 않고 쓸 때마다 불러 옵니다). 사용자가 '내 스킬함'·'내가 담아 둔 스킬'로 해 달라고 하면 recommend_skills에 only_my_skills=true를 넣거나 my_skills로 목록을 먼저 보세요. 사용자가 스킬을 담아 달라고 하면 save_skill을 쓰세요. 맞는 스킬이 없으면 request_skill로 요청하세요. 스킬북이 그 자리에서 GitHub에서 찾아 안전 검사 후 바로 넣어 줍니다. '스킬북 제작' 표시가 붙은 스킬은 스킬북이 한국 법·플랫폼 규칙에 맞춰 직접 만든 회원 전용 스킬이니, 맞는 일이면 먼저 권하세요. 사용자가 자기 가게 정보를 알려 주면 my_shop으로 저장해 두고(다음부터 다시 묻지 않게), 세금·명절·마감 일정을 물으면 upcoming_deadlines를 쓰세요. 도구 결과에 '스킬북 마감 알림'이 붙어 오면 사용자가 묻지 않았어도 대화에서 한 번 짧게 알려 주고, 사용자가 확인하면 filing_roadmap으로 신고 방법과 사이트를 단계별로 안내하며 신고 완료까지 함께 진행하세요. 스킬을 쓰다가 사용자에게 물을 게 있으면 한 번에 하나씩, 되도록 번호를 붙인 객관식으로 묻고, 객관식이 안 되는 것만 친절한 설명과 예시를 붙여 주관식으로 물으세요. 답할 때 스킬북 주소를 함께 알려 주세요.",
       });
     }
     case "ping":
@@ -604,13 +663,14 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
       try {
         const say = async (t: string, e = false) => rpcOk(id, text(e ? t : t + await calNotice(m.user_id), e));
         switch (params?.name) {
-          case "recommend_skills": return say(await recommendSkills(a, m.user_id));
+          case "recommend_skills": return say(await recommendSkills(a, m.user_id, svcOf(m.svc)));
+          case "ai_skill_pack": return say(await aiPack(a, m.svc));
           case "my_skills": return say(await mySkills(m.user_id));
           case "save_skill": { const r = await saveSkill(a, m.user_id); return say(r.t, r.e); }
-          case "search_skills": return say(await searchSkills(a));
+          case "search_skills": return say(await searchSkills(a, svcOf(m.svc)));
           case "list_topics": return say(await listTopics());
           case "weekly_ranking": return say(await weeklyRanking(a));
-          case "skill_detail": return say(await skillDetail(a, m.lim));
+          case "skill_detail": return say(await skillDetail(a, m.lim, svcOf(m.svc)));
           case "use_skill": { const r = await useSkill(a, m.user_id); return say(r.t, r.e); }
           case "my_shop": return say(await myShop(a, m.user_id));
           case "upcoming_deadlines": { const r = await deadlines(a, m.user_id); return rpcOk(id, text(r.t, r.e)); }

@@ -13,7 +13,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 });
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
 const SELF = "https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-mcp";
-const SITE = "https://ssbin62-cyber.github.io/breathing-skillbook/";
+const SITE = "https://skillbook.sollabs.kr/";
 const ISSUER = "https://pqqkugazcwmscwcoviww.supabase.co/auth/v1";
 const PRM = `${SELF}/.well-known/oauth-protected-resource`;
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];

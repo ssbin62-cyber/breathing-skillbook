@@ -7,7 +7,7 @@ import postgres from "npm:postgres@3.4.4";
 import webpush from "npm:web-push@3.6.7";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 });
-const SITE = "https://ssbin62-cyber.github.io/breathing-skillbook/";
+const SITE = "https://skillbook.sollabs.kr/";
 const MARKS = new Set([7, 3, 1, 0]);
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });

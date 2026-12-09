@@ -1,0 +1,27 @@
+{
+  "appId": "kr.sollabs.skillbook",
+  "appName": "브리딩 스킬북",
+  "webDir": "www",
+  "server": {
+    "url": "https://skillbook.sollabs.kr/",
+    "errorPath": "offline.html",
+    "allowNavigation": [
+      "skillbook.sollabs.kr",
+      "pqqkugazcwmscwcoviww.supabase.co",
+      "appleid.apple.com",
+      "kauth.kakao.com",
+      "accounts.kakao.com",
+      "logins.daum.net",
+      "nid.naver.com"
+    ]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f6f1ff",
+    "appendUserAgent": "SkillbookApp-iOS",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}

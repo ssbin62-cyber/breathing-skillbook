@@ -21,9 +21,11 @@
 //   POST ?fn=road_finish {id, on}   완료로 표시/되돌리기
 //   POST ?fn=push_sub {endpoint, keys:{p256dh, auth}}  이 기기에서 폰·PC 알림 받기 (시험 알림 1번)
 //   POST ?fn=push_unsub {endpoint}  이 기기 알림 끄기
+//   아이폰 앱: push_sub {apns:"기기 토큰"} / push_unsub {endpoint:"apns:기기 토큰"}
 import postgres from "npm:postgres@3.4.4";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import webpush from "npm:web-push@3.6.7";
+import { apnsSend } from "./apns.ts";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3 });
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
@@ -175,8 +177,20 @@ Deno.serve(async (req) => {
       return out({ ok: true });
     }
     if (fn === "push_sub" || fn === "push_unsub") {
+      if (fn === "push_sub" && b?.apns !== undefined) { // 아이폰 앱(APNs) 기기 토큰
+        const tk = String(b.apns);
+        if (!/^[0-9a-fA-F]{32,200}$/.test(tk)) return out({ error: "알림 토큰이 이상해요" }, 400);
+        if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+        const ep = "apns:" + tk.toLowerCase();
+        await sql`insert into skillbook.push_subs (user_id, endpoint, p256dh, auth, ua) values (${uid}, ${ep}, '', '', ${(req.headers.get("user-agent") ?? "").slice(0, 200)})
+          on conflict (endpoint) do update set user_id = excluded.user_id, fails = 0, at = now()`;
+        await sql`delete from skillbook.push_subs where user_id = ${uid} and id not in (select id from skillbook.push_subs where user_id = ${uid} order by at desc limit 10)`;
+        let test = false;
+        if (b?.quiet !== true) test = (await apnsSend(tk.toLowerCase(), { title: "📅 스킬북 마감 알림이 켜졌어요", body: "나에게 맞는 세금 신고일이 다가오면 7일·3일·1일 전과 당일에 알려 드려요.", url: "https://skillbook.sollabs.kr/#cal" })) === 200;
+        return out({ ok: true, test });
+      }
       const ep = String(b?.endpoint ?? "");
-      if (!/^https:\/\//.test(ep) || ep.length > 1000) return out({ error: "알림 주소가 이상해요" }, 400);
+      if (!(/^https:\/\//.test(ep) || /^apns:[0-9a-f]{32,200}$/.test(ep)) || ep.length > 1000) return out({ error: "알림 주소가 이상해요" }, 400);
       if (fn === "push_unsub") { await sql`delete from skillbook.push_subs where endpoint = ${ep} and user_id = ${uid}`; return out({ ok: true }); }
       if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
       const p256dh = String(b?.keys?.p256dh ?? ""), au = String(b?.keys?.auth ?? "");

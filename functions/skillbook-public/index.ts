@@ -140,6 +140,12 @@ Deno.serve(async (req) => {
       const [r] = await sql`select public.skillbook_bundles() as j`;
       return out(r.j, 200, 300);
     }
+    if (fn === "ai") {
+      // AI별 맞춤 스킬 묶음 (sql/ai_packs.sql) — svc: claude, chatgpt, gemini
+      const svc = (u.searchParams.get("svc") ?? "claude").slice(0, 20);
+      const [r] = await sql`select public.skillbook_ai_packs(${svc}) as j`;
+      return out(r.j, 200, 300);
+    }
     if (fn === "own") {
       const [r] = await sql`select public.skillbook_own() as j`;
       return out(r.j, 200, 300);
@@ -183,7 +189,7 @@ Deno.serve(async (req) => {
         from skillbook.members where user_id = ${user.id}`;
       return out({ email: user.email, ...m }, 200, 0);
     }
-    return out({ error: "fn은 site, detail, warehouse, find, bundles, own, votes, rate, me 중 하나예요" }, 400, 0);
+    return out({ error: "fn은 site, detail, warehouse, find, bundles, ai, own, votes, rate, me 중 하나예요" }, 400, 0);
   } catch (e) {
     console.error(e);
     return out({ error: "잠시 뒤 다시 시도해 주세요" }, 500, 0);

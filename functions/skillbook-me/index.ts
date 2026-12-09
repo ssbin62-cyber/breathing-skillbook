@@ -39,7 +39,7 @@ async function vapid() {
       await sql`update skillbook.push_cfg set vapid_pub = ${k.publicKey}, vapid_priv = ${k.privateKey} where id = 1 and (vapid_pub is null or vapid_priv is null)`;
       [c] = await sql`select vapid_pub, vapid_priv from skillbook.push_cfg where id = 1`;
     }
-    webpush.setVapidDetails("https://ssbin62-cyber.github.io/breathing-skillbook/", c.vapid_pub, c.vapid_priv);
+    webpush.setVapidDetails("https://skillbook.sollabs.kr/", c.vapid_pub, c.vapid_priv);
     VAPID_PUB = c.vapid_pub;
   } catch (e) { console.error("vapid", e); }
   return VAPID_PUB;
@@ -188,7 +188,7 @@ Deno.serve(async (req) => {
       if (b?.quiet !== true && await vapid()) {
         try {
           await webpush.sendNotification({ endpoint: ep, keys: { p256dh, auth: au } },
-            JSON.stringify({ title: "📅 스킬북 마감 알림이 켜졌어요", body: "나에게 맞는 세금 신고일이 다가오면 7일·3일·1일 전과 당일에 알려 드려요.", url: "https://ssbin62-cyber.github.io/breathing-skillbook/#cal" }), { TTL: 3600 });
+            JSON.stringify({ title: "📅 스킬북 마감 알림이 켜졌어요", body: "나에게 맞는 세금 신고일이 다가오면 7일·3일·1일 전과 당일에 알려 드려요.", url: "https://skillbook.sollabs.kr/#cal" }), { TTL: 3600 });
           test = true;
         } catch (e) { console.error("push test", e); }
       }

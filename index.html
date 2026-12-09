@@ -156,7 +156,7 @@ input[type=tel],input[type=text],input[type=search],input[type=email]{font:inher
 .tabs button[aria-current]{background:var(--ink);color:var(--bg)}
 .bundle h2{margin-top:36px}
 .cyc{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}.cyc button[aria-current]{background:var(--ink);color:var(--bg)}.cyc .save{margin-left:6px;color:var(--ok)}.cyc button[aria-current] .save{color:#4bd18c}
-.plan .note{margin:0;font-size:15px;font-weight:700;color:var(--ok)}.plan.pro .note{color:#4bd18c}.plan .note s{color:var(--sub);font-weight:400}
+.plan .note{margin:0;font-size:15px;font-weight:700;color:var(--ok)}.plan.pro .note{color:#4bd18c}.plan .note s{color:var(--sub);font-weight:400}.plan.pro .note s{color:#b8c0c8}.plan .note .deal{display:inline-block;background:#e7f6ee;color:#127a45;border-radius:6px;padding:2px 8px;margin:4px 6px 0 0;white-space:nowrap}
 #view{min-height:100vh;min-height:100svh}
 footer{margin-top:56px;border-top:2px solid var(--ink);padding:20px 0 40px;font-size:14px;color:var(--sub)}
 @media (prefers-reduced-motion:no-preference){.pulse{animation:br 3.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}@keyframes br{50%{transform:scale(1.12)}}}
@@ -334,6 +334,8 @@ body.kb .tabbar{display:none}body.kb{padding-bottom:0}
 .jh .plan-head{display: flex; align-items: baseline; justify-content: space-between; gap: 8px;}
 .jh .plan-name{font-size: 16px; font-weight: 700; color: var(--ink-navy);}
 .jh .plan-price{font-size: 16px; font-weight: 700; color: var(--ink-navy); white-space: nowrap;}
+.jh .plan-price .was{color:var(--ink-body);font-weight:400;font-size:13px;margin-right:4px}
+.jh .ydeal{margin-top:6px;font-size:13px;color:var(--ink-body)}.jh .ydeal b{display:inline-block;background:#e7f6ee;color:#127a45;border-radius:6px;padding:2px 8px}
 .jh .plan-tagline{margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--ink-body);}
 .jh .plan-features{margin-top: 10px; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13px; line-height: 18px; color: var(--ink-body);}
 .jh .plan-features li::before{content: "· "; font-weight: 700;}
@@ -574,7 +576,9 @@ const PLANS=[
  {id:'pro',name:'프로',price:'9,900',year:'99,000',ym:'8,250',tag:'AI가 알아서',key:'개수 제한 없음 + AI 커넥터',items:['기본의 모든 것','스킬북이 직접 만든 한국 업무 스킬 (지원사업 계획서·광고 문자·상세페이지·리뷰 답글·알바 계약서와 급여)','내 가게 정보 기억: AI가 매번 다시 묻지 않아요','사장님 마감 달력: 세금 신고·명절 홍보를 미리 알려 줘요','개수 제한 없음: TOP 10 밖이라도 기준을 통과한 스킬 전부','사장님 비서 (업종별 스킬과 쓰는 순서)','AI 커넥터: Claude에게 물으면 스킬북에서 바로 답','새 편입 소식 하루 먼저']}
 ];
 const RANKN={lite:1,basic:2,pro:3};
-const costOf=(P,c)=>c==='y'?{amt:P.year,unit:'원/년',every:'매년',note:`월 ${P.ym}원꼴 · 두 달 무료`}:{amt:P.price,unit:'원/월',every:'매달',note:'언제든 해지'};
+const won=n=>n.toLocaleString('ko-KR'),num=v=>+String(v).replace(/,/g,'');
+const yDeal=P=>{const full=num(P.price)*12,save=full-num(P.year);return {full:won(full),save:won(save)}};
+const costOf=(P,c)=>c==='y'?{amt:P.year,unit:'원/년',every:'매년',note:`월 ${P.ym}원꼴 · ${yDeal(P).save}원 할인 (2달 무료)`}:{amt:P.price,unit:'원/월',every:'매달',note:'언제든 해지'};
 const planOf=id=>PLANS.find(p=>p.id===id)||PLANS[1];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let member=false,joinStep=0,trialEnd='',card=false,cancelled=false,plan='basic',cycle='m';
@@ -673,8 +677,9 @@ function home(){
   <p class="sec-intro">가입할 땐 카드가 필요 없어요. 체험이 끝나기 전에 세 가지 중 고르고, 동의한 뒤 카드를 등록해요.</p>
   <div class="billing-toggle" role="group" aria-label="결제 주기"><button type="button" class="toggle-btn${cycle==='m'?' active':''}" data-cycle="m">월간</button><button type="button" class="toggle-btn${cycle==='y'?' active':''}" data-cycle="y">연간 (두 달 무료)</button></div>
   <div class="plan-list">${PLANS.map(p=>{const c=costOf(p,cycle);return `<article class="plan-card${p.id==='basic'?' highlighted':''}">${p.id==='basic'?'<span class="plan-badge">가장 많이 고르는 요금제</span>':''}
-   <div class="plan-head"><h3 class="plan-name">${p.name} (${p.tag})</h3><span class="plan-price">${c.amt}${c.unit}</span></div>
-   <p class="plan-tagline">${p.key}${cycle==='y'?` · ${c.note}`:''}</p>
+   <div class="plan-head"><h3 class="plan-name">${p.name} (${p.tag})</h3><span class="plan-price">${cycle==='y'?`<s class="was">${yDeal(p).full}원</s> `:''}${c.amt}${c.unit}</span></div>
+   ${cycle==='y'?`<p class="ydeal"><b>${yDeal(p).save}원 할인 · 2달 무료</b> · 월 ${p.ym}원꼴</p>`:''}
+   <p class="plan-tagline">${p.key}</p>
    <ul class="plan-features">${p.items.map(i=>`<li>${i}</li>`).join('')}</ul>
    ${member?(plan===p.id?'<span class="btn-plan" aria-disabled="true">지금 쓰는 요금제</span>':`<button type="button" class="btn-plan" data-plan="${p.id}">${p.name}로 바꿔 보기</button>`):'<a href="#join" class="btn-plan">한 달 무료로 시작</a>'}
   </article>`}).join('')}</div>
@@ -1212,7 +1217,7 @@ function planCards(){
  ${p.id==='basic'?'<span class="badge">가장 많이 고르는 요금제</span>':''}
  <h3>${p.name} <small>${p.tag}</small></h3>
  <div class="price"><span class="num">${c.amt}</span><b>${c.unit}</b></div>
- <p class="note">${cycle==='y'?`<s>${(+p.price.replace(',','')*12).toLocaleString('ko-KR')}원</s> → ${c.note}`:c.note}</p>
+ ${cycle==='y'?`<p class="note"><s>정가 ${yDeal(p).full}원</s></p><p class="note"><span class="deal">${yDeal(p).save}원 할인 · 2달 무료</span> 월 ${p.ym}원꼴</p>`:`<p class="note">${c.note}</p>`}
  <p class="key">${p.key}</p>
  <ul class="ticks">${p.items.map(i=>`<li>${i}</li>`).join('')}</ul>
  ${member?(plan===p.id?'<span class="btn line" aria-disabled="true">지금 쓰는 요금제</span>':`<button class="btn ${p.id==='basic'?'':'line'}" data-plan="${p.id}">${p.name}로 바꿔 보기</button>`):`<a class="btn ${p.id==='basic'?'':'line'}" href="#join">한 달 무료로 시작</a>`}
@@ -1220,10 +1225,10 @@ function planCards(){
 }
 function plans(){
  const rows=[['볼 수 있는 스킬 수','주제별 3개','주제별 10개','제한 없음 (기준 통과 전부)'],['상세 설명','추천 대상 · 예시 1개 · 복사 문구','전부','전부'],['따라하기 영상','—','✓','✓'],['변동 알림','매달 요약','매주 월요일','매주 + 하루 먼저'],['검색','—','✓','✓'],['한국 맞춤 표시','✓','✓','✓'],['스킬북 제작 한국 업무 스킬','—','—','✓'],['내 가게 정보 기억','—','—','✓'],['사장님 마감 달력','—','—','✓'],['사장님 비서 (업종별 스킬 묶음)','—','—','✓'],['AI 커넥터','—','—','✓']];
- return `<h1>내게 맞는 요금제</h1><p class="lead">첫 달은 <b>기본</b>을 무료로 써 보고, 끝나기 전에 고르면 돼요. 언제든 바꾸거나 해지할 수 있어요.</p>
+ return `<h1>내게 맞는 요금제</h1><p class="lead">첫 달은 <b>프로</b>를 무료로 써 보고, 끝나기 전에 고르면 돼요. 언제든 바꾸거나 해지할 수 있어요.</p>
  ${planCards()}
  <h2>한눈에 비교</h2><div class="scroll"><table class="cmp"><thead><tr><th></th><th>라이트</th><th>기본</th><th>프로</th></tr></thead><tbody>${rows.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
- <div class="notice">1년 결제는 10달 값으로 12달을 써요. 라이트 39,000원 · 기본 69,000원 · 프로 99,000원. 1년 결제 중에도 요금제를 올릴 수 있고, 해지하면 남은 달만큼 돌려드려요.</div>`;
+ <div class="notice">1년 결제는 10달 값으로 12달을 써요. ${PLANS.map(P=>`${P.name} <s>${yDeal(P).full}원</s> → <b>${P.year}원</b> (${yDeal(P).save}원 할인)`).join(' · ')}. 1년 결제 중에도 요금제를 올릴 수 있고, 해지하면 남은 달만큼 돌려드려요.</div>`;
 }
 const AIP={};
 function aiPage(svc){

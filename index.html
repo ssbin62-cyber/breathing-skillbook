@@ -1304,11 +1304,12 @@ const MCP='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-mcp';
 let CONN,CONNMSG='';
 function loadConn(){CONN=null;fetch(MCP+'?fn=status',{headers:{Authorization:'Bearer '+SESSION.access_token}}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{CONN=j}).catch(()=>{CONN={error:1}}).then(()=>{if(location.hash==='#my')render()})}
 const urlBox=()=>`<p style="display:flex;gap:8px;align-items:center"><code style="flex:1;overflow-wrap:anywhere;padding:10px;border:2px solid var(--ink);border-radius:12px">${esc(MCP)}</code><button class="ibtn" data-copy>복사</button></p>`;
-function connHow(){return `<details><summary>Claude·ChatGPT에 연결하는 방법</summary>
+function connHow(){return `<details><summary>Claude·ChatGPT·Gemini에 연결하는 방법</summary>
  <p><a href="#guide" data-x="g">그림으로 보는 연결 안내</a></p>
  <h3>Claude (claude.ai 웹·데스크톱 앱, 무료 요금제도 1개까지 가능)</h3><ol class="plain"><li>왼쪽 메뉴의 <b>플러그인</b>을 눌러요.</li><li>오른쪽 위 <b>추가</b> → <b>커스텀 커넥터 추가</b>를 눌러요.</li><li>서버 URL에 위의 <b>커넥터 주소</b>를 붙여넣고, 이름은 <b>브리딩 스킬북</b>으로 해요. 로그인 방식이 <b>OAuth</b>로 저절로 잡히면 그대로 <b>추가</b>를 눌러요.</li><li>목록에서 브리딩 스킬북의 <b>연결</b>(Connect)을 누르면 스킬북 화면이 떠요. 로그인하고 <b>연결하기</b>를 눌러요.</li><li>새 대화에서 "쇼핑몰 상세페이지 만들 때 쓸 스킬 추천해 줘"처럼 물어보세요. 처음 한 번은 도구를 써도 되는지 물으면 <b>허용</b>을 눌러요.</li></ol>
- <h3>ChatGPT (웹) <small style="color:var(--sub);font-weight:500">시험 중</small></h3><ol class="plain"><li><b>설정</b> → <b>앱과 커넥터</b>(Apps & Connectors) → <b>고급 설정</b>에서 <b>개발자 모드</b>를 켜요.</li><li><b>만들기</b>(Create)를 눌러 이름에 <b>브리딩 스킬북</b>, 주소(MCP Server URL)에 위의 <b>커넥터 주소</b>를 넣고, 인증은 <b>OAuth</b>를 골라요.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>를 눌러요.</li></ol>
- <h3>Gemini · 다른 AI <small style="color:var(--sub);font-weight:500">시험 중</small></h3><p>Claude는 연결과 사용을 확인했어요. ChatGPT·Gemini는 같은 방식으로 만들어 두었지만 아직 실제로 시험하지 못했어요. 안 되면 문의해 주세요. "사용자 지정 커넥터"나 "MCP 서버"를 넣는 곳에 같은 주소를 넣고, 로그인 방식은 <b>OAuth</b>(자동)를 고르면 돼요.</p></details>`}
+ <h3>ChatGPT (웹) <small style="color:var(--sub);font-weight:500">시험 중</small></h3><p style="color:var(--sub)">유료 요금제, 컴퓨터 웹에서만 추가돼요.</p><ol class="plain"><li>chatgpt.com 왼쪽 메뉴 <b>플러그인</b> → <b>＋</b> → <b>사용자 지정 MCP 서버 추가</b>를 눌러요. (메뉴가 없으면 <b>설정 → 앱 → 고급 설정</b>에서 <b>개발자 모드</b>를 켜요)</li><li>이름에 <b>브리딩 스킬북</b>, MCP 서버 URL에 위의 <b>커넥터 주소</b>를 넣고, 인증은 <b>OAuth</b>를 골라 <b>만들기</b>.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>를 눌러요.</li></ol>
+ <h3>Gemini (웹) <small style="color:var(--sub);font-weight:500">시험 중</small></h3><p style="color:var(--sub)">Google 안내 기준 지금은 미국 거주 만 18세 이상 개인 계정만 돼요. 활동 기록을 켜 두세요.</p><ol class="plain"><li>gemini.google.com <b>설정</b> → <b>연결된 앱</b> → <b>맞춤 앱 추가</b>.</li><li>MCP 서버 URL에 위의 <b>커넥터 주소</b>를 넣고 <b>다음</b>.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>.</li></ol>
+ <p style="color:var(--sub)">Claude는 연결과 사용을 확인했어요. ChatGPT·Gemini는 같은 방식으로 만들어 두었지만 아직 실제로 시험하지 못했어요. 안 되면 문의해 주세요. 자세한 안내는 <a href="#guide">커넥터 연결 안내</a>에 있어요.</p></details>`}
 function connBox(){
  const pitch=`<p><b>Claude나 ChatGPT에게 "쇼핑몰 상세페이지에 쓸 스킬 뭐가 좋아?"라고 물으면, 스킬북의 이번 주 순위와 사용법으로 바로 답해요.</b></p>`;
  if(!SBC||!SESSION)return has('pro')?`<div class="notice">${pitch}로그인하면 AI에 연결할 수 있어요.</div>`:upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.');
@@ -1405,12 +1406,22 @@ function guide(){
    scr('브리딩 스킬북 · AI 연결',`<div class="m-card"><small>Claude에 스킬북을 연결할까요?</small><span class="m-btn m-hl">연결하기</span></div>`)),
   gstep(5,'하고 싶은 일을 말하면 스킬을 골라 바로 써요','새 대화에서 "스마트스토어 상세페이지 만들어 줘, 스킬북 스킬로"처럼 말하면, 스킬북이 맞는 스킬을 고르고 그 자리에서 불러와 일을 해요. 처음 한 번 <b>허용</b>을 눌러 주세요.',
    scr('새 대화',`<div class="m-chat me">스킬북 스킬로 신상품 상세페이지 만들어 줘</div><div class="m-chat ai">스킬북에서 1위 상세페이지 스킬을 불러왔어요. 사진과 가격을 알려 주세요.</div>`))];
- return `<h1>그림으로 따라 하는 연결 안내</h1><p class="lead">컴퓨터를 잘 몰라도 그림만 보고 따라 하면 돼요. 화면 그림은 이해를 돕는 간단한 그림이라, 실제 화면과 글자가 조금 다를 수 있어요.</p>
+ return `<h1>그림으로 따라 하는 연결 안내</h1><p class="links-inline">바로 가기: <a href="#guide" onclick="event.preventDefault();document.getElementById('g-a').scrollIntoView({behavior:'smooth'})">Claude</a> · <a href="#guide" onclick="event.preventDefault();document.getElementById('g-b').scrollIntoView({behavior:'smooth'})">ChatGPT</a> · <a href="#guide" onclick="event.preventDefault();document.getElementById('g-g').scrollIntoView({behavior:'smooth'})">Gemini</a> · <a href="#guide" onclick="event.preventDefault();document.getElementById('g-c').scrollIntoView({behavior:'smooth'})">개발자용</a></p><p class="lead">컴퓨터를 잘 몰라도 그림만 보고 따라 하면 돼요. 화면 그림은 이해를 돕는 간단한 그림이라, 실제 화면과 글자가 조금 다를 수 있어요.</p>
  <div class="notice"><b>스킬은 따로 내려받거나 설치하지 않아요.</b> 커넥터 하나만 연결하면, AI가 일할 때마다 스킬북에서 맞는 스킬을 그때그때 불러와 써요. 그래서 늘 최신 스킬과 순위가 반영되고, 회원 기간이 끝나면 스킬북 스킬도 바로 멈춰요.</div>
  <h2 id="g-a">Claude에 스킬북 연결하기 <small class="gsm">약 2분</small></h2><p><b>커넥터 주소</b></p>${urlBox()}<ol class="guide">${A.join('')}</ol>
  <p><a class="btn" href="${member?'#my':'#join'}">${member?'내 정보에서 연결된 AI 보기':'무료로 시작하기'}</a></p>
- <p style="color:var(--sub)">ChatGPT 연결 방법은 <a href="${member?'#my':'#join'}">내 정보 → AI 커넥터</a>의 '연결하는 방법'에 있어요. 스킬 화면에 <b>Claude 앱에 기본 탑재</b>라고 적힌 스킬은 Claude에 원래 들어 있어서, 설정 → 기능에서 <b>코드 실행과 파일 만들기</b>만 켜면 돼요.</p>
- <h2 id="g-c">개발자용 (Claude Code)</h2><p>터미널에서 아래 한 줄로 연결하고, Claude Code 안에서 <b>/mcp</b> → 브리딩 스킬북 → <b>Authenticate</b>를 눌러 스킬북에 로그인해요.</p><pre class="cmd">claude mcp add --transport http breathing-skillbook ${esc(MCP)}</pre>
+ <p style="color:var(--sub)">스킬 화면에 <b>Claude 앱에 기본 탑재</b>라고 적힌 스킬은 Claude에 원래 들어 있어서, 설정 → 기능에서 <b>코드 실행과 파일 만들기</b>만 켜면 돼요.</p>
+ <h2 id="g-b">ChatGPT에 연결하기 <small class="gsm">시험 중</small></h2>
+ <div class="notice">스킬북은 Claude와 같은 방식(커스텀 MCP 커넥터, OAuth)으로 ChatGPT 연결을 만들어 두었지만, <b>아직 직접 시험하지 못했어요.</b> 안 되면 <a href="#ask">문의하기</a>로 알려 주세요.</div>
+ <p><b>조건</b>: ChatGPT <b>유료 요금제</b>이고, 컴퓨터 웹(chatgpt.com)에서만 추가할 수 있어요. 요금제마다 쓸 수 있는 범위가 달라서 Business·Enterprise·Edu는 모든 기능을, Pro는 읽기 기능만 쓸 수 있다고 알려져 있어요. Plus는 계정에 따라 메뉴가 보이지 않을 수 있어요. (2026년 12월 기준이에요. ChatGPT 메뉴 이름은 자주 바뀌어요)</p>
+ <ol class="plain"><li>위의 <b>커넥터 주소</b>를 복사해요.</li><li>chatgpt.com 왼쪽 메뉴 <b>플러그인</b> → <b>＋</b> → <b>사용자 지정 MCP 서버 추가</b>를 눌러요. 이 메뉴가 없으면 <b>설정 → 앱 → 고급 설정</b>에서 <b>개발자 모드</b>를 켜 보세요.</li><li>이름은 <b>브리딩 스킬북</b>, MCP 서버 URL에 복사한 주소를 넣고, 인증은 <b>OAuth</b>를 골라 <b>만들기</b>를 눌러요.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>를 눌러요.</li><li>새 채팅에서 "스킬북으로 ○○ 해 줘"라고 말해요. 스킬북을 안 쓰면 입력창의 <b>＋</b>에서 브리딩 스킬북을 골라 주세요.</li></ol>
+ <h2 id="g-g">Gemini에 연결하기 <small class="gsm">시험 중</small></h2>
+ <div class="notice">Gemini 연결도 같은 방식으로 만들어 두었지만 <b>아직 직접 시험하지 못했어요.</b> 그리고 Google 안내 기준으로 지금은 <b>미국에 사는 만 18세 이상, 개인 Google 계정</b>에서만 맞춤 앱을 추가할 수 있어서, 한국 계정에서는 메뉴가 보이지 않을 수 있어요.</div>
+ <p><b>조건</b>: Gemini 앱 <b>활동 기록</b>이 켜져 있어야 해요. 추가는 컴퓨터 웹(gemini.google.com)에서만 되고, 한 번 연결하면 폰 Gemini 앱에서도 써요.</p>
+ <ol class="plain"><li>위의 <b>커넥터 주소</b>를 복사해요.</li><li>gemini.google.com 왼쪽 아래 <b>설정</b> → <b>연결된 앱</b>을 열어요. (안 보이면 <b>개인 맞춤</b> 안에 있을 수 있어요)</li><li>맞춤 앱 칸의 <b>맞춤 앱 추가</b>를 누르고, MCP 서버 URL에 복사한 주소를 넣고 <b>다음</b>을 눌러요.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>를 눌러요.</li><li>"스킬북으로 ○○ 해 줘"라고 말해요.</li></ol>
+ <h2 id="g-c">개발자용 (Claude Code · Codex · Gemini CLI)</h2><p>터미널에서 아래 한 줄로 연결하고, Claude Code 안에서 <b>/mcp</b> → 브리딩 스킬북 → <b>Authenticate</b>를 눌러 스킬북에 로그인해요.</p><pre class="cmd">claude mcp add --transport http breathing-skillbook ${esc(MCP)}</pre>
+ <p><b>Codex CLI</b> <small class="gsm">시험 중</small>: 아래처럼 추가한 뒤 <b>codex mcp login breathing-skillbook</b>으로 스킬북에 로그인해요.</p><pre class="cmd">codex mcp add breathing-skillbook --url ${esc(MCP)}</pre>
+ <p><b>Gemini CLI</b> <small class="gsm">시험 중</small>: 아래처럼 추가한 뒤 Gemini CLI 안에서 <b>/mcp auth breathing-skillbook</b>으로 로그인해요. Gemini 웹의 지역 제한과 상관없이 쓸 수 있어요.</p><pre class="cmd">gemini mcp add --transport http breathing-skillbook ${esc(MCP)}</pre>
  <p style="color:var(--sub)">막히면 이 페이지 주소를 Claude에게 보여 주고 "이대로 연결하는 법 알려 줘"라고 물어봐도 돼요.</p>`;
 }
 // ===== 스킬 커뮤니티: 사용법·아이디어·질문 (읽기는 누구나, 쓰기는 로그인 회원) =====

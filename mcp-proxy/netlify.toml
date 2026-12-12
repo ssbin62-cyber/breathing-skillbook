@@ -1,0 +1,11 @@
+# 스킬북 AI 커넥터 중계: https://mcp.sollabs.kr/* → Supabase 엣지함수 skillbook-mcp
+# Netlify에서 이 저장소를 가져올 때 Base directory를 mcp-proxy 로 지정한다. 빌드 명령은 없다.
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/*"
+  to = "https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-mcp/:splat"
+  status = 200
+  force = true
+  headers = {X-Skillbook-Via = "mcp.sollabs.kr"}

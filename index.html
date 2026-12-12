@@ -1356,9 +1356,10 @@ function my(){
  ${myFoot()}`;
 }
 const MCP='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-mcp';
+const MCPU=()=>(CONN&&CONN.url)||MCP;
 let CONN,CONNMSG='';
 function loadConn(){CONN=null;fetch(MCP+'?fn=status',{headers:{Authorization:'Bearer '+SESSION.access_token}}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{CONN=j}).catch(()=>{CONN={error:1}}).then(()=>{if(location.hash==='#my')render()})}
-const urlBox=()=>`<p style="display:flex;gap:8px;align-items:center"><code style="flex:1;overflow-wrap:anywhere;padding:10px;border:2px solid var(--ink);border-radius:12px">${esc(MCP)}</code><button class="ibtn" data-copy>복사</button></p>`;
+const urlBox=()=>`<p style="display:flex;gap:8px;align-items:center"><code style="flex:1;overflow-wrap:anywhere;padding:10px;border:2px solid var(--ink);border-radius:12px">${esc(MCPU())}</code><button class="ibtn" data-copy>복사</button></p>`;
 function connHow(){return `<details><summary>Claude·ChatGPT·Gemini에 연결하는 방법</summary>
  <p><a href="#guide" data-x="g">그림으로 보는 연결 안내</a></p>
  <h3>Claude (claude.ai 웹·데스크톱 앱, 무료 요금제도 1개까지 가능)</h3><ol class="plain"><li>왼쪽 메뉴의 <b>플러그인</b>을 눌러요.</li><li>오른쪽 위 <b>추가</b> → <b>커스텀 커넥터 추가</b>를 눌러요.</li><li>서버 URL에 위의 <b>커넥터 주소</b>를 붙여넣고, 이름은 <b>브리딩 스킬북</b>으로 해요. 로그인 방식이 <b>OAuth</b>로 저절로 잡히면 그대로 <b>추가</b>를 눌러요.</li><li>목록에서 브리딩 스킬북의 <b>연결</b>(Connect)을 누르면 스킬북 화면이 떠요. 로그인하고 <b>연결하기</b>를 눌러요.</li><li>새 대화에서 "쇼핑몰 상세페이지 만들 때 쓸 스킬 추천해 줘"처럼 물어보세요. 처음 한 번은 도구를 써도 되는지 물으면 <b>허용</b>을 눌러요.</li></ol>
@@ -1475,9 +1476,9 @@ function guide(){
  <div class="notice">Gemini 연결도 같은 방식으로 만들어 두었지만 <b>아직 직접 시험하지 못했어요.</b> 그리고 Google 안내 기준으로 지금은 <b>미국에 사는 만 18세 이상, 개인 Google 계정</b>에서만 맞춤 앱을 추가할 수 있어서, 한국 계정에서는 메뉴가 보이지 않을 수 있어요.</div>
  <p><b>조건</b>: Gemini 앱 <b>활동 기록</b>이 켜져 있어야 해요. 추가는 컴퓨터 웹(gemini.google.com)에서만 되고, 한 번 연결하면 폰 Gemini 앱에서도 써요.</p>
  <ol class="plain"><li>위의 <b>커넥터 주소</b>를 복사해요.</li><li>gemini.google.com 왼쪽 아래 <b>설정</b> → <b>연결된 앱</b>을 열어요. (안 보이면 <b>개인 맞춤</b> 안에 있을 수 있어요)</li><li>맞춤 앱 칸의 <b>맞춤 앱 추가</b>를 누르고, MCP 서버 URL에 복사한 주소를 넣고 <b>다음</b>을 눌러요.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>를 눌러요.</li><li>"스킬북으로 ○○ 해 줘"라고 말해요.</li></ol>
- <h2 id="g-c">개발자용 (Claude Code · Codex · Gemini CLI)</h2><p>터미널에서 아래 한 줄로 연결하고, Claude Code 안에서 <b>/mcp</b> → 브리딩 스킬북 → <b>Authenticate</b>를 눌러 스킬북에 로그인해요.</p><pre class="cmd">claude mcp add --transport http breathing-skillbook ${esc(MCP)}</pre>
- <p><b>Codex CLI</b> <small class="gsm">시험 중</small>: 아래처럼 추가한 뒤 <b>codex mcp login breathing-skillbook</b>으로 스킬북에 로그인해요.</p><pre class="cmd">codex mcp add breathing-skillbook --url ${esc(MCP)}</pre>
- <p><b>Gemini CLI</b> <small class="gsm">시험 중</small>: 아래처럼 추가한 뒤 Gemini CLI 안에서 <b>/mcp auth breathing-skillbook</b>으로 로그인해요. Gemini 웹의 지역 제한과 상관없이 쓸 수 있어요.</p><pre class="cmd">gemini mcp add --transport http breathing-skillbook ${esc(MCP)}</pre>
+ <h2 id="g-c">개발자용 (Claude Code · Codex · Gemini CLI)</h2><p>터미널에서 아래 한 줄로 연결하고, Claude Code 안에서 <b>/mcp</b> → 브리딩 스킬북 → <b>Authenticate</b>를 눌러 스킬북에 로그인해요.</p><pre class="cmd">claude mcp add --transport http breathing-skillbook ${esc(MCPU())}</pre>
+ <p><b>Codex CLI</b> <small class="gsm">시험 중</small>: 아래처럼 추가한 뒤 <b>codex mcp login breathing-skillbook</b>으로 스킬북에 로그인해요.</p><pre class="cmd">codex mcp add breathing-skillbook --url ${esc(MCPU())}</pre>
+ <p><b>Gemini CLI</b> <small class="gsm">시험 중</small>: 아래처럼 추가한 뒤 Gemini CLI 안에서 <b>/mcp auth breathing-skillbook</b>으로 로그인해요. Gemini 웹의 지역 제한과 상관없이 쓸 수 있어요.</p><pre class="cmd">gemini mcp add --transport http breathing-skillbook ${esc(MCPU())}</pre>
  <p style="color:var(--sub)">막히면 이 페이지 주소를 Claude에게 보여 주고 "이대로 연결하는 법 알려 줘"라고 물어봐도 돼요.</p>`;
 }
 // ===== 스킬 커뮤니티: 사용법·아이디어·질문 (읽기는 누구나, 쓰기는 로그인 회원) =====

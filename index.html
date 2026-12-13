@@ -33,7 +33,7 @@ a{color:inherit}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-size:18px;font-weight:900;cursor:pointer;text-decoration:none}
 .ask-ex{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ask-ex .ibtn{min-height:40px;font-size:14px;font-weight:600}
 .heard{margin:16px 0 0;color:var(--sub)}.heard .chip{display:inline-block;margin:2px}
-.msearch{display:flex;gap:8px;margin:16px 0 4px}.msearch input{flex:1;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:17px}.msearch .ibtn{min-height:48px;background:var(--ink);color:var(--bg)}
+.msearch{display:flex;gap:8px;margin:16px 0 4px}.poph{margin:14px 0 0;font-size:14px;font-weight:700;color:var(--sub)}.pop{margin-top:6px}.pop span{display:contents}.pop .ibtn .pr{margin:0 7px 0 0;min-width:1.2em;color:var(--sub)}.pop .ibtn .pr.t3{color:var(--red)}.qrow{margin:0}.qrow input{min-width:0}.qrow .ibtn{min-height:54px;padding:0 22px;font-size:17px;flex:none}.msearch input{flex:1;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-size:17px}.msearch .ibtn{min-height:48px;background:var(--ink);color:var(--bg)}
 .btn.line{background:var(--bg);color:var(--ink);border:2px solid var(--ink)}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 h1{font-size:clamp(30px,8vw,44px);line-height:1.15;margin:22px 0 10px;text-wrap:balance;font-weight:900}
@@ -1226,9 +1226,22 @@ function search(){
  if(!member)return `<h1>검색</h1><p class="lead">하고 싶은 일을 적으면 맞는 스킬을 찾아줘요.</p>`+lockBox();
  if(!has('basic'))return `<h1>검색</h1><p class="lead">하고 싶은 일을 적으면 맞는 스킬을 찾아줘요.</p>`+upBox('basic','하고 싶은 일로 검색하는 기능은 기본 요금제부터 쓸 수 있어요.');
  return `<h1>하고 싶은 일로 찾기</h1><p class="lead">말하듯이 적어 보세요. 낱말을 알아듣고 비슷한 말까지 넓혀서, 가장 잘 맞는 스킬 3개부터 골라 드려요.</p>
- <form id="sf" role="search"><label class="f" for="q">무엇을 하고 싶으세요?</label><input id="q" type="search" enterkeyhint="search" placeholder="예: 블로그 글 쓰고 싶어요" autocomplete="off"></form>
- <div class="ask-ex" aria-label="이렇게 적어 보세요">${ASK_EX.map(x=>`<button type="button" class="ibtn" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+ <form id="sf" role="search"><label class="f" for="q">무엇을 하고 싶으세요?</label><div class="msearch qrow"><input id="q" type="search" enterkeyhint="search" placeholder="예: 블로그 글 쓰고 싶어요" autocomplete="off"><button class="ibtn" type="submit">찾기</button></div></form>
+ <div id="popbox">${popHtml()}</div>
  <div id="sr"></div>`;
+}
+// 이번 주 인기 검색어 (엣지 fn=popular, 10분 캐시). 5개가 안 모이면 예시 버튼을 그대로 보여 준다.
+let POP=null;
+function popHtml(){
+ if(POP&&POP.length>=5)return `<p class="poph">이번 주 인기 검색어</p><div class="ask-ex pop" role="list" aria-label="이번 주 인기 검색어">${POP.map((x,i)=>`<span role="listitem"><button type="button" class="ibtn" data-ask="${esc(x.q)}"><b class="num pr${i<3?' t3':''}">${i+1}</b>${esc(x.q)}</button></span>`).join('')}</div>`;
+ return `<div class="ask-ex" aria-label="이렇게 적어 보세요">${ASK_EX.map(x=>`<button type="button" class="ibtn" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+}
+function loadPop(){
+ if(POP||loadPop.busy)return;loadPop.busy=1;
+ fetch(API+'?fn=popular').then(r=>r.ok?r.json():null).then(j=>{
+  POP=(j&&Array.isArray(j.items)?j.items:[]).filter(x=>x&&typeof x.q==='string'&&x.q.trim()).slice(0,10);
+  const b=document.getElementById('popbox');if(b&&POP.length>=5)b.innerHTML=popHtml();
+ }).catch(()=>{}).finally(()=>{loadPop.busy=0});
 }
 // 찾는 스킬이 없을 때: 요청하면 그 자리에서 GitHub에서 찾아 안전 검사 후 스킬북에 넣는다 (엣지함수 skillbook-request)
 const REQ='https://pqqkugazcwmscwcoviww.supabase.co/functions/v1/skillbook-request';
@@ -1251,16 +1264,17 @@ function runRequest(btn){
   o.innerHTML=`<h2 style="margin-top:20px">요청해서 찾은 스킬 <span class="num">${items.length}</span>개</h2><p style="color:var(--sub);font-size:14px">${nw?`<b style="color:var(--ink)">${nw}개는 방금 스킬북에 새로 들어왔어요.</b> `:''}안전 검사를 통과한 스킬만 넣었어요.${held?` 검사에 걸린 ${held}개는 넣지 않고 따로 검토해요.`:''}${left}</p><ol class="stations" style="--c:var(--ink)">${items.map((c,k)=>whCard(fromCard(c),k+1).replace('<a class="nm"',c.fresh?'<span class="chip new" style="margin-bottom:4px">방금 추가</span><br><a class="nm"':'<a class="nm"')).join('')}</ol>`;
  }).catch(()=>{btn.disabled=false;btn.textContent='다시 요청하기';o.innerHTML='<p class="msg err" style="margin:12px 0 0">연결이 끊겼어요. 잠시 뒤 다시 해 주세요.</p>'});
 }
-function runSearch(q){
+function runSearch(q,now){
  const box=document.getElementById('sr');if(!box)return;
+ const my=runSearch.n=(runSearch.n||0)+1;clearTimeout(runSearch.t);
  const words=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
  if(!words.length){box.innerHTML='';return}
  const hits=SK.filter(s=>{const d=DETAIL[s.name];const hay=(s.name+' '+s.ko+' '+topicOf(s.topic).name+' '+(d?d.who.join(' ')+d.ex.flat().join(' '):'')).toLowerCase();return words.every(w=>hay.includes(w))});
  if(LIVE){
   const cap=has('pro')?300:20;
-  clearTimeout(runSearch.t);box.innerHTML='<p>찾는 중이에요<span class="ld" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>';
-  runSearch.t=setTimeout(()=>{rpc('skillbook_find',{p_q:q.trim(),p_limit:cap}).then(r=>{
-   if(document.getElementById('q')?.value!==q)return;
+  box.innerHTML='<p>찾는 중이에요<span class="ld" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>';
+  runSearch.t=setTimeout(()=>{Promise.race([rpc('skillbook_find',{p_q:q.trim(),p_limit:cap}),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),15000))]).then(r=>{
+   if(my!==runSearch.n)return;
    const seenN=new Set(),items=(r&&Array.isArray(r.items)?r.items:[]).filter(c=>{const n=String(c.name||'').toLowerCase();if(seenN.has(n))return false;seenN.add(n);return true});const wl=items.map(c=>({...fromCard(c),hits:+c.hits||0,matched:Array.isArray(c.matched)?c.matched.map(String):[],ranked:!!c.ranked}));
    const words=(r&&Array.isArray(r.words)?r.words:[]).map(String);
    logSearch(q,wl.length);
@@ -1272,7 +1286,7 @@ function runSearch(q){
     <h2>가장 잘 맞는 3개</h2><ol class="stations best" style="--c:var(--ink)">${best.map((x,k)=>card(x,k+1,true)).join('')}</ol>
     ${rest.length?`<h2>더 찾은 스킬 <span class="num">${rest.length}</span>개</h2><ol class="stations" style="--c:var(--line)">${rest.map((x,k)=>card(x,k+4,false)).join('')}</ol>`:''}
     ${wl.length>=cap&&!has('pro')?`<p style="color:var(--sub)">프로 요금제는 더 많이 볼 수 있어요.</p>`:''}${reqBox(q)}`;
-  }).catch(()=>{box.innerHTML='<div class="notice">검색하지 못했어요. 잠시 뒤 다시 해 주세요.</div>'})},450);
+  }).catch(()=>{if(my===runSearch.n)box.innerHTML='<div class="notice">검색하지 못했어요. 찾기 버튼을 눌러 다시 해 주세요.</div>'})},now?0:450);
   return;
  }
  const wh=whAll().filter(s=>{const hay=(s.name+' '+s.ko+' '+s.topic).toLowerCase();return words.every(w=>hay.includes(w))});
@@ -2338,6 +2352,7 @@ function render(){
  if(/^(idx|wh|i-|w-)/.test(h))html=`<form id="ms" role="search" class="msearch"><input id="mq" type="search" enterkeyhint="search" placeholder="스킬 검색 (예: 상세페이지, 경쟁사)" aria-label="스킬 검색" autocomplete="off"><button class="ibtn" type="submit">검색</button></form>`+html;
  V.innerHTML=html;
  fillAds();
+ if(h==='search'&&document.getElementById('popbox'))loadPop();
  if(h==='search'&&PENDQ){const q=document.getElementById('q');if(q){q.value=PENDQ;runSearch(PENDQ)}PENDQ=''}
  if(SESSION&&member&&MEST===undefined)meLoad();
  logPage(h);
@@ -2363,6 +2378,7 @@ V.addEventListener('click',e=>{
 });
 V.addEventListener('submit',e=>{
  e.preventDefault();
+ if(e.target.id==='sf'){const q=document.getElementById('q');if(q){runSearch(q.value,1);if(matchMedia('(pointer:coarse)').matches)q.blur()}return}
  if(e.target.id==='ms'){const v=document.getElementById('mq').value.trim();PENDQ=v;if(location.hash==='#search')render();else location.hash='search';return}
  if(e.target.id==='ef'){
   const em=document.getElementById('em').value.trim(),m=document.getElementById('jm'),btn=document.getElementById('eb');
@@ -2407,7 +2423,7 @@ V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data
  .then(r=>r.ok?r.json():null).then(j=>{if(j)VOTES[+b.dataset.vid]=j}).catch(()=>{}).then(()=>render())});
 V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-jump]');if(!b)return;e.preventDefault();const t=document.getElementById(b.dataset.jump);if(t)t.scrollIntoView({behavior:'smooth'})});
 V.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('[data-req]');if(r)runRequest(r)});
-V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const q=document.getElementById('q');if(q){q.value=b.dataset.ask;runSearch(q.value);q.focus()}else{PENDQ=b.dataset.ask;location.hash='search'}});
+V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ask]');if(!b)return;const q=document.getElementById('q');if(q){q.value=b.dataset.ask;runSearch(q.value,1);q.focus()}else{PENDQ=b.dataset.ask;location.hash='search'}});
 window.addEventListener('hashchange',render);
 // 폰에서 글자 입력 중(키보드가 올라온 동안)에는 아래 탭 메뉴를 숨겨 입력칸을 가리지 않게
 {const typing=e=>{const t=e.target;return t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|range|file)$/.test(t.type)))};document.addEventListener('focusin',e=>{if(!typing(e))return;document.body.classList.add('kb');const t=e.target;if(/^(q|mq)$/.test(t.id)&&matchMedia('(max-width:700px)').matches)setTimeout(()=>{const hd=document.querySelector('header');const y=t.getBoundingClientRect().top+scrollY-(hd?hd.offsetHeight:0)-48;if(y>scrollY+4)scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},280)});document.addEventListener('focusout',e=>{if(typing(e))setTimeout(()=>{if(!typing({target:document.activeElement}))document.body.classList.remove('kb')},60)})}

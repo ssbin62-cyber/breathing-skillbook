@@ -565,6 +565,7 @@ setTimeout(window.sbSplashHide,5000);})();
   <a class="ibtn" id="acct" href="#join">무료 시작</a>
 </div></header>
 <main class="wrap" id="view" style="padding-bottom:24px"></main>
+<div class="wrap" id="gad" aria-live="off"></div>
 <footer class="wrap" id="foot"></footer>
 <nav class="tabbar" aria-label="메뉴"><a href="#idx" data-tab="idx" style="--c:var(--red)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span><span>지수</span></a><a href="#wh" data-tab="wh" style="--c:var(--blue)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg></span><span>창고</span></a><a href="#search" data-tab="search" style="--c:var(--amber)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span>검색</span></a><a href="#cm" data-tab="cm" style="--c:var(--green)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><span>커뮤니티</span></a><a href="#join" data-tab="acct" style="--c:var(--ink)" id="acct2"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span>무료 시작</span></a></nav>
 
@@ -1806,15 +1807,33 @@ function adCard(a,preview){
  <a class="btn line" href="${esc(a.link)}" target="_blank" rel="sponsored noopener"${preview?'':` data-adid="${+a.id}"`}>자세히 보기</a>
  <p class="adwhy">이 스킬 주제에 맞춰 고른 광고예요. 회원님 정보로 고르지 않아요. <a href="terms.html#ad">광고 기준</a> · 기본·프로 요금제에는 광고가 없어요</p></aside>`;
 }
+// 구글 광고(애드센스): 직접 받은 광고가 없는 화면에만, 같은 사람들(비회원·요금제 없는 회원·라이트)에게만.
+// 게시자 ID(ca-pub-…)와 광고 단위 번호를 넣기 전에는 꺼져 있다. 맞춤형이 아닌 광고로만 요청한다(requestNonPersonalizedAds).
+// 화면이 다시 그려져도 광고가 새로 요청되지 않게 #view 바깥의 #gad 칸에 두고, 주소(화면)가 바뀔 때만 새로 만든다.
+const ADSENSE={client:'',slot:''};
+function gadClear(){const g=document.getElementById('gad');if(g&&g.firstChild){g.innerHTML='';g.dataset.h=''}}
+function gadShow(hh){
+ const g=document.getElementById('gad');if(!g||!/^ca-pub-\d{10,20}$/.test(ADSENSE.client)||!/^\d{5,20}$/.test(ADSENSE.slot))return;
+ if(g.dataset.h===hh&&g.firstChild)return;
+ g.dataset.h=hh;
+ g.innerHTML=`<aside class="adcard" aria-label="광고"><p class="adtop"><span class="adlbl">광고</span><b>Google 광고</b></p><ins class="adsbygoogle" style="display:block;min-height:100px" data-ad-client="${ADSENSE.client}" data-ad-slot="${ADSENSE.slot}" data-ad-format="auto" data-full-width-responsive="true"></ins><p class="adwhy">구글이 보여 주는 광고예요. 맞춤형이 아닌 광고로만 요청하고, 스킬북 회원 정보는 구글에 넘기지 않아요. <a href="terms.html#ad">광고 기준</a> · 기본·프로 요금제에는 광고가 없어요</p></aside>`;
+ const A=window.adsbygoogle=window.adsbygoogle||[];A.requestNonPersonalizedAds=1;
+ if(!gadShow.l){gadShow.l=1;const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADSENSE.client;document.head.appendChild(sc)}
+ try{A.push({})}catch(e){}
+}
 function fillAds(){
- const els=V.querySelectorAll('.adslot');if(!els.length)return;
+ const els=V.querySelectorAll('.adslot'),hh=location.hash;
+ const g=document.getElementById('gad');if(g&&g.dataset.h&&g.dataset.h!==hh)gadClear();
+ if(!els.length){gadClear();return}
  for(let i=1;i<els.length;i++)els[i].remove();
- const el=els[0];if(adOff()){el.remove();return}
- const tp=el.dataset.adtp||'',C=fillAds.c||(fillAds.c={}),S=fillAds.s||(fillAds.s=new Set()),k=(SESSION?'u:':'a:')+tp,hh=location.hash;
- const show=a=>{if(!el.isConnected||location.hash!==hh)return;if(!a||adOff()){el.remove();return}
-  el.innerHTML=adCard(a);const ik=hh+'|'+a.id;if(!S.has(ik)){S.add(ik);adEv(a.id,'imp')}};
+ const el=els[0];if(adOff()){el.remove();gadClear();return}
+ const tp=el.dataset.adtp||'',C=fillAds.c||(fillAds.c={}),S=fillAds.s||(fillAds.s=new Set()),k=(SESSION?'u:':'a:')+tp;
+ const show=a=>{if(!el.isConnected||location.hash!==hh)return;
+  if(a==='free'||adOff()){el.remove();gadClear();return}
+  if(!a){el.remove();gadShow(hh);return}
+  gadClear();el.innerHTML=adCard(a);const ik=hh+'|'+a.id;if(!S.has(ik)){S.add(ik);adEv(a.id,'imp')}};
  if(k in C){if(C[k]!==null&&typeof C[k].then==='function')C[k].then(show);else show(C[k]);return}
- C[k]=fetch(DESK+'?fn=ad&topic='+encodeURIComponent(tp),{headers:SESSION?{Authorization:'Bearer '+SESSION.access_token}:{}}).then(r=>r.ok?r.json():{}).then(j=>(C[k]=j&&j.ad||null)).catch(()=>(C[k]=null));
+ C[k]=fetch(DESK+'?fn=ad&topic='+encodeURIComponent(tp),{headers:SESSION?{Authorization:'Bearer '+SESSION.access_token}:{}}).then(r=>r.ok?r.json():{}).then(j=>(C[k]=j&&j.free?'free':j&&j.ad||null)).catch(()=>(C[k]=null));
  C[k].then(show);
 }
 V.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-adid]');if(a)adEv(+a.dataset.adid,'click')});

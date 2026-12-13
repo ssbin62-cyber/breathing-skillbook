@@ -2,6 +2,8 @@
 // 누구나:
 //   POST ?fn=ev    {vid, kind, v?, n?, meta?}        이용 기록 (visit, page, search, login). 브라우저당 하루 600건까지
 //   POST ?fn=ask   {kind, body, email?, page?, hp?}  문의 보내기 (로그인했으면 회원 메일로). IP당 하루 5건, 전체 하루 300건
+//   GET  ?fn=ad&topic=..           스킬 주제에 맞는 광고 하나 (sql/ads.sql). 기본·프로·체험·관리자는 늘 {ad:null}
+//   POST ?fn=adev  {id, kind}      광고 노출(imp)·클릭(click) 수 세기. 누가 봤는지는 남기지 않음
 // 로그인한 회원:
 //   GET  ?fn=hello                 관리자인지 + 답변 온 문의 수 (사이트가 로그인 뒤 한 번 부름)
 //   GET  ?fn=myasks                내가 보낸 문의와 답변 (부르면 답변 읽음 처리)
@@ -9,6 +11,8 @@
 //   GET  ?fn=stats&days=7|30|90    이용 통계 (sql/admin_desk.sql admin_stats)
 //   GET  ?fn=asks&status=new|done|spam|all
 //   POST ?fn=reply  {id, reply?, status?}   답변 저장(회원은 사이트 '내 문의'에서 봄) · 상태 바꾸기
+//   GET  ?fn=ads                   광고 목록 + 노출·클릭 수 (전체, 최근 30일)
+//   POST ?fn=adsave {id?, advertiser, title, body, link, image?, topics[], code?, starts_on?, ends_on?, active}  광고 넣기·고치기
 import postgres from "npm:postgres@3.4.4";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
@@ -105,6 +109,35 @@ Deno.serve(async (req) => {
       return out({ ok: true, id: r.id });
     }
 
+    // ── 광고 (사이트 화면에만. AI 커넥터에는 넣지 않는다) ──
+    if (fn === "ad") {
+      const user = await userOf(req);
+      if (user) {
+        const [f] = await sql`select skillbook.ad_free(${user.id}::uuid) as f`;
+        if (f.f === true) return out({ ad: null, free: true });
+      }
+      const topic = clip(u.searchParams.get("topic"), 60);
+      const [ad] = await sql`select id, advertiser, title, body, link, image, code from skillbook.ads
+        where active and starts_on <= (now() at time zone 'Asia/Seoul')::date
+          and (ends_on is null or ends_on >= (now() at time zone 'Asia/Seoul')::date)
+          and (cardinality(topics) = 0 or ${topic}::text = any(topics))
+        order by (${topic}::text = any(topics)) desc, random() limit 1`;
+      return out({ ad: ad ?? null });
+    }
+    if (fn === "adev") {
+      if (req.method !== "POST") return out({ error: "POST만 돼요" }, 405);
+      const b = await req.json().catch(() => ({}));
+      const id = Number(b?.id);
+      const kind = b?.kind === "click" ? "click" : b?.kind === "imp" ? "imp" : "";
+      if (!Number.isSafeInteger(id) || id <= 0 || !kind) return out({ ok: false }, 400);
+      const c = kind === "click" ? 1 : 0, i = kind === "imp" ? 1 : 0;
+      const [r] = await sql`insert into skillbook.ad_events (ad_id, day, imps, clicks)
+        select id, (now() at time zone 'Asia/Seoul')::date, ${i}::int, ${c}::int from skillbook.ads where id = ${id} and active
+        on conflict (ad_id, day) do update set imps = skillbook.ad_events.imps + excluded.imps, clicks = skillbook.ad_events.clicks + excluded.clicks
+        returning ad_id`;
+      return out({ ok: !!r });
+    }
+
     // ── 여기부터 로그인 필요 ──
     const user = await userOf(req);
     if (!user) return out({ error: "로그인이 필요해요" }, 401);
@@ -176,7 +209,45 @@ Deno.serve(async (req) => {
         from skillbook.autopost a where a.id = 1`;
       return out({ ...r, ai_key: (Deno.env.get("ANTHROPIC_API_KEY") ?? "").trim().startsWith("sk-ant-") });
     }
-    return out({ error: "fn은 ev, ask, hello, myasks, stats, asks, reply, autopost 중 하나예요" }, 400);
+    if (fn === "ads") {
+      const rows = await sql`select a.*,
+          coalesce(sum(e.imps), 0)::int as imps, coalesce(sum(e.clicks), 0)::int as clicks,
+          coalesce(sum(e.imps) filter (where e.day > (now() at time zone 'Asia/Seoul')::date - 30), 0)::int as imps30,
+          coalesce(sum(e.clicks) filter (where e.day > (now() at time zone 'Asia/Seoul')::date - 30), 0)::int as clicks30
+        from skillbook.ads a left join skillbook.ad_events e on e.ad_id = a.id
+        group by a.id order by a.active desc, a.created_at desc limit 200`;
+      return out({ items: rows });
+    }
+    if (fn === "adsave") {
+      if (req.method !== "POST") return out({ error: "POST만 돼요" }, 405);
+      const b = await req.json().catch(() => ({}));
+      const id = b?.id == null ? null : Number(b.id);
+      if (id !== null && (!Number.isSafeInteger(id) || id <= 0)) return out({ error: "광고 번호가 이상해요" }, 400);
+      const active = b?.active !== false;
+      if (id !== null && b?.only_active) {
+        const [r] = await sql`update skillbook.ads set active = ${active}, updated_at = now() where id = ${id} returning id`;
+        return r ? out({ ok: true }) : out({ error: "없는 광고예요" }, 404);
+      }
+      const advertiser = clip(b?.advertiser, 40), title = clip(b?.title, 40), body = clip(b?.body, 120);
+      const link = clip(b?.link, 500), image = clip(b?.image, 500) || null, code = clip(b?.code, 30) || null;
+      const topics = (Array.isArray(b?.topics) ? b.topics : []).map((t: unknown) => clip(t, 60)).filter(Boolean).slice(0, 30);
+      const day = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+      const starts = day(b?.starts_on), ends = day(b?.ends_on);
+      if (!advertiser) return out({ error: "광고주 이름을 적어 주세요" }, 400);
+      if (!title) return out({ error: "상품 이름을 적어 주세요" }, 400);
+      if (!/^https:\/\/[^\s]+$/.test(link)) return out({ error: "링크는 https:// 로 시작해야 해요" }, 400);
+      if (image && !/^https:\/\/[^\s]+$/.test(image)) return out({ error: "그림 주소는 https:// 로 시작해야 해요" }, 400);
+      if (starts && ends && ends < starts) return out({ error: "끝나는 날이 시작일보다 빨라요" }, 400);
+      const [r] = id === null
+        ? await sql`insert into skillbook.ads (advertiser, title, body, link, image, topics, code, starts_on, ends_on, active)
+            values (${advertiser}, ${title}, ${body}, ${link}, ${image}, ${topics}::text[], ${code},
+              coalesce(${starts}::date, (now() at time zone 'Asia/Seoul')::date), ${ends}::date, ${active}) returning id`
+        : await sql`update skillbook.ads set advertiser = ${advertiser}, title = ${title}, body = ${body}, link = ${link}, image = ${image},
+            topics = ${topics}::text[], code = ${code}, starts_on = coalesce(${starts}::date, starts_on), ends_on = ${ends}::date,
+            active = ${active}, updated_at = now() where id = ${id} returning id`;
+      return r ? out({ ok: true, id: r.id }) : out({ error: "없는 광고예요" }, 404);
+    }
+    return out({ error: "fn은 ev, ask, ad, adev, hello, myasks, stats, asks, reply, autopost, ads, adsave 중 하나예요" }, 400);
   } catch (e) {
     console.error(e);
     return out({ error: "잠시 뒤 다시 시도해 주세요" }, 500);

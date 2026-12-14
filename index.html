@@ -1302,14 +1302,19 @@ function drawSR(){
  const why=x=>`<p class="ko" style="font-size:14px;color:var(--sub)">맞은 말: ${x.matched.map(esc).join(' · ')}${x.ranked?' · <b style="color:var(--ink)">이번 주 순위 스킬</b>':''}</p>`;
  const card=(x,k,c)=>whCard(x,k).replace('</div></li>',why(x)+'</div></li>').replace('border-color:var(--line)',c?'border-color:var(--ink)':'border-color:var(--line)');
  const nOwn=wl.filter(x=>x.own).length;
- let list=SRT.own?wl.filter(x=>x.own):wl.slice();
- if(SRT.by!=='fit'){const f=SRT.by==='use'?(x=>x.copies):(x=>x.star),d=SRT.dir==='asc'?1:-1;list=list.map((x,i)=>[x,i]).sort((a,b)=>(f(a[0])-f(b[0]))*d||a[1]-b[1]).map(a=>a[0])}
+ const srt=L=>{if(SRT.by==='fit')return L;const f=SRT.by==='use'?(x=>x.copies):(x=>x.star),d=SRT.dir==='asc'?1:-1;return L.map((x,i)=>[x,i]).sort((a,b)=>(f(a[0])-f(b[0]))*d||a[1]-b[1]).map(a=>a[0])};
+ // 스킬북 추천 + 사용량/별점을 같이 고르면: 스킬북 추천을 맨 위에, 그 아래에 나머지 스킬을 고른 순서로 (2026-12-14 솔빈)
+ const both=SRT.own&&SRT.by!=='fit';
+ let list=srt(SRT.own?wl.filter(x=>x.own):wl.slice());
+ const others=both?srt(wl.filter(x=>!x.own)):[];
  const arrow=k=>SRT.by===k?(SRT.dir==='desc'?' ↓':' ↑'):'';
  const sb=(k,t)=>`<button type="button" class="ibtn" data-srt="${k}" aria-pressed="${SRT.by===k}">${t}${arrow(k)}</button>`;
  const dirName=SRT.by==='use'?(SRT.dir==='desc'?'사용량 많은 순':'사용량 적은 순'):SRT.by==='star'?(SRT.dir==='desc'?'별점 높은 순':'별점 낮은 순'):'';
  const bar=`<div class="srt" role="group" aria-label="결과 거르기와 정렬"><button type="button" class="ibtn" data-srtown aria-pressed="${SRT.own}">${SRT.own?'✓ ':''}스킬북 추천 <span class="num">${nOwn}</span></button><span class="sep" aria-hidden="true"></span><span class="lbl">정렬</span>${sb('fit','잘 맞는 순')}${sb('use','사용량')}${sb('star','별점')}</div>${SRT.by!=='fit'?`<p class="srtn">${dirName}이에요. 한 번 더 누르면 ${SRT.dir==='desc'?'적은':'많은'} 순으로 바뀌어요. 사용량은 GitHub에서 가져다 쓴 곳 수, 별점은 GitHub 별 수예요.</p>`:''}`;
  let body;
- if(!list.length)body=`<div class="notice">이 검색어에는 스킬북 추천 스킬이 없어요. <a href="#own">스킬북 제작 스킬 모두 보기</a>에서 찾아보거나, '스킬북 추천'을 다시 눌러 전체를 보세요.</div>`;
+ if(both){const ol=(L,o)=>`<ol class="stations" style="--c:var(--ink)">${L.map((x,k)=>card(x,k+1+o,false)).join('')}</ol>`;
+  body=`<h2>스킬북 추천 <span class="num">${list.length}</span>개</h2>${list.length?ol(list,0):`<p style="color:var(--sub)">이 검색어에는 스킬북 추천 스킬이 없어요. <a href="#own">스킬북 제작 스킬 모두 보기</a></p>`}${others.length?`<h2>그 밖의 스킬 <span class="num">${others.length}</span>개 · ${dirName}</h2>${ol(others,list.length)}`:''}`}
+ else if(!list.length)body=`<div class="notice">이 검색어에는 스킬북 추천 스킬이 없어요. <a href="#own">스킬북 제작 스킬 모두 보기</a>에서 찾아보거나, '스킬북 추천'을 다시 눌러 전체를 보세요.</div>`;
  else if(SRT.by==='fit'&&!SRT.own){const best=list.slice(0,3),rest=list.slice(3);
   body=`<h2>가장 잘 맞는 3개</h2><ol class="stations best" style="--c:var(--ink)">${best.map((x,k)=>card(x,k+1,true)).join('')}</ol>${rest.length?`<h2>더 찾은 스킬 <span class="num">${rest.length}</span>개</h2><ol class="stations" style="--c:var(--line)">${rest.map((x,k)=>card(x,k+4,false)).join('')}</ol>`:''}`}
  else body=`<h2>${SRT.own?'스킬북 추천 스킬':'찾은 스킬'} <span class="num">${list.length}</span>개${dirName?` · ${dirName}`:''}</h2><ol class="stations" style="--c:var(--ink)">${list.map((x,k)=>card(x,k+1,SRT.by==='fit'&&k<3)).join('')}</ol>`;

@@ -1293,7 +1293,7 @@ function runSearch(q,now){
  if(wh.length)out+=`<h2>스킬 창고에서 <span class="num">${wh.length}</span>개</h2><ol class="stations" style="--c:var(--line)">${wh.slice(0,whCap).map((s,k)=>whCard(s,k+1)).join('')}</ol>`+(wh.length>whCap?upBox('pro',`나머지 ${wh.length-whCap}개는 프로 요금제에서 볼 수 있어요.`):'');
  box.innerHTML=out||`<div class="notice">맞는 스킬을 못 찾았어요. "상품", "디자인", "조사"처럼 짧게 적어 보세요.</div>`;
 }
-// 찾기 결과 거르기·정렬 (2026-12-14 솔빈. '잘 맞는 순' 버튼은 뺌: 아무 정렬도 안 고르면 잘 맞는 순, 사용량·별점은 누를 때마다 많은 순→적은 순→원래 순서): 스킬북 추천(=스킬북 제작 스킬)만 보기 · 사용량 순 · 별점 순, 다시 누르면 많은 순↔적은 순
+// 찾기 결과 거르기·정렬 (2026-12-14 솔빈. '잘 맞는 순' 버튼은 뺌: 아무 정렬도 안 고르면 잘 맞는 순, 사용량·별점은 켜고 끄기, 방향은 내림차순·오름차순 버튼): 스킬북 추천(=스킬북 제작 스킬)만 보기 · 사용량 순 · 별점 순, 다시 누르면 많은 순↔적은 순
 // 사용량 = GitHub에서 이 스킬을 가져다 쓴 저장소 수(copies), 별점 = GitHub 별 수(stars). 같으면 잘 맞는 순서를 그대로 둔다.
 const SRT={own:false,by:'fit',dir:'desc'};
 function drawSR(){
@@ -1310,7 +1310,7 @@ function drawSR(){
  const arrow=k=>SRT.by===k?(SRT.dir==='desc'?' ↓':' ↑'):'';
  const sb=(k,t)=>`<button type="button" class="ibtn" data-srt="${k}" aria-pressed="${SRT.by===k}">${t}${arrow(k)}</button>`;
  const dirName=SRT.by==='use'?(SRT.dir==='desc'?'사용량 많은 순':'사용량 적은 순'):SRT.by==='star'?(SRT.dir==='desc'?'별점 높은 순':'별점 낮은 순'):'';
- const bar=`<div class="srt" role="group" aria-label="결과 거르기와 정렬"><button type="button" class="ibtn" data-srtown aria-pressed="${SRT.own}">${SRT.own?'✓ ':''}스킬북 추천 <span class="num">${nOwn}</span></button><span class="sep" aria-hidden="true"></span><span class="lbl">정렬</span>${sb('use','사용량')}${sb('star','별점')}</div>${SRT.by!=='fit'?`<p class="srtn">${dirName}이에요. ${SRT.dir==='desc'?'한 번 더 누르면 적은 순, 또 누르면 원래 순서(잘 맞는 순)로 돌아가요.':'한 번 더 누르면 원래 순서(잘 맞는 순)로 돌아가요.'} 사용량은 GitHub에서 가져다 쓴 곳 수, 별점은 GitHub 별 수예요.</p>`:''}`;
+ const bar=`<div class="srt" role="group" aria-label="결과 거르기와 정렬"><button type="button" class="ibtn" data-srtown aria-pressed="${SRT.own}">${SRT.own?'✓ ':''}스킬북 추천 <span class="num">${nOwn}</span></button><span class="sep" aria-hidden="true"></span><span class="lbl">정렬</span>${sb('use','사용량')}${sb('star','별점')}${SRT.by!=='fit'?`<span role="group" aria-label="정렬 방향"><button type="button" class="ibtn" data-srtdir="desc" aria-pressed="${SRT.dir==='desc'}">내림차순 ↓</button> <button type="button" class="ibtn" data-srtdir="asc" aria-pressed="${SRT.dir==='asc'}">오름차순 ↑</button></span>`:''}</div>${SRT.by!=='fit'?`<p class="srtn">${dirName}이에요. 같은 버튼을 한 번 더 누르면 원래 순서(잘 맞는 순)로 돌아가요. 사용량은 GitHub에서 가져다 쓴 곳 수, 별점은 GitHub 별 수예요.</p>`:''}`;
  let body;
  if(both){const ol=(L,o)=>`<ol class="stations" style="--c:var(--ink)">${L.map((x,k)=>card(x,k+1+o,false)).join('')}</ol>`;
   body=`<h2>스킬북 추천 <span class="num">${list.length}</span>개</h2>${list.length?ol(list,0):`<p style="color:var(--sub)">이 검색어에는 스킬북 추천 스킬이 없어요. <a href="#own">스킬북 제작 스킬 모두 보기</a></p>`}${others.length?`<h2>그 밖의 스킬 <span class="num">${others.length}</span>개 · ${dirName}</h2>${ol(others,list.length)}`:''}`}
@@ -1321,10 +1321,11 @@ function drawSR(){
  box.innerHTML=`<p class="heard">이렇게 알아들었어요: ${words.map(w=>`<span class="chip">${esc(w)}</span>`).join(' ')}</p>${bar}${body}
   ${wl.length>=cap&&!has('pro')?`<p style="color:var(--sub)">프로 요금제는 더 많이 볼 수 있어요.</p>`:''}${reqBox(q)}`;
 }
-V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-srt],[data-srtown]');if(!b)return;
+V.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-srt],[data-srtown],[data-srtdir]');if(!b)return;
  if(b.hasAttribute('data-srtown'))SRT.own=!SRT.own;
- else{const k=b.dataset.srt;if(SRT.by!==k){SRT.by=k;SRT.dir='desc'}else if(SRT.dir==='desc')SRT.dir='asc';else{SRT.by='fit';SRT.dir='desc'}}
- drawSR();const n=document.querySelector(b.hasAttribute('data-srtown')?'[data-srtown]':`[data-srt="${b.dataset.srt}"]`);if(n)n.focus()});
+ else if(b.dataset.srtdir)SRT.dir=b.dataset.srtdir==='asc'?'asc':'desc';
+ else{const k=b.dataset.srt;if(SRT.by!==k)SRT.by=k;else SRT.by='fit'}
+ drawSR();const n=document.querySelector(b.hasAttribute('data-srtown')?'[data-srtown]':b.dataset.srtdir?`[data-srtdir="${b.dataset.srtdir}"]`:`[data-srt="${b.dataset.srt}"]`);if(n)n.focus()});
 function today(){const d=new Date();return d}
 function fmt(d){return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`}
 function join(){

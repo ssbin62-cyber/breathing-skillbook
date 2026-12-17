@@ -1139,7 +1139,7 @@ function kskill(id){
  if(!s&&CARDQ[id]===null)return `<h1>불러오는 중이에요</h1>`;
  if(!s)return `<h1>스킬을 찾지 못했어요</h1><p><a href="#idx">전체 주제 지수로</a></p>`;
  const hero=`<div class="hero" style="--c:var(--ink)"><p style="margin:10px 0 0;font-weight:700;color:var(--sub)">${esc(s.topic)}${e?` · <span class="num">${+e.rank}</span>위`:''}</p><h1 style="font-family:Figtree,sans-serif;overflow-wrap:anywhere">${esc(s.name)}</h1><p class="lead" style="color:var(--ink)">${esc(s.ko)}</p>${krChip(s)?`<div class="meta">${krChip(s)}${!s.own&&s.krw?`<span style="color:var(--sub);font-size:14px">${esc(s.krw)}</span>`:''}</div>`:''}${s.ai?`<div class="meta">${aiChip(s)}</div>`:''}</div>`;
- const ownNote=s.own?`<div class="notice"><b>스킬북이 직접 만든 회원 전용 스킬이에요</b><br>한국 법·플랫폼 규칙에 맞춰 스킬북이 직접 쓰고 고쳐 가는 스킬이라, 원문은 공개하지 않아요. 프로 요금제(무료 체험 포함)로 AI 커넥터를 연결한 뒤 AI에게 "스킬북 ${esc(s.name.replace(/\s*\(스킬북 제작\)/,''))} 스킬로 해 줘"라고 말하면 바로 써요. <a href="#shop">내 가게 정보</a>를 적어 두면 매번 다시 설명하지 않아도 돼요. <a href="#own">스킬북 제작 스킬 모두 보기</a></div>`:'';
+ const ownNote=s.own?`<div class="notice"><b>스킬북이 직접 만든 회원 전용 스킬이에요</b><br>한국 법·플랫폼 규칙에 맞춰 스킬북이 직접 쓰고 고쳐 가는 스킬이라, 원문은 공개하지 않아요. AI 커넥터를 연결한 뒤 AI에게 "스킬북 ${esc(s.name.replace(/\s*\(스킬북 제작\)/,''))} 스킬로 해 줘"라고 말하면 바로 써요. <a href="#shop">내 가게 정보</a>를 적어 두면 매번 다시 설명하지 않아도 돼요. <a href="#own">스킬북 제작 스킬 모두 보기</a></div>`:'';
  if(!member)return hero+ownNote+lockBox()+adSlot(s.topic)+resultBox(id)+cmSkillBox(id);
  let h=hero+saveBtn(id)+ownNote;
  if(s.repo)h+=`<div class="facts"><div class="fact"><small>쓸모 점수</small><span class="num">${s.useful?+s.useful:'-'}</span>/5</div><div class="fact"><small>GitHub 별</small><span class="num">${s.star.toLocaleString('ko-KR')}</span>개</div><div class="fact"><small>라이선스</small><span class="t">${s.vis==='public'?esc(s.lic||'있음'):'확인 안 됨 (원본 링크만)'}</span></div></div>`;
@@ -1360,10 +1360,10 @@ function myTiles(){
  +myTile('#own','🇰🇷','스킬북 제작 스킬','한국 업무용 전용 스킬',0);
 }
 function myConnNote(){
- if(!SBC||!SESSION)return '프로 기능';
+ if(!SBC||!SESSION)return 'Claude·ChatGPT에서 스킬북 쓰기';
  if(!CONN||CONN.error)return 'Claude·ChatGPT에서 스킬북 쓰기';
- if(!CONN.allowed)return '프로 기능';
  const L=Array.isArray(CONN.connections)?CONN.connections:[];
+ const U=CONN.uses;if(U&&!U.unlimited)return `오늘 남은 무료 사용 ${+U.left||0}회`+(L.length?` · 연결됨 ${L.length}개`:'');
  return L.length?`연결됨 ${L.length}개 · ${L.map(c=>esc(c.name)).join(', ')}`:'아직 연결 안 됨 · 연결 방법 보기';
 }
 function myLinkNote(){
@@ -1413,15 +1413,24 @@ function connHow(){return `<details><summary>Claude·ChatGPT·Gemini에 연결�
  <h3>ChatGPT (웹) <small style="color:var(--sub);font-weight:500">시험 중</small></h3><p style="color:var(--sub)">유료 요금제, 컴퓨터 웹에서만 추가돼요.</p><ol class="plain"><li>chatgpt.com 왼쪽 메뉴 <b>플러그인</b> → <b>＋</b> → <b>사용자 지정 MCP 서버 추가</b>를 눌러요. (메뉴가 없으면 <b>설정 → 앱 → 고급 설정</b>에서 <b>개발자 모드</b>를 켜요)</li><li>이름에 <b>브리딩 스킬북</b>, MCP 서버 URL에 위의 <b>커넥터 주소</b>를 넣고, 인증은 <b>OAuth</b>를 골라 <b>만들기</b>.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>를 눌러요.</li></ol>
  <h3>Gemini (웹) <small style="color:var(--sub);font-weight:500">시험 중</small></h3><p style="color:var(--sub)">Google 안내 기준 지금은 미국 거주 만 18세 이상 개인 계정만 돼요. 활동 기록을 켜 두세요.</p><ol class="plain"><li>gemini.google.com <b>설정</b> → <b>연결된 앱</b> → <b>맞춤 앱 추가</b>.</li><li>MCP 서버 URL에 위의 <b>커넥터 주소</b>를 넣고 <b>다음</b>.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>.</li></ol>
  <p style="color:var(--sub)">Claude는 연결과 사용을 확인했어요. ChatGPT·Gemini는 같은 방식으로 만들어 두었지만 아직 실제로 시험하지 못했어요. 안 되면 문의해 주세요. 자세한 안내는 <a href="#guide">커넥터 연결 안내</a>에 있어요.</p></details>`}
+// 하루 무료 사용 (sql/daily_limit.sql): 무료 회원은 AI에서 스킬을 하루 3번 불러 쓴다. 월 5,000원 구독은 제한 없음.
+// 결제는 아직 붙이지 않았다: 버튼은 자리만 있고 누르면 준비 중이라고 알린다. 아이폰 앱에서는 결제 버튼을 숨긴다.
+const LIMIT_MSG='오늘 무료 3회를 모두 쓰셨어요. 내일 다시 3회가 생겨요. 지금 바로 더 쓰시려면 월 5,000원으로 횟수 제한 없이 이용하세요.';
+function usesLine(U){
+ if(!U)return '';
+ if(U.unlimited)return '횟수 제한 없이 쓰고 있어요.';
+ const left=+U.left||0;
+ return `<b>오늘 남은 무료 사용 <span class="num">${left}</span>회</b><br>`+(left?'AI에서 스킬을 하나 불러 쓸 때마다 1회씩 줄어요. 그 스킬로 계속 대화하는 건 세지 않아요. 내일 다시 3회가 생겨요.':LIMIT_MSG)
+  +(IOSAPP?'':`<br><button class="btn" type="button" id="unl" style="margin-top:10px">월 5,000원으로 횟수 제한 없이 쓰기</button><span class="msg" id="unlm" role="status"></span>`);
+}
 function connBox(){
  const pitch=`<p><b>Claude나 ChatGPT에게 "쇼핑몰 상세페이지에 쓸 스킬 뭐가 좋아?"라고 물으면, 스킬북의 이번 주 순위와 사용법으로 바로 답해요.</b></p>`;
- if(!SBC||!SESSION)return has('pro')?`<div class="notice">${pitch}로그인하면 AI에 연결할 수 있어요.</div>`:upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.');
+ if(!SBC||!SESSION)return `<div class="notice">${pitch}로그인하면 AI에 연결할 수 있어요. 무료 회원은 하루 3번까지 스킬을 불러 쓸 수 있어요.</div>`;
  if(CONN===undefined){loadConn();return `<div class="notice">커넥터 정보를 불러오는 중이에요.</div>`}
  if(CONN===null)return `<div class="notice">커넥터 정보를 불러오는 중이에요.</div>`;
  if(CONN.error)return `<div class="notice">커넥터 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</div>`;
- if(!CONN.allowed)return upBox('pro','Claude·ChatGPT에서 스킬북을 바로 불러 쓰는 건 프로 요금제 기능이에요.');
  const L=Array.isArray(CONN.connections)?CONN.connections:[];
- let h=`<div class="notice">${pitch}${isAdm()?'관리자 계정은 기한 없이 쓸 수 있어요.':'무료 체험 중에는 누구나 써 볼 수 있어요. 체험이 끝나면 프로 요금제에서만 돼요.'}</div>
+ let h=`<div class="notice">${pitch}${isAdm()?'관리자 계정은 기한 없이 쓸 수 있어요.':usesLine(CONN.uses)}</div>
  <p><b>커넥터 주소</b> (모든 회원이 같은 주소예요. 연결할 때 스킬북 로그인 화면이 떠요)</p>${urlBox()}
  <p style="color:var(--sub)">스킬북 아이디 하나로 Claude, ChatGPT, Gemini 등 <b>AI 서비스마다 한 계정씩</b> 함께 연결할 수 있어요. 같은 서비스의 다른 계정으로 새로 연결하면 이전 연결은 바로 끊겨요.</p>
  <h3>연결된 AI</h3>`;
@@ -1500,7 +1509,7 @@ const scr=(title,body)=>`<div class="scr" aria-hidden="true"><div class="scr-top
 const gstep=(n,t,p,pic)=>`<li class="gstep"><div class="gtxt"><span class="gn num">${n}</span><div><b>${t}</b><p>${p}</p></div></div>${pic}</li>`;
 function guide(){
  const A=[
-  gstep(1,'커넥터 주소를 복사해요','아래 주소를 복사해요. 모든 회원이 같은 주소이고, 누구인지는 연결할 때 스킬북 로그인으로 확인해요. 프로 요금제(무료 체험 중 포함) 기능이에요.',
+  gstep(1,'커넥터 주소를 복사해요','아래 주소를 복사해요. 모든 회원이 같은 주소이고, 누구인지는 연결할 때 스킬북 로그인으로 확인해요. 무료 회원은 하루 3번, 월 5,000원 구독 회원은 횟수 제한 없이 스킬을 불러 써요.',
    scr('브리딩 스킬북 · 커넥터 주소',`<div class="m-card"><small>커넥터 주소</small><span class="m-hl">https://…supabase.co/functions/v1/skillbook-mcp</span><span class="m-btn">복사</span></div>`)),
   gstep(2,'Claude 플러그인 → 추가 → 커스텀 커넥터 추가','claude.ai 왼쪽 메뉴 <b>플러그인</b>을 누르고, 오른쪽 위 <b>추가</b> → <b>커스텀 커넥터 추가</b>를 눌러요.',
    scr('claude.ai · 플러그인',`<div class="m-row"><b>플러그인</b><span class="m-plus m-hl">추가</span></div><div class="m-menu"><span class="m-hl">커스텀 커넥터 추가</span></div>`)),
@@ -2089,7 +2098,7 @@ function ownPage(){
  if(OWN===null)h+='<p>불러오는 중이에요…</p>';
  else if(!OWN)h+='<div class="notice">불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</div>';
  else h+=OWN.map(c=>{const x=fromCard(c),L=v=>Array.isArray(v)?v:[];return `<section class="owncard"><div class="meta">${krChip(x)}<span class="chip">${esc(x.topic)}</span></div><h3><a href="#k-${x.wid}">${esc(x.name.replace(/\s*\(스킬북 제작\)/,''))}</a></h3><p>${esc(x.ko)}</p>${L(c.who).length?`<b>이런 분께</b><ul>${L(c.who).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}${L(c.prompts).length?`<b>AI에게 이렇게 말해요</b><ul>${L(c.prompts).map(w=>`<li>"${esc(w)}"</li>`).join('')}</ul>`:''}</section>`}).join('');
- h+=`<div class="notice"><b>쓰는 법</b><br>프로 요금제(무료 체험 포함)로 <a href="#my">AI 커넥터</a>를 연결하고 위 문장처럼 말하면 돼요. 원문은 공개하지 않고, 스킬북 커넥터로만 불러 써요. <a href="#shop">내 가게 정보</a>를 적어 두면 상호·대표 메뉴·말투를 매번 다시 설명하지 않아도 돼요.</div>`;
+ h+=`<div class="notice"><b>쓰는 법</b><br><a href="#my">AI 커넥터</a>를 연결하고 위 문장처럼 말하면 돼요. 원문은 공개하지 않고, 스킬북 커넥터로만 불러 써요. <a href="#shop">내 가게 정보</a>를 적어 두면 상호·대표 메뉴·말투를 매번 다시 설명하지 않아도 돼요.</div>`;
  h+=`<h2>다른 스킬에 붙는 "한국 맞춤" 표시</h2><p>창고의 다른 스킬도 AI가 네 가지 기준으로 다시 읽어요. ① 한국어로 쓰거나 한국어 결과를 내는지 ② 네이버·카카오·스마트스토어·홈택스·한글(HWP) 같은 한국 서비스와 형식을 다루는지 ③ 한국 법·세금·제도에 맞는지 ④ 원·평·주민번호 같은 한국 단위와 형식을 쓰는지. 잘 맞으면 <span class="chip kr">한국 맞춤</span>, 외국 법·단위가 박혀 있어 고쳐 써야 하면 <span class="chip krno">외국 기준 주의</span>를 붙이고, 검색과 추천에서 한국 맞춤 스킬을 먼저 보여 드려요.</p>`;
  if(!has('pro'))h+=member?upBox('pro','스킬북 제작 스킬, 가게 정보 기억, 마감 달력은 프로 요금제 기능이에요.'):`<a class="btn" href="#join">한 달 무료로 써 보기</a>`;
  return h;
@@ -2443,6 +2452,7 @@ V.addEventListener('click',e=>{
  if(b.dataset.cycle){cycle=b.dataset.cycle;save();render();return}
  if(b.dataset.plan){plan=b.dataset.plan;save();render();const xm=document.getElementById('xm');if(xm)xm.textContent=planOf(plan).name+' 요금제로 바꿨어요. 순위표에서 차이를 확인해 보세요.';return}
  if(b.dataset.cut&&SESSION){if(!confirm('이 AI 연결을 끊을까요? 다시 쓰려면 그 AI에서 연결을 다시 해야 해요.'))return;b.disabled=true;CONNMSG='';fetch(MCP+'?fn=disconnect',{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token,'Content-Type':'application/json'},body:JSON.stringify({svc:b.dataset.cut})}).then(r=>{if(!r.ok)throw 0;CONNMSG='연결을 끊었어요.'}).catch(()=>{CONNMSG='연결을 끊지 못했어요. 잠시 뒤 다시 해 주세요.'}).then(()=>{CONN=undefined;render()});return}
+ if(b.id==='unl'){const m=document.getElementById('unlm');if(m)m.textContent=' 결제는 아직 준비 중이에요. 열리면 알려 드릴게요.';return}
  if(b.id==='cancel'){cancelled=true;card=false;save();render();document.getElementById('xm').textContent='자동결제를 해지했어요. 체험 기간까지는 계속 쓸 수 있어요.'}
  if(b.id==='out'&&SBC){SBC.auth.signOut().catch(()=>{}).then(()=>{SESSION=null;ME=null;member=false;CONN=undefined;CONNMSG='';for(const k in DET)delete DET[k];location.hash='home';render()});return}
  if(b.id==='out'){member=false;card=false;cancelled=false;trialEnd='';try{localStorage.removeItem('bsb')}catch(err){}location.hash='home';render()}

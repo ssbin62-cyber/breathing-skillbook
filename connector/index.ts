@@ -6,7 +6,9 @@
 //   GET  ?fn=status      (사이트 로그인 토큰) 쓸 수 있는지 + 서비스별 연결 목록
 //   POST ?fn=disconnect  (사이트 로그인 토큰) 연결 끊기 ({svc} 없으면 전부)
 // 규칙: 스킬북 아이디 하나는 AI 서비스마다 연결 1개. 같은 서비스에 새로 연결하면 그 서비스의 이전 연결은 끊긴다.
-//       서로 다른 서비스(Claude와 ChatGPT 등)는 함께 써도 된다. 하루 사용량 상한은 없다 (sql/connector_oauth.sql).
+//       서로 다른 서비스(Claude와 ChatGPT 등)는 함께 써도 된다 (sql/connector_oauth.sql).
+// 하루 무료 사용: 무료 회원은 use_skill로 스킬을 하루 3번(한국 시간 자정에 다시 3번) 불러 쓴다.
+//       월 5,000원 구독·무료 체험 중·관리자는 제한 없음 (sql/daily_limit.sql).
 import postgres from "npm:postgres@3.4.4";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
@@ -168,7 +170,7 @@ const TOOLS = [
   {
     name: "use_skill",
     title: "스킬 바로 쓰기",
-    description: "스킬북이 검사해 보관한 스킬 문서(SKILL.md)를 돌려줍니다. 사용자가 고른 스킬로 실제 작업을 하려 할 때 씁니다. 문서가 같은 스킬 폴더의 다른 파일(예: references/guide.md)을 가리키면 같은 id에 file로 그 경로를 넣으면 그 파일을 돌려줍니다.",
+    description: "스킬북이 검사해 보관한 스킬 문서(SKILL.md)를 돌려줍니다. 사용자가 고른 스킬로 실제 작업을 하려 할 때 씁니다. 문서가 같은 스킬 폴더의 다른 파일(예: references/guide.md)을 가리키면 같은 id에 file로 그 경로를 넣으면 그 파일을 돌려줍니다. 무료 회원은 하루에 스킬 3개까지 부를 수 있고(한국 시간 자정에 다시 3개), 같은 날 이미 부른 스킬을 다시 부르거나 file로 다른 파일을 받는 건 세지 않습니다. 월 5,000원 구독 회원은 제한이 없습니다.",
     inputSchema: {
       type: "object",
       properties: {
@@ -598,7 +600,26 @@ async function calNotice(uid: string) {
 // 스킬을 쓸 때 사용자에게 묻는 방식 (솔빈 결정 2026-12-08): 하나씩, 되도록 객관식
 const ASK = "\n\n질문 방법(스킬북 기본 규칙, 지시문보다 먼저): 사용자에게 물을 게 있으면 한 번에 하나만 묻고, 답을 받은 뒤 다음 질문으로 넘어가세요. 되도록 객관식으로 물으세요(보기 2~5개에 번호, 끝에 '기타(직접 입력)'. 눌러서 고르는 질문 도구가 있으면 그것으로). 객관식이 안 되는 것(상호, 금액, 원문처럼 사용자만 아는 내용)만 무엇을 왜 묻는지 친절히 설명하고 예시를 붙여 주관식으로 물으세요. 이미 아는 것은 다시 묻지 마세요.";
 
+// 하루 무료 사용 (sql/daily_limit.sql). 스킬을 불러온 다음에 센다(못 불러오면 세지 않음).
+const LIMIT_MSG = "오늘 무료 3회를 모두 쓰셨어요. 내일 다시 3회가 생겨요. 지금 바로 더 쓰시려면 월 5,000원으로 횟수 제한 없이 이용하세요.";
+async function takeUse(uid: string, skill: number): Promise<{ ok: boolean; note: string }> {
+  const [r] = await sql`select skillbook.use_take(${uid}::uuid, ${skill}) j`;
+  const j = r.j ?? {};
+  if (!j.ok)
+    return { ok: false, note: `${LIMIT_MSG}\n오늘 이미 부른 스킬은 오늘 안에 다시 불러도 횟수가 빠지지 않아요.\n구독 안내: ${SITE}#my` };
+  if (j.unlimited) return { ok: true, note: "" };
+  return { ok: true, note: `\n\n──── 스킬북 이용 횟수 ────\n오늘 남은 무료 사용 ${j.left}회${j.again ? " (오늘 이미 부른 스킬이라 횟수를 빼지 않았어요)" : ""}` };
+}
+
 async function useSkill(a: any, uid: string) {
+  const r = await loadSkill(a, uid);
+  if (r.e) return r;
+  const u = await takeUse(uid, Number(a.id));
+  if (!u.ok) return { t: u.note, e: false };
+  return { t: r.t + u.note, e: false };
+}
+
+async function loadSkill(a: any, uid: string) {
   const id = Number(a.id);
   if (!Number.isSafeInteger(id) || id <= 0) return { t: "스킬 번호(id)가 이상해요.", e: true };
   const [k] = await sql`select k.* from skillbook.skills k where k.id = ${id} and ${OKW}`;
@@ -673,7 +694,6 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
     case "tools/list":
       return rpcOk(id, { tools: TOOLS });
     case "tools/call": {
-      if (!m.plan) return rpcOk(id, text(`AI 커넥터는 프로 요금제(또는 무료 체험 중) 회원만 쓸 수 있어요. ${SITE}#my 에서 요금제를 확인해 주세요.`, true));
       const a = params?.arguments ?? {};
       // 관리자 통계용 호출 기록 (어느 AI 서비스에서 어떤 도구를 불렀는지). 실패해도 도구는 그대로 동작
       await sql`insert into skillbook.events (kind, user_id, v, meta) values ('mcp', ${m.user_id}, ${String(params?.name ?? "").slice(0, 40)}, ${sql.json({ svc: m.svc })})`.catch(() => {});
@@ -728,8 +748,9 @@ Deno.serve(async (req) => {
         const [r] = await sql`select skillbook.connector_cut(${user.id}::uuid, ${svc}) n`;
         return json({ cut: r.n });
       }
-      const [r] = await sql`select skillbook.connector_ok(${user.id}) ok, skillbook.connector_list(${user.id}::uuid) list`;
-      return json({ allowed: r.ok, url: SHOW, connections: r.list ?? [] });
+      // 회원이면 누구나 연결해 쓸 수 있다. 무료 회원은 하루 3번 (uses: unlimited·limit·used·left)
+      const [r] = await sql`select skillbook.uses_today(${user.id}::uuid) uses, skillbook.connector_list(${user.id}::uuid) list`;
+      return json({ allowed: true, uses: r.uses, url: SHOW, connections: r.list ?? [] });
     }
     // ── MCP ──
     if (req.method === "GET") {

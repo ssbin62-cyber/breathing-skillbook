@@ -50,3 +50,12 @@ returns boolean language sql stable security definer set search_path to '' as $$
 $$;
 
 revoke all on function skillbook.plan_level(uuid), skillbook.feat_ok(uuid, text), skillbook.unlimited(uuid) from public, anon, authenticated;
+
+-- 광고 (2026-12-18 솔빈: "베이직에도 광고를 넣어 무료버전의 절반 수준으로 광고해")
+--   무료: 스킬 화면마다 광고 1개 · 베이직: 스킬 화면 두 번에 한 번 꼴로 광고 1개 (사이트 fillAds에서 나눈다) · 프로·체험·관리자: 광고 없음
+-- 예전에는 기본(basic)도 광고가 없었다. 이제 광고 없음은 프로 단계만.
+create or replace function skillbook.ad_free(p_user uuid)
+returns boolean language sql stable security definer set search_path to '' as $$
+  select p_user is not null and skillbook.plan_level(p_user) >= 2;
+$$;
+revoke all on function skillbook.ad_free(uuid) from public, anon, authenticated;

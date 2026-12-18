@@ -32,7 +32,7 @@ alter table skillbook.ads enable row level security;
 alter table skillbook.ad_events enable row level security;
 revoke all on skillbook.ads, skillbook.ad_events from anon, authenticated;
 
--- 이 사람이 광고 없이 보는지. 관리자, 체험 기간 안, 결제 기한이 남은 기본·프로 회원이면 true
+-- 이 사람이 광고 없이 보는지. 관리자, 체험 기간 안, 결제 기한이 남은 기본·프로 회원이면 true (2026-12-18부터는 sql/three_plans.sql에서 프로 단계만 true로 바꾼다)
 create or replace function skillbook.ad_free(p_user uuid)
  returns boolean language sql stable security definer set search_path to ''
 as $f$

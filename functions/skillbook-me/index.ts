@@ -6,7 +6,7 @@
 //   POST ?fn=follow {topic, on?}    주제 알림 켜기/끄기
 //   GET  ?fn=alerts                 알림 받는 주제의 새 소식 (최근 30일)
 //   POST ?fn=seen                   새 소식·마감 알림 다 읽음
-// 프로 전용 (체험 중 포함, skillbook.connector_ok):
+// 프로 전용 (월 19,900원, 체험 중 포함. sql/three_plans.sql 의 skillbook.feat_ok: shop = 가게 정보, cal = 마감 달력·알림·로드맵):
 //   GET  ?fn=shop                   내 가게 정보
 //   POST ?fn=shop {name, biz, ...}  내 가게 정보 저장 (AI 커넥터가 스킬을 쓸 때 함께 넘김)
 //   GET  ?fn=cal                    사장님 마감 달력 (앞으로 120일)
@@ -90,9 +90,10 @@ Deno.serve(async (req) => {
   try {
     const user = await userOf(req);
     if (!user) return out({ error: "로그인이 필요해요" }, 401);
-    const [me] = await sql`select user_id, alert_seen, skillbook.connector_ok(user_id) pro from skillbook.members where user_id = ${user.id}`;
+    const [me] = await sql`select user_id, alert_seen, skillbook.feat_ok(user_id, 'shop') shop, skillbook.feat_ok(user_id, 'cal') cal from skillbook.members where user_id = ${user.id}`;
     if (!me) return out({ error: "회원만 쓸 수 있어요" }, 403);
     const uid = user.id;
+    const NO = () => out({ error: "월 19,900원 프로 구독(가입 후 첫 30일 무료 체험 포함) 회원이 쓰는 기능이에요", pro: false }, 403);
 
     if (req.method === "GET") {
       if (fn === "state") {
@@ -100,10 +101,10 @@ Deno.serve(async (req) => {
           (select coalesce(json_agg(skill_id order by at desc), '[]') from skillbook.saved where user_id = ${uid}) saved,
           (select coalesce(json_agg(topic order by at), '[]') from skillbook.follows where user_id = ${uid}) follows,
           (select count(*)::int from skillbook.alerts a join skillbook.follows f on f.topic = a.topic and f.user_id = ${uid} where a.at > ${me.alert_seen}) unread,
-          case when ${me.pro} then skillbook.cal_due(${uid}::uuid) else 0 end due,
+          case when ${me.cal} then skillbook.cal_due(${uid}::uuid) else 0 end due,
           (select tax from skillbook.shop where user_id = ${uid}) tax,
           (select biz from skillbook.shop where user_id = ${uid}) biz`;
-        return out({ saved: r.saved, follows: r.follows, unread: r.unread, due: r.due, pro: me.pro, tax: r.tax ?? null, biz: r.biz ?? null });
+        return out({ saved: r.saved, follows: r.follows, unread: r.unread, due: r.due, pro: me.shop || me.cal, shop: me.shop, cal: me.cal, tax: r.tax ?? null, biz: r.biz ?? null });
       }
       if (fn === "saved") {
         const [r] = await sql`select skillbook.saved_list(${uid}::uuid) j`;
@@ -115,7 +116,7 @@ Deno.serve(async (req) => {
       }
       if (fn === "vapid") return out({ key: await vapid() });
       if (fn === "road") {
-        if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+        if (!me.cal) return NO();
         const id = Number(u.searchParams.get("id"));
         if (!Number.isSafeInteger(id) || id <= 0) return out({ error: "번호가 이상해요" }, 400);
         const [r] = await sql`select x.id, x.day, x.title, x.about, x.kind, x.road,
@@ -128,7 +129,7 @@ Deno.serve(async (req) => {
         return out({ item: r });
       }
       if (fn === "shop" || fn === "cal") {
-        if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+        if (!(fn === "shop" ? me.shop : me.cal)) return NO();
         if (fn === "shop") {
           // to_jsonb: bizs 칸(sql/biz_list.sql)이 아직 없어도 돌게
           const [s] = await sql`select to_jsonb(s) - 'user_id' j from skillbook.shop s where user_id = ${uid}`;
@@ -180,7 +181,7 @@ Deno.serve(async (req) => {
       if (fn === "push_sub" && b?.apns !== undefined) { // 아이폰 앱(APNs) 기기 토큰
         const tk = String(b.apns);
         if (!/^[0-9a-fA-F]{32,200}$/.test(tk)) return out({ error: "알림 토큰이 이상해요" }, 400);
-        if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+        if (!me.cal) return NO();
         const ep = "apns:" + tk.toLowerCase();
         await sql`insert into skillbook.push_subs (user_id, endpoint, p256dh, auth, ua) values (${uid}, ${ep}, '', '', ${(req.headers.get("user-agent") ?? "").slice(0, 200)})
           on conflict (endpoint) do update set user_id = excluded.user_id, fails = 0, at = now()`;
@@ -192,7 +193,7 @@ Deno.serve(async (req) => {
       const ep = String(b?.endpoint ?? "");
       if (!(/^https:\/\//.test(ep) || /^apns:[0-9a-f]{32,200}$/.test(ep)) || ep.length > 1000) return out({ error: "알림 주소가 이상해요" }, 400);
       if (fn === "push_unsub") { await sql`delete from skillbook.push_subs where endpoint = ${ep} and user_id = ${uid}`; return out({ ok: true }); }
-      if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+      if (!me.cal) return NO();
       const p256dh = String(b?.keys?.p256dh ?? ""), au = String(b?.keys?.auth ?? "");
       if (!p256dh || !au || p256dh.length > 200 || au.length > 100) return out({ error: "알림 열쇠가 이상해요" }, 400);
       await sql`insert into skillbook.push_subs (user_id, endpoint, p256dh, auth, ua) values (${uid}, ${ep}, ${p256dh}, ${au}, ${(req.headers.get("user-agent") ?? "").slice(0, 200)})
@@ -209,7 +210,7 @@ Deno.serve(async (req) => {
       return out({ ok: true, test });
     }
     if (fn === "road_step" || fn === "road_finish") {
-      if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+      if (!me.cal) return NO();
       const id = Number(b?.id);
       if (!Number.isSafeInteger(id) || id <= 0) return out({ error: "번호가 이상해요" }, 400);
       const [x] = await sql`select x.id, coalesce(jsonb_array_length(m.steps), 0) total from skillbook.deadlines x left join skillbook.roadmaps m on m.key = x.road where x.id = ${id}`;
@@ -232,7 +233,7 @@ Deno.serve(async (req) => {
       return out({ done: p.done, finished: !!p.finished_at });
     }
     if (fn === "biz_list") {
-      if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+      if (!me.cal) return NO();
       const raw = Array.isArray(b?.list) ? b.list.slice(0, 5) : [];
       const list = raw.map((x: any) => ({ biz: String(x?.biz ?? "").trim().slice(0, 60), tax: ["일반", "간이", "면세"].includes(x?.tax) ? x.tax : null }))
         .filter((x: any) => x.biz || x.tax);
@@ -250,7 +251,7 @@ Deno.serve(async (req) => {
       return out({ ok: true });
     }
     if (fn === "shop" || fn === "shop_quick" || fn === "cal_add" || fn === "cal_del" || fn === "cal_seen") {
-      if (!me.pro) return out({ error: "프로 요금제(무료 체험 중 포함) 기능이에요", pro: false }, 403);
+      if (!(fn === "shop" ? me.shop : fn === "shop_quick" ? (me.shop || me.cal) : me.cal)) return NO();
       if (fn === "shop") {
         const v: Record<string, unknown> = {};
         for (const k of SHOP_K) { const x = String(b?.[k] ?? "").trim(); v[k] = x ? x.slice(0, k === "items" || k === "extra" ? 600 : 200) : null; }

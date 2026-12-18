@@ -8,7 +8,9 @@
 // 규칙: 스킬북 아이디 하나는 AI 서비스마다 연결 1개. 같은 서비스에 새로 연결하면 그 서비스의 이전 연결은 끊긴다.
 //       서로 다른 서비스(Claude와 ChatGPT 등)는 함께 써도 된다 (sql/connector_oauth.sql).
 // 하루 무료 사용: 무료 회원은 use_skill로 스킬을 하루 3번(한국 시간 자정에 다시 3번) 불러 쓴다.
-//       월 5,000원 구독·무료 체험 중·관리자는 제한 없음 (sql/daily_limit.sql).
+//       베이직(월 5,000원)·프로(월 19,900원)·무료 체험 중·관리자는 제한 없음 (sql/daily_limit.sql).
+// 요금제 셋 (sql/three_plans.sql): 가게 정보(my_shop)·마감 달력(upcoming_deadlines, filing_roadmap, 마감 알림)·
+//       이 AI에 맞는 묶음(ai_skill_pack)은 프로(월 19,900원, 체험 중 포함)만. 기능별 단계는 skillbook.feat_tier 한곳에서 정한다.
 import postgres from "npm:postgres@3.4.4";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
@@ -170,7 +172,7 @@ const TOOLS = [
   {
     name: "use_skill",
     title: "스킬 바로 쓰기",
-    description: "스킬북이 검사해 보관한 스킬 문서(SKILL.md)를 돌려줍니다. 사용자가 고른 스킬로 실제 작업을 하려 할 때 씁니다. 문서가 같은 스킬 폴더의 다른 파일(예: references/guide.md)을 가리키면 같은 id에 file로 그 경로를 넣으면 그 파일을 돌려줍니다. 무료 회원은 하루에 스킬 3개까지 부를 수 있고(한국 시간 자정에 다시 3개), 같은 날 이미 부른 스킬을 다시 부르거나 file로 다른 파일을 받는 건 세지 않습니다. 월 5,000원 구독 회원은 제한이 없습니다.",
+    description: "스킬북이 검사해 보관한 스킬 문서(SKILL.md)를 돌려줍니다. 사용자가 고른 스킬로 실제 작업을 하려 할 때 씁니다. 문서가 같은 스킬 폴더의 다른 파일(예: references/guide.md)을 가리키면 같은 id에 file로 그 경로를 넣으면 그 파일을 돌려줍니다. 무료 회원은 하루에 스킬 3개까지 부를 수 있고(한국 시간 자정에 다시 3개), 같은 날 이미 부른 스킬을 다시 부르거나 file로 다른 파일을 받는 건 세지 않습니다. 베이직(월 5,000원)·프로(월 19,900원) 구독 회원은 제한이 없습니다.",
     inputSchema: {
       type: "object",
       properties: {
@@ -583,9 +585,17 @@ async function roadmap(a: any, uid: string) {
   return { t: `${head}\n\n${body}${x.about ? `\n\n참고: ${x.about}` : ""}${guide}`, e: false };
 }
 
+// 요금제별 기능 (sql/three_plans.sql). 베이직은 스킬 무제한만, 그 밖의 스킬북 서비스는 프로(체험 중 포함)
+const FEAT: Record<string, string> = { my_shop: "shop", upcoming_deadlines: "cal", filing_roadmap: "cal", ai_skill_pack: "ai" };
+async function featOk(uid: string, feat: string): Promise<boolean> {
+  try { const [r] = await sql`select skillbook.feat_ok(${uid}::uuid, ${feat}) ok`; return !!r.ok; } catch (e) { console.error(e); return false; }
+}
+const FEAT_NO = `이 기능은 월 19,900원 프로 구독 회원이 쓰는 기능이에요(가입 후 첫 30일 무료 체험 중에도 쓸 수 있어요). 스킬은 지금 요금제로 그대로 쓸 수 있어요. 요금제 안내: ${SITE}#plans`;
+
 // 묻지 않아도 알리기: 도구를 부를 때마다 알릴 때가 된(아직 안 끝낸) 마감을 결과 끝에 붙인다
 async function calNotice(uid: string) {
   try {
+    if (!(await featOk(uid, "cal"))) return "";
     const [r] = await sql`select skillbook.cal_for(${uid}::uuid, 30) j, (select tax from skillbook.shop where user_id = ${uid}) tax`;
     const L = (Array.isArray(r.j) ? r.j : []).filter((x: any) => x.soon && !x.finished).slice(0, 3);
     let t = "";
@@ -624,8 +634,9 @@ async function loadSkill(a: any, uid: string) {
   if (!Number.isSafeInteger(id) || id <= 0) return { t: "스킬 번호(id)가 이상해요.", e: true };
   const [k] = await sql`select k.* from skillbook.skills k where k.id = ${id} and ${OKW}`;
   if (!k) return { t: `${id}번 스킬은 스킬북에 없거나 아직 공개되지 않았어요.`, e: true };
-  const shop = shopText(await shopOf(uid));
-  const shopBlock = shop
+  const shopOn = await featOk(uid, "shop");
+  const shop = shopOn ? shopText(await shopOf(uid)) : "";
+  const shopBlock = !shopOn ? "" : shop
     ? `\n\n──── 사장님 가게 정보 (스킬북에 저장됨, 다시 묻지 말고 이 정보를 쓰세요) ────\n${shop}\n──── 가게 정보 끝 ────`
     : `\n\n(이 사용자는 스킬북에 가게 정보를 아직 저장하지 않았어요. 가게에 맞춘 글이라면 필요한 것만 짧게 묻고, 다 쓴 뒤 "다음부터 묻지 않게 가게 정보를 저장할까요?"라고 한 번 물어 my_shop으로 저장하세요.)`;
   if (k.own) {
@@ -699,6 +710,8 @@ async function handle(msg: any, m: Extract<Gate, { ok: true }>) {
       await sql`insert into skillbook.events (kind, user_id, v, meta) values ('mcp', ${m.user_id}, ${String(params?.name ?? "").slice(0, 40)}, ${sql.json({ svc: m.svc })})`.catch(() => {});
       try {
         const say = async (t: string, e = false) => rpcOk(id, text(e ? t : t + await calNotice(m.user_id), e));
+        const feat = FEAT[String(params?.name ?? "")];
+        if (feat && !(await featOk(m.user_id, feat))) return rpcOk(id, text(FEAT_NO, true));
         switch (params?.name) {
           case "recommend_skills": return say(await recommendSkills(a, m.user_id, svcOf(m.svc)));
           case "ai_skill_pack": return say(await aiPack(a, m.svc));

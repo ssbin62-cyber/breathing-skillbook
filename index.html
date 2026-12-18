@@ -735,18 +735,24 @@ const BUNDLES=[
  {name:'1인 마케터 세트',for:'혼자서 광고·콘텐츠를 굴릴 때',list:['content-strategy','ad-creative','ai-seo','competitor-profiling','brandkit'],how:'주제 정하기 → 광고 문구 → AI 검색 노출 → 경쟁사 비교 → 브랜드 정리 순서예요.'},
  {name:'앱 만들기 첫걸음 세트',for:'코딩 몰라도 첫 웹앱을 완성할 때',list:['research','prototype','frontend-design','implement','web-artifacts-builder'],how:'조사 → 시험판 → 화면 디자인 → 기능 만들기 → 한 파일로 공유 순서예요.'}
 ];
+// 요금제 셋 (2026-12-18 솔빈): 무료(하루 3회) · 베이직 월 5,000원(스킬만 횟수 제한 없이) · 프로 월 19,900원(스킬북 서비스 전부)
+// 베이직에는 스킬 무제한 말고 다른 스킬북 서비스를 넣지 않는다. 결제는 아직 없다(시범판).
 const PLANS=[
- {id:'free',name:'무료',price:'0',tag:'하루 3회',key:'AI에서 하루 3번까지 스킬 불러 쓰기',items:['모든 스킬을 똑같이 쓸 수 있어요','AI에서 스킬을 하루 3번까지 불러 써요 (매일 밤 12시에 다시 3번)','오늘 이미 부른 스킬은 다시 불러도 횟수가 빠지지 않아요','순위표·검색·스킬 창고·사장님 비서 전부 보기','스킬 화면에 광고 카드가 1개 보일 수 있어요']},
- {id:'pro',name:'월 5,000원',price:'5,000',tag:'횟수 제한 없음',key:'AI에서 횟수 제한 없이 스킬 불러 쓰기',items:['무료의 모든 것','하루 몇 번이든 횟수 제한 없이 스킬을 불러 써요','내 가게 정보 기억: AI가 매번 다시 묻지 않아요','사장님 마감 달력: 세금 신고·명절 홍보를 미리 알려 줘요','광고 없음','한 달 단위 구독, 언제든 해지']}
+ {id:'free',name:'무료',price:'0',tag:'하루 3회',key:'AI에서 하루 3번까지 스킬 불러 쓰기',items:['모든 스킬을 똑같이 쓸 수 있어요','AI에서 스킬을 하루 3번까지 불러 써요 (매일 밤 12시에 다시 3번)','오늘 이미 부른 스킬은 다시 불러도 횟수가 빠지지 않아요','순위표·검색·스킬 창고 보기','스킬 화면에 광고 카드가 1개 보일 수 있어요']},
+ {id:'basic',name:'베이직',price:'5,000',tag:'스킬 무제한',key:'AI에서 횟수 제한 없이 스킬 불러 쓰기',items:['무료의 모든 것','하루 몇 번이든 횟수 제한 없이 스킬을 불러 써요','스킬 말고 다른 스킬북 서비스는 들어 있지 않아요','한 달 단위 구독, 언제든 해지']},
+ {id:'pro',name:'프로',price:'19,900',tag:'스킬북 전부',key:'스킬 무제한에 사장님 비서·맞춤 묶음·가게 정보·마감 달력까지',items:['베이직의 모든 것','사장님 비서: 업종별 스킬 묶음과 쓰는 순서','AI별 맞춤 묶음: 쓰는 AI에서 잘 돌아가는 스킬만','내 가게 정보 기억: AI가 매번 다시 묻지 않아요','사장님 마감 달력: 세금 신고·명절 홍보를 미리 알려 줘요','광고 없음','한 달 단위 구독, 언제든 해지']}
 ];
-const RANKN={free:1,lite:1,basic:1,pro:2};
+// 기능마다 어느 단계부터 열리는지 한곳에서 정한다. 1 = 베이직부터, 2 = 프로만. 서버 sql/three_plans.sql 의 feat_tier 와 같이 맞춘다.
+// bundles 사장님 비서 · ai AI별 맞춤 묶음 · shop 내 가게 정보 · cal 마감 달력 · noads 광고 없음
+const FEAT_TIER={bundles:2,ai:2,shop:2,cal:2,noads:2};
+const RANKN={free:0,lite:1,basic:1,pro:2};
 const won=n=>n.toLocaleString('ko-KR'),num=v=>+String(v).replace(/,/g,'');
-const costOf=P=>P.id==='pro'?{amt:P.price,unit:'원/월',every:'매달',note:'언제든 해지'}:{amt:'0',unit:'원',every:'',note:'하루 3회까지'};
+const costOf=P=>P.id!=='free'?{amt:P.price,unit:'원/월',every:'매달',note:'언제든 해지'}:{amt:'0',unit:'원',every:'',note:'하루 3회까지'};
 const planOf=id=>PLANS.find(p=>p.id===id)||PLANS[0];
-const planRo=P=>P.name+(P.id==='pro'?'으로':'로');
+const planRo=P=>{const c=P.name.charCodeAt(P.name.length-1)-44032,b=c>=0&&c<11172?c%28:0;return P.name+(b&&b!==8?'으로':'로')};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let member=false,joinStep=0,trialEnd='',card=false,cancelled=false,plan='free',cycle='m';
-try{const m=JSON.parse(localStorage.getItem('bsb')||'null');if(m){member=!!m.member;trialEnd=m.end||'';card=!!m.card;cancelled=!!m.cancel;plan=m.plan==='pro'?'pro':'free';cycle=m.cycle==='y'?'y':'m'}}catch(e){}
+try{const m=JSON.parse(localStorage.getItem('bsb')||'null');if(m){member=!!m.member;trialEnd=m.end||'';card=!!m.card;cancelled=!!m.cancel;plan=m.plan==='pro'?'pro':m.plan==='basic'||m.plan==='lite'?'basic':'free';cycle=m.cycle==='y'?'y':'m'}}catch(e){}
 const save=()=>{try{localStorage.setItem('bsb',JSON.stringify({member,end:trialEnd,card,cancel:cancelled,plan,cycle}))}catch(e){}};
 // 진짜 로그인 (Supabase Auth, 이메일 링크). 이 도구를 못 불러오는 곳(미리보기)에서는 예전 시범 가입을 쓴다.
 let OAUTH={};const KAKAO_READY=true;const NAVER_READY=true;
@@ -762,7 +768,20 @@ async function loadMe(){
  catch(e){ME=null;member=false}
 }
 const has=p=>member;
-const upBox=(p,what)=>member?`<div class="lock"><div class="lk">월 5,000원 구독으로 열려요</div><p>${what}</p><a class="btn" href="#plans">요금제 보기</a></div>`:`<div class="lock"><div class="lk">무료로 가입하면 열려요</div><p>${what}</p><a class="btn" href="#join">무료로 가입하기</a></div>`;
+// 지금 요금제 단계: -1 비회원, 0 무료, 1 베이직, 2 프로 (체험 중·관리자도 2)
+function myLevel(){
+ if(!member)return -1;
+ try{if(HELLO&&HELLO.admin)return 2}catch(e){}
+ const m=ME,now=Date.now();
+ if(m){if(m.status==='trial'&&m.trial_end&&Date.parse(m.trial_end)>now)return 2;
+  if(m.status==='active'&&m.paid_until&&Date.parse(m.paid_until)>=now)return m.plan==='pro'?2:1;return 0}
+ if(trialEnd&&new Date(trialEnd)>new Date())return 2;
+ return RANKN[plan]||0;
+}
+const featOk=f=>myLevel()>=(FEAT_TIER[f]||2);
+const PRO_TXT='월 19,900원 프로 구독(가입 후 첫 30일 무료 체험 포함) 회원이 쓰는 기능이에요.';
+const proBox=what=>member?`<div class="lock"><div class="lk">프로 구독으로 열려요</div><p>${what}</p><a class="btn" href="#plans">요금제 보기</a></div>`:`<div class="lock"><div class="lk">프로 구독 기능이에요</div><p>${what} 가입하면 첫 30일은 무료로 써 볼 수 있어요.</p><a class="btn" href="#join">무료로 가입하기</a></div>`;
+const upBox=(p,what)=>member?`<div class="lock"><div class="lk">구독으로 열려요</div><p>${what}</p><a class="btn" href="#plans">요금제 보기</a></div>`:`<div class="lock"><div class="lk">무료로 가입하면 열려요</div><p>${what}</p><a class="btn" href="#join">무료로 가입하기</a></div>`;
 const V=document.getElementById('view');
 const topicOf=id=>TOPICS.find(t=>t.id===id);
 const chips=s=>`<div class="meta"><span class="chip new">신규</span><span class="chip">설치 <span class="num">${esc(s.inst)}</span>회</span><span class="chip ${s.env==='app'?'app':''}">${APP[s.env]}</span></div>`;
@@ -781,7 +800,7 @@ function mapSvg(){
 // 2026-12-09 시안 D(사탕 스티커 + 고양이 사장님·꼬마 로봇). 캐릭터는 직접 그린 SVG
 const JD_CAT=`<svg class="jd-mascot" viewBox="0 0 260 210" role="img" aria-label="고양이 사장님과 꼬마 로봇 캐릭터"> <ellipse cx="130" cy="200" rx="100" ry="8" fill="#3b2a6b" opacity=".14"/> <path d="M44 196c0-40 18-64 54-64s54 24 54 64z" fill="#f6a04d" stroke="#2a1f52" stroke-width="5"/> <path d="M66 196v-38q32-14 64 0v38z" fill="#21c48a" stroke="#2a1f52" stroke-width="5" stroke-linejoin="round"/> <rect x="86" y="170" width="24" height="16" rx="4" fill="#14a06f" stroke="#2a1f52" stroke-width="4"/> <path d="M50 70 L46 24 L84 48z" fill="#f6a04d" stroke="#2a1f52" stroke-width="5" stroke-linejoin="round"/> <path d="M146 70 L150 24 L112 48z" fill="#f6a04d" stroke="#2a1f52" stroke-width="5" stroke-linejoin="round"/> <path d="M56 54l-2-18 14 10zM140 54l2-18-14 10z" fill="#ffb3c1"/> <ellipse cx="98" cy="90" rx="58" ry="50" fill="#f6a04d" stroke="#2a1f52" stroke-width="5"/> <path d="M84 44q14 10 28 0" stroke="#d9772a" stroke-width="5" fill="none" stroke-linecap="round"/> <ellipse cx="98" cy="110" rx="26" ry="18" fill="#fff3e3"/> <ellipse cx="76" cy="88" rx="6.5" ry="8.5" fill="#2b1a0c"/><ellipse cx="120" cy="88" rx="6.5" ry="8.5" fill="#2b1a0c"/> <circle cx="78" cy="85" r="2.4" fill="#fff"/><circle cx="122" cy="85" r="2.4" fill="#fff"/> <path d="M93 102h10l-5 5z" fill="#ff7a8a" stroke="#2a1f52" stroke-width="2" stroke-linejoin="round"/> <path d="M98 107q-6 8-12 2M98 107q6 8 12 2" fill="none" stroke="#2a1f52" stroke-width="3.5" stroke-linecap="round"/> <path d="M40 100h22M42 110l20-4M156 100h-22M154 110l-20-4" stroke="#2a1f52" stroke-width="2.5" stroke-linecap="round"/> <ellipse cx="62" cy="106" rx="8" ry="5" fill="#ff8f8f" opacity=".7"/><ellipse cx="134" cy="106" rx="8" ry="5" fill="#ff8f8f" opacity=".7"/> <path d="M206 64v-14" stroke="#2a1f52" stroke-width="4" stroke-linecap="round"/><circle cx="206" cy="46" r="6" fill="#ffcf3f" stroke="#2a1f52" stroke-width="4"/> <rect x="174" y="64" width="64" height="52" rx="18" fill="#8fdcff" stroke="#2a1f52" stroke-width="5"/> <rect x="184" y="74" width="44" height="30" rx="10" fill="#26324f"/> <circle cx="197" cy="88" r="4.5" fill="#7dffb2"/><circle cx="215" cy="88" r="4.5" fill="#7dffb2"/> <path d="M200 97q6 5 12 0" stroke="#7dffb2" stroke-width="3" fill="none" stroke-linecap="round"/> <rect x="182" y="122" width="48" height="44" rx="14" fill="#c9ecff" stroke="#2a1f52" stroke-width="5"/> <path d="M194 140h24" stroke="#2a1f52" stroke-width="4" stroke-linecap="round"/> <rect x="190" y="166" width="12" height="20" rx="6" fill="#2a1f52"/><rect x="210" y="166" width="12" height="20" rx="6" fill="#2a1f52"/> <path d="M182 134l-16-14" stroke="#2a1f52" stroke-width="6" stroke-linecap="round"/> </svg>`;
 const JD_STEPS=[['하고 싶은 일을 말해요','“리뷰 답글 써 줘”처럼 평소 말투 그대로요.'],['맞는 스킬 3개를 골라 줘요','이번 주 순위에서 지금 쓸 만한 것만요.'],['AI가 그대로 일해요','Claude·ChatGPT에서 바로 결과가 나와요.']];
-const JD_FEATS=[['#idx','rank','주제별 주간 순위','매주 월요일 새로 매겨요. 뒤처진 스킬은 빠져요.',''],['#own','kr','스킬북 제작 한국 업무 스킬','지원사업 계획서·광고 문자·상세페이지·리뷰 답글·알바 급여',''],['#shop','shop','내 가게 정보 기억','한 번 알려 주면 AI가 매번 다시 묻지 않아요.','구독'],['#cal','cal','사장님 마감 알림','세금·신고 날짜를 미리 알려 드려요.','구독'],['#guide','plug','AI 커넥터','Claude에 연결하면 AI가 알아서 스킬을 찾아 써요.','하루 3회 무료']];
+const JD_FEATS=[['#idx','rank','주제별 주간 순위','매주 월요일 새로 매겨요. 뒤처진 스킬은 빠져요.',''],['#own','kr','스킬북 제작 한국 업무 스킬','지원사업 계획서·광고 문자·상세페이지·리뷰 답글·알바 급여',''],['#shop','shop','내 가게 정보 기억','한 번 알려 주면 AI가 매번 다시 묻지 않아요.','프로'],['#cal','cal','사장님 마감 알림','세금·신고 날짜를 미리 알려 드려요.','프로'],['#guide','plug','AI 커넥터','Claude에 연결하면 AI가 알아서 스킬을 찾아 써요.','하루 3회 무료']];
 const JD_ICON=(()=>{const I={rank:'<path d="M5 20V11M12 20V5M19 20v-6" stroke-width="2.6" stroke-linecap="round"/><path d="M3 21h18" stroke-width="2" stroke-linecap="round"/>',kr:'<rect x="5" y="3" width="14" height="18" rx="3" stroke-width="2.2"/><path d="M9 8h6M9 12h6M9 16h3" stroke-width="2.2" stroke-linecap="round"/>',shop:'<path d="M4 9l1.5-5h13L20 9M4 9h16v11H4z" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 20v-5h4v5" stroke-width="2.2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3" stroke-width="2.2"/><path d="M4 10h16M9 3v4M15 3v4" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="15" r="1.6" fill="currentColor" stroke="none"/>',plug:'<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0z" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 17v4" stroke-width="2.2" stroke-linecap="round"/>'};const o={};for(const k in I)o[k]=`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" aria-hidden="true">${I[k]}</svg>`;return o})();
 function home(){
  // 2026-12-08 Juice 시안(gen_Y1CQryVhr4jrsZOzLfCgucZS)으로 바꾼 홈. 글·기능은 예전 홈과 같고 모양만 바뀜. 스타일은 .jh 아래에만 걸림
@@ -855,12 +874,12 @@ function home(){
  <section class="sec sec-white"><div class="container">
   <h2 class="sec-title">요금</h2>
   <div class="price-hero-row"><div class="price-hero">0원부터 · 하루 3회 무료</div><img class="price-illus" src="${IMG}piggy.webp" alt="" width="62" height="62"></div>
-  <p class="sec-intro">가입은 무료이고 카드도 필요 없어요. 무료 회원은 AI에서 하루 3번까지 스킬을 불러 쓰고, 월 5,000원이면 횟수 제한 없이 써요. 처음 30일은 누구나 횟수 제한 없이 써 볼 수 있어요.</p>
-  <div class="plan-list">${PLANS.map(p=>{const c=costOf(p);return `<article class="plan-card${p.id==='pro'?' highlighted':''}">${p.id==='pro'?'<span class="plan-badge">횟수 제한 없음</span>':''}
+  <p class="sec-intro">가입은 무료이고 카드도 필요 없어요. 무료 회원은 AI에서 하루 3번까지 스킬을 불러 쓰고, 베이직 월 5,000원이면 스킬을 횟수 제한 없이 써요. 사장님 비서·가게 정보·마감 달력까지 쓰려면 프로 월 19,900원이에요. 처음 30일은 누구나 프로를 무료로 써 볼 수 있어요.</p>
+  <div class="plan-list">${PLANS.map(p=>{const c=costOf(p);return `<article class="plan-card${p.id==='pro'?' highlighted':''}">${p.id==='pro'?'<span class="plan-badge">스킬북 전부</span>':''}
    <div class="plan-head"><h3 class="plan-name">${p.name} (${p.tag})</h3><span class="plan-price">${c.amt}${c.unit}</span></div>
    <p class="plan-tagline">${p.key}</p>
    <ul class="plan-features">${p.items.map(i=>`<li>${i}</li>`).join('')}</ul>
-   ${member?(plan===p.id?'<span class="btn-plan" aria-disabled="true">지금 쓰는 요금제</span>':`<button type="button" class="btn-plan" data-plan="${p.id}">${planRo(p)} 바꿔 보기</button>`):'<a href="#join" class="btn-plan">무료로 시작</a>'}
+   ${member?(plan===p.id?'<span class="btn-plan" aria-disabled="true">지금 쓰는 요금제</span>':p.id==='free'?'':`<button type="button" class="btn-plan" data-soon="${p.id}">${p.name} 구독하기</button><span class="msg" data-soonm="${p.id}" role="status"></span>`):'<a href="#join" class="btn-plan">무료로 시작</a>'}
   </article>`}).join('')}</div>
   <div class="sec-link-wrap"><a href="#plans" class="text-link">요금제 자세히 비교하기</a></div>
  </div></section>
@@ -925,7 +944,7 @@ function safety(){
  <p>더 궁금한 점은 <a href="#ask">문의하기</a>로 물어봐 주세요.</p>`;
 }
 const FAQ=[
- ['무료 체험은 며칠이에요? 카드가 필요한가요?','30일이에요. 그동안은 하루 횟수 제한 없이 써요. 가입할 때 카드를 등록하지 않아요. 체험이 끝나기 7일 전과 1일 전에 알려 드리고, 직접 월 5,000원 구독을 고르고 카드를 등록한 경우에만 결제돼요. 그냥 두면 하루 3번 무료로 계속 쓰고, 돈은 나가지 않아요.'],
+ ['무료 체험은 며칠이에요? 카드가 필요한가요?','30일이에요. 그동안은 프로의 모든 기능을 횟수 제한 없이 써요. 가입할 때 카드를 등록하지 않아요. 체험이 끝나기 7일 전과 1일 전에 알려 드리고, 직접 베이직(월 5,000원)이나 프로(월 19,900원)를 고르고 카드를 등록한 경우에만 결제돼요. 그냥 두면 하루 3번 무료로 계속 쓰고, 돈은 나가지 않아요.'],
  ['스킬 원본은 무료인데 왜 돈을 받나요?','원본은 무료가 맞고, 모든 스킬에 원본 주소를 보여 드려요. 스킬북은 수만 개 중에서 매주 쓸 만한 것을 고르고, 한국어로 풀고, 사장님 비서로 묶고, 커넥터로 바로 쓰게 해 드리는 데 값을 받아요.'],
  ['환불은 어떻게 되나요?','결제 후 7일 안에 유료 기능을 쓰지 않았다면 전액 돌려드려요. 해지하면 이미 낸 기간까지는 계속 쓰고 다음 결제가 멈춰요. 자세한 내용은 이용약관 4번에 있어요. 지금은 시범 운영이라 실제 결제 자체가 없어요.'],
  ['ChatGPT에서도 되나요?','Claude에서는 연결과 사용을 확인했어요. ChatGPT와 Gemini는 같은 방법(커스텀 커넥터, OAuth)으로 연결하도록 만들어 두었지만 아직 시험 중이에요. 안 되면 문의해 주세요.'],
@@ -1327,19 +1346,19 @@ function today(){const d=new Date();return d}
 function fmt(d){return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`}
 function join(){
  if(member)return my();
- if(SBC)return `<h1>무료로 시작</h1><p class="lead">이메일만 있으면 돼요. 카드는 필요 없어요. 처음 30일은 <b>횟수 제한 없이</b> 써 보고, 그 뒤엔 하루 3번 무료로 계속 쓰거나 월 5,000원으로 제한 없이 쓰면 돼요. 이미 가입하셨어도 같은 방법으로 로그인해요.</p>
+ if(SBC)return `<h1>무료로 시작</h1><p class="lead">이메일만 있으면 돼요. 카드는 필요 없어요. 처음 30일은 <b>횟수 제한 없이</b> 써 보고, 그 뒤엔 하루 3번 무료로 계속 쓰거나, 베이직(월 5,000원)·프로(월 19,900원) 중에 고르면 돼요. 이미 가입하셨어도 같은 방법으로 로그인해요.</p>
  <form id="ef"><label class="check"><input type="checkbox" id="agree"><span><a href="terms.html" target="_blank">이용약관</a>과 <a href="privacy.html" target="_blank">개인정보 처리</a>에 동의해요 (필수)</span></label>
  ${OAUTH.apple?`<button class="btn" type="button" id="ab" style="margin-bottom:8px;background:#000;color:#fff"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="margin-right:10px"><path fill="#fff" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>Apple로 시작하기</button>`:''}${OAUTH.google&&!IOSAPP?`<button class="btn line" type="button" id="gb" style="margin-bottom:8px"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" style="margin-right:10px"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>구글로 시작하기</button>`:''}${OAUTH.kakao&&KAKAO_READY?`<button class="btn" type="button" id="kb" style="margin-bottom:8px;background:#FEE500;color:#191919"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="margin-right:10px"><path fill="#191919" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오로 시작하기</button>`:''}${NAVER_READY?`<button class="btn" type="button" id="nb" style="margin-bottom:8px;background:#03C75A;color:#fff"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="margin-right:10px"><path fill="#fff" d="M16.3 12.8 7.4 0H0v24h7.7V11.2L16.6 24H24V0h-7.7z"/></svg>네이버로 시작하기</button>`:''}${OAUTH.apple||(OAUTH.google&&!IOSAPP)||(OAUTH.kakao&&KAKAO_READY)||NAVER_READY?`<p class="orline">또는 이메일로</p>`:''}
  <div class="mailbox"><label class="f" for="em">이메일 주소</label><div class="mailwrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="이메일 주소를 입력해 주세요"></div>
  <button class="btn" type="submit" id="eb">로그인 링크 받기</button><p style="margin:0;font-size:14px;color:var(--sub)">비밀번호 없이, 메일로 온 링크를 누르면 바로 로그인돼요.</p></div><p class="msg" id="jm" role="status">${mailSent?`<b>${esc(mailSent)}</b>(으)로 로그인 링크를 보냈어요. 메일의 링크를 누르면 바로 로그인돼요. 안 보이면 스팸함도 확인해 주세요.`:''}</p></form>
  <p style="color:var(--sub)">휴대폰 로그인도 곧 붙여요.</p>
- <div class="notice">체험이 끝나기 7일 전과 1일 전에 가격·결제일·해지 방법을 알려드리고, 동의하신 분만 카드를 등록해 월 5,000원으로 이어서 써요. 동의하지 않으면 결제되지 않고, 하루 3번 무료로 계속 써요.</div>`;
- return `<h1>무료로 시작</h1><p class="lead">가입할 땐 카드가 필요 없어요. 처음 30일은 <b>횟수 제한 없이</b> 써 보세요. 그 뒤엔 하루 3번 무료로 계속 쓰거나 월 5,000원으로 제한 없이 쓰면 돼요.</p>
+ <div class="notice">체험이 끝나기 7일 전과 1일 전에 가격·결제일·해지 방법을 알려드리고, 동의하신 분만 카드를 등록해 고른 요금제로 이어서 써요. 동의하지 않으면 결제되지 않고, 하루 3번 무료로 계속 써요.</div>`;
+ return `<h1>무료로 시작</h1><p class="lead">가입할 땐 카드가 필요 없어요. 처음 30일은 <b>횟수 제한 없이</b> 써 보세요. 그 뒤엔 하루 3번 무료로 계속 쓰거나, 베이직(월 5,000원)·프로(월 19,900원) 중에 고르면 돼요.</p>
  <form id="jf"><label class="f" for="ph">휴대폰 번호 (본인인증, 1인 1회 체험)</label><input id="ph" type="tel" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel">
  ${joinStep>0?`<label class="f" for="code">인증번호 6자리</label><input id="code" type="text" inputmode="numeric" maxlength="6" placeholder="시범판은 아무 숫자 6자리">`:''}
  <label class="check"><input type="checkbox" id="agree"><span><a href="terms.html" target="_blank">이용약관</a>과 <a href="privacy.html" target="_blank">개인정보 처리</a>에 동의해요 (필수)</span></label>
  <button class="btn" type="submit">${joinStep>0?'체험 시작하기':'인증번호 받기'}</button><p class="msg err" id="jm" role="status"></p></form>
- <div class="notice">체험이 끝나기 7일 전과 1일 전에 가격·결제일·해지 방법을 알려드리고, 동의하신 분만 카드를 등록해 월 5,000원으로 이어서 써요. 동의하지 않으면 결제되지 않고, 하루 3번 무료로 계속 써요.</div>`;
+ <div class="notice">체험이 끝나기 7일 전과 1일 전에 가격·결제일·해지 방법을 알려드리고, 동의하신 분만 카드를 등록해 고른 요금제로 이어서 써요. 동의하지 않으면 결제되지 않고, 하루 3번 무료로 계속 써요.</div>`;
 }
 // 내 정보 (2026-12-08 솔빈: "너무 어지럽다" → 정리)
 // 맨 위: 자주 쓰는 곳 바로가기 칸(숫자 표시) / 그 아래: 요금제 한 줄 요약 / 나머지(요금제 바꾸기·AI 커넥터·로그인 연결·관리자 설정)는 접어 둔다.
@@ -1386,14 +1405,14 @@ function adminMy(){
 function my(){
  if(!member)return join();
  if(isAdm())return adminMy();
- const end=new Date(trialEnd);const left=Math.max(0,Math.ceil((end-today())/864e5));const P=planOf(plan),C=costOf(P),PP=planOf('pro'),PC=costOf(PP);
+ const end=new Date(trialEnd);const left=Math.max(0,Math.ceil((end-today())/864e5));const P=planOf(plan),C=costOf(P),PP=planOf(plan==='free'?'basic':plan),PC=costOf(PP);
  const paid=card&&!cancelled,soon=!paid&&left<=7;
  const pay=paid?`<p>체험이 끝나는 날부터 ${PC.every} 같은 날 <b class="num">${PC.amt}</b>원이 결제돼요.</p><button class="btn line" id="cancel">자동결제 해지하기</button>`:
- `<h3 style="margin-top:18px">체험 후에도 횟수 제한 없이 쓰려면</h3><form id="cf"><label class="check"><input type="checkbox" id="ok1"><span><b>체험이 끝나는 ${fmt(end)}부터 ${PC.every} ${PC.amt}원(월 5,000원 구독)이 자동결제되는 것</b>에 동의해요. 언제든 이 화면에서 바로 해지할 수 있어요. 동의하지 않으면 체험이 끝난 뒤 하루 3번 무료로 계속 써요.</span></label>
+ `<h3 style="margin-top:18px">체험 후에도 구독으로 쓰려면</h3><form id="cf"><label class="check"><input type="checkbox" id="ok1"><span><b>체험이 끝나는 ${fmt(end)}부터 ${PC.every} ${PC.amt}원(${PP.name} 구독)이 자동결제되는 것</b>에 동의해요. 언제든 이 화면에서 바로 해지할 수 있어요. 동의하지 않으면 체험이 끝난 뒤 하루 3번 무료로 계속 써요.</span></label>
  <button class="btn" type="submit">토스페이먼츠로 카드 등록하기</button><p class="msg" id="cm" role="status"></p></form>`;
  return `<h1>내 정보</h1>${ME?`<p class="mywho"><b>${esc(ME.email||'')}</b></p>`:''}
  <div class="qgrid">${myTiles()}</div>
- <div class="myplan"><div><small>지금 요금제</small><b>${P.id==='pro'?`${P.name} · 횟수 제한 없음`:left>0?'무료 체험 · 횟수 제한 없음':'무료 · 하루 3회'}</b></div><div><small>무료 체험</small><b><span class="num">${left}</span>일 남음</b><small>${fmt(end)}까지</small></div><div><small>자동결제</small><b>${paid?'등록됨':'아직 없음'}</b></div></div>
+ <div class="myplan"><div><small>지금 요금제</small><b>${left>0&&P.id==='free'?'무료 체험 · 프로 전부':P.id==='pro'?'프로 · 스킬북 전부':P.id==='basic'?'베이직 · 스킬 무제한':'무료 · 하루 3회'}</b></div><div><small>무료 체험</small><b><span class="num">${left}</span>일 남음</b><small>${fmt(end)}까지</small></div><div><small>자동결제</small><b>${paid?'등록됨':'아직 없음'}</b></div></div>
  ${mySec('plan','💳 요금제 바꾸기 · 결제',soon?'체험이 곧 끝나요':'',`<p style="color:var(--sub)">시범판에서는 눌러서 바로 바꿔 보며 차이를 확인할 수 있어요.</p><div class="tabs">${PLANS.map(x=>`<button class="ibtn" data-plan="${x.id}" ${x.id===plan?'aria-current="true"':''}>${x.name}</button>`).join('')}</div>${pay}`,soon)}
  ${mySec('conn','🤖 AI 커넥터',myConnNote(),connBox())}
  ${linkBox()?mySec('link','🔑 로그인 방법 연결',myLinkNote(),linkBox().replace(/^<h2>[^<]*<\/h2>/,'')):''}
@@ -1410,7 +1429,7 @@ function connHow(){return `<details><summary>Claude·ChatGPT·Gemini에 연결�
  <h3>ChatGPT (웹) <small style="color:var(--sub);font-weight:500">시험 중</small></h3><p style="color:var(--sub)">유료 요금제, 컴퓨터 웹에서만 추가돼요.</p><ol class="plain"><li>chatgpt.com 왼쪽 메뉴 <b>플러그인</b> → <b>＋</b> → <b>사용자 지정 MCP 서버 추가</b>를 눌러요. (메뉴가 없으면 <b>설정 → 앱 → 고급 설정</b>에서 <b>개발자 모드</b>를 켜요)</li><li>이름에 <b>브리딩 스킬북</b>, MCP 서버 URL에 위의 <b>커넥터 주소</b>를 넣고, 인증은 <b>OAuth</b>를 골라 <b>만들기</b>.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>를 눌러요.</li></ol>
  <h3>Gemini (웹) <small style="color:var(--sub);font-weight:500">시험 중</small></h3><p style="color:var(--sub)">Google 안내 기준 지금은 미국 거주 만 18세 이상 개인 계정만 돼요. 활동 기록을 켜 두세요.</p><ol class="plain"><li>gemini.google.com <b>설정</b> → <b>연결된 앱</b> → <b>맞춤 앱 추가</b>.</li><li>MCP 서버 URL에 위의 <b>커넥터 주소</b>를 넣고 <b>다음</b>.</li><li>스킬북 화면이 뜨면 로그인하고 <b>연결하기</b>.</li></ol>
  <p style="color:var(--sub)">Claude는 연결과 사용을 확인했어요. ChatGPT·Gemini는 같은 방식으로 만들어 두었지만 아직 실제로 시험하지 못했어요. 안 되면 문의해 주세요. 자세한 안내는 <a href="#guide">커넥터 연결 안내</a>에 있어요.</p></details>`}
-// 하루 무료 사용 (sql/daily_limit.sql): 무료 회원은 AI에서 스킬을 하루 3번 불러 쓴다. 월 5,000원 구독은 제한 없음.
+// 하루 무료 사용 (sql/daily_limit.sql): 무료 회원은 AI에서 스킬을 하루 3번 불러 쓴다. 베이직(월 5,000원)·프로(월 19,900원)는 제한 없음.
 // 결제는 아직 붙이지 않았다: 버튼은 자리만 있고 누르면 준비 중이라고 알린다. 아이폰 앱에서는 결제 버튼을 숨긴다.
 const LIMIT_MSG='오늘 무료 3회를 모두 쓰셨어요. 내일 다시 3회가 생겨요. 지금 바로 더 쓰시려면 월 5,000원으로 횟수 제한 없이 이용하세요.';
 function usesLine(U){
@@ -1447,28 +1466,29 @@ function linkBox(){
 }
 function planCards(){
  return `<div class="plans">${PLANS.map(p=>{const c=costOf(p);return `<section class="plan ${p.id==='pro'?'best':''} ${p.id}">
- ${p.id==='pro'?'<span class="badge">횟수 제한 없음</span>':''}
+ ${p.id==='pro'?'<span class="badge">스킬북 전부</span>':''}
  <h3>${p.name} <small>${p.tag}</small></h3>
  <div class="price"><span class="num">${c.amt}</span><b>${c.unit}</b></div>
  <p class="note">${c.note}</p>
  <p class="key">${p.key}</p>
  <ul class="ticks">${p.items.map(i=>`<li>${i}</li>`).join('')}</ul>
- ${member?(plan===p.id?'<span class="btn line" aria-disabled="true">지금 쓰는 요금제</span>':`<button class="btn ${p.id==='pro'?'':'line'}" data-plan="${p.id}">${planRo(p)} 바꿔 보기</button>`):`<a class="btn ${p.id==='pro'?'':'line'}" href="#join">무료로 시작</a>`}
+ ${member?(plan===p.id?'<span class="btn line" aria-disabled="true">지금 쓰는 요금제</span>':p.id==='free'?'':`<button class="btn ${p.id==='pro'?'':'line'}" data-soon="${p.id}">${p.name} 구독하기</button><span class="msg" data-soonm="${p.id}" role="status"></span>`):`<a class="btn ${p.id==='pro'?'':'line'}" href="#join">무료로 시작</a>`}
  </section>`}).join('')}</div>`;
 }
 function plans(){
  if(IOSAPP)return `<section class="sec"><h1>요금제</h1><p>앱에서는 요금제를 바꾸거나 결제할 수 없어요. 지금 쓰는 요금제의 기능은 앱에서도 그대로 쓸 수 있어요.</p><p><a class="btn" href="#home">처음으로</a></p></section>`;
- const rows=[['쓸 수 있는 스킬','전부','전부'],['AI에서 스킬 불러 쓰기','하루 3번 (밤 12시에 다시 3번)','횟수 제한 없음'],['같은 날 같은 스킬 다시 부르기','횟수 안 빠짐','횟수 제한 없음'],['순위표 · 검색 · 스킬 창고','✓','✓'],['사장님 비서 (업종별 스킬 묶음)','✓','✓'],['광고','스킬 화면에 1개','없음'],['내 가게 정보 기억','—','✓'],['사장님 마감 달력','—','✓']];
- return `<h1>내게 맞는 요금제</h1><p class="lead">가입은 무료예요. 처음 30일은 누구나 <b>횟수 제한 없이</b> 써 보고, 그 뒤엔 하루 3번 무료로 계속 쓰거나 월 5,000원으로 제한 없이 쓰면 돼요. 언제든 해지할 수 있어요.</p>
+ const rows=[['쓸 수 있는 스킬','전부','전부','전부'],['AI에서 스킬 불러 쓰기','하루 3번 (밤 12시에 다시 3번)','횟수 제한 없음','횟수 제한 없음'],['같은 날 같은 스킬 다시 부르기','횟수 안 빠짐','횟수 제한 없음','횟수 제한 없음'],['순위표 · 검색 · 스킬 창고','✓','✓','✓'],['사장님 비서 (업종별 스킬 묶음)','—','—','✓'],['AI별 맞춤 묶음','—','—','✓'],['내 가게 정보 기억','—','—','✓'],['사장님 마감 달력','—','—','✓'],['광고','스킬 화면에 1개','스킬 화면에 1개','없음']];
+ return `<h1>내게 맞는 요금제</h1><p class="lead">가입은 무료예요. 처음 30일은 누구나 <b>횟수 제한 없이</b> 써 보고, 그 뒤엔 하루 3번 무료로 계속 쓰거나, 스킬만 제한 없이 쓰는 베이직(월 5,000원), 스킬북 기능을 전부 쓰는 프로(월 19,900원) 중에 고르면 돼요. 언제든 해지할 수 있어요.</p>
  ${planCards()}
- <h2>한눈에 비교</h2><div class="scroll"><table class="cmp"><thead><tr><th></th><th>무료</th><th>월 5,000원</th></tr></thead><tbody>${rows.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map((c,k)=>`<td data-l="${k?'월 5,000원':'무료'}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
- <div class="notice">월 5,000원 구독은 한 달 단위예요. 하루 횟수는 한국 시간 밤 12시에 다시 3번으로 돌아와요. 지금은 시범판이라 실제 결제는 아직 되지 않아요.</div>`;
+ <h2>한눈에 비교</h2><div class="scroll"><table class="cmp"><thead><tr><th></th><th>무료</th><th>베이직<br><small>월 5,000원</small></th><th>프로<br><small>월 19,900원</small></th></tr></thead><tbody>${rows.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map((c,k)=>`<td data-l="${['무료','베이직','프로'][k]}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="notice">베이직과 프로는 한 달 단위 구독이에요. 하루 횟수는 한국 시간 밤 12시에 다시 3번으로 돌아와요. 지금은 시범판이라 실제 결제는 아직 되지 않아요.</div>`;
 }
 const AIP={};
 function aiPage(svc){
  svc=AIN[svc]?svc:'claude';
  const head=`<h1>AI별 맞춤 스킬 묶음</h1><p class="lead">Claude, ChatGPT, Gemini는 할 수 있는 일이 조금씩 달라요. 스킬마다 꼭 필요한 기능(파일 만들기, 코드 실행, 그림 생성, 다른 커넥터 등)을 확인해서, 쓰는 AI에서 실제로 잘 돌아가는 스킬만 주제마다 5개씩 묶었어요. 매주 월요일 새로 묶어요.</p>
  <nav class="tabs" aria-label="AI 고르기">${Object.keys(AIN).map(k=>`<a class="ibtn" href="#ai-${k}" ${k===svc?'aria-current="page"':''}>${AIN[k]}</a>`).join('')}</nav>`;
+ if(!featOk('ai'))return head+proBox('AI별 맞춤 스킬 묶음은 '+PRO_TXT);
  if(AIP[svc]===undefined){AIP[svc]=null;fetch(API+'?fn=ai&svc='+svc).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{AIP[svc]=j||{}}).catch(()=>{AIP[svc]={err:1}}).then(()=>{if(/^#ai/.test(location.hash))render()})}
  const j=AIP[svc];
  if(!j)return head+`<div class="notice">불러오는 중이에요.</div>`;
@@ -1488,15 +1508,15 @@ function bundles(){
  const head=`<h1>사장님 비서</h1><p class="lead">스마트스토어, 네이버 블로그, 한글(HWP) 공문서, 정부지원사업처럼 한국에서 일할 때 꼭 필요한 스킬을 쓰는 순서대로 묶었어요.</p>`;
  if(!LIVE){
   if(!member)return `<h1>사장님 비서</h1>`+lockBox();
-  if(!has('pro'))return `<h1>사장님 비서</h1><p class="lead">내 일에 맞는 스킬 5개와 쓰는 순서를 한 번에.</p>`+upBox('pro','사장님 비서는 가입하면 무료로 볼 수 있어요.');
+  if(!featOk('bundles'))return `<h1>사장님 비서</h1><p class="lead">내 일에 맞는 스킬 5개와 쓰는 순서를 한 번에.</p>`+proBox('사장님 비서는 '+PRO_TXT);
   return `<h1>사장님 비서</h1><p class="lead">내 일에 맞는 스킬 5개를 쓰는 순서대로 묶었어요.</p>${BUNDLES.map(b=>`<section class="bundle"><h2>${b.name}</h2><p>${b.for}</p><ol class="stations" style="--c:var(--ink)">${b.list.map((n,i)=>{const s=SK.find(x=>x.name===n);return `<li class="st"><span class="stop num">${i+1}</span><a class="card" href="#${s.id}"><span class="nm">${esc(n)}</span><p class="ko">${esc(s.ko)}</p></a></li>`}).join('')}</ol><div class="notice">${b.how}</div></section>`).join('')}`;
  }
  if(KB===undefined){KB=null;rpc('skillbook_bundles').then(r=>{KB=Array.isArray(r)?r:[]}).catch(()=>{KB=[]}).then(()=>{if(location.hash==='#bundles')render()})}
  if(!KB)return head+`<div class="notice">불러오는 중이에요.</div>`;
- const open=has('pro');
+ const open=featOk('bundles');
  return head+KB.map(b=>{const it=Array.isArray(b.items)?b.items:[];return `<section class="bundle"><h2>${esc(b.title)}</h2><p>${esc(b.for)}</p>
-  <ol class="stations" style="--c:var(--ink)">${it.map((c,i)=>{const x=fromCard(c);return `<li class="st"><span class="stop num">${i+1}</span><div class="card"><p style="margin:0 0 4px;font-weight:800">${esc(c.step||'')}</p>${open?`<a class="nm" href="#k-${x.wid}">${esc(x.name)}</a><p class="ko">${esc(x.ko)}</p>`:`<p class="ko" style="color:var(--sub)">스킬 이름과 사용법은 가입하면 무료로 열려요</p>`}</div></li>`}).join('')}</ol>
-  <div class="notice">${esc(b.how)}</div></section>`}).join('')+(open?'':(member?upBox('pro','세트 안의 스킬과 쓰는 법은 가입하면 무료로 볼 수 있어요.'):lockBox()));
+  <ol class="stations" style="--c:var(--ink)">${it.map((c,i)=>{const x=fromCard(c);return `<li class="st"><span class="stop num">${i+1}</span><div class="card"><p style="margin:0 0 4px;font-weight:800">${esc(c.step||'')}</p>${open?`<a class="nm" href="#k-${x.wid}">${esc(x.name)}</a><p class="ko">${esc(x.ko)}</p>`:`<p class="ko" style="color:var(--sub)">스킬 이름과 사용법은 프로 구독에서 열려요</p>`}</div></li>`}).join('')}</ol>
+  <div class="notice">${esc(b.how)}</div></section>`}).join('')+(open?'':proBox('세트 안의 스킬과 쓰는 법은 '+PRO_TXT));
 }
 let PENDQ='';
 const ASK_EX=['블로그 글 쓰고 싶어요','스마트스토어 상세페이지 만들기','엑셀 표 정리','인스타 홍보 글','회의록 요약','정부지원사업 신청서'];
@@ -1505,7 +1525,7 @@ const scr=(title,body)=>`<div class="scr" aria-hidden="true"><div class="scr-top
 const gstep=(n,t,p,pic)=>`<li class="gstep"><div class="gtxt"><span class="gn num">${n}</span><div><b>${t}</b><p>${p}</p></div></div>${pic}</li>`;
 function guide(){
  const A=[
-  gstep(1,'커넥터 주소를 복사해요','아래 주소를 복사해요. 모든 회원이 같은 주소이고, 누구인지는 연결할 때 스킬북 로그인으로 확인해요. 무료 회원은 하루 3번, 월 5,000원 구독 회원은 횟수 제한 없이 스킬을 불러 써요.',
+  gstep(1,'커넥터 주소를 복사해요','아래 주소를 복사해요. 모든 회원이 같은 주소이고, 누구인지는 연결할 때 스킬북 로그인으로 확인해요. 무료 회원은 하루 3번, 베이직·프로 구독 회원은 횟수 제한 없이 스킬을 불러 써요.',
    scr('브리딩 스킬북 · 커넥터 주소',`<div class="m-card"><small>커넥터 주소</small><span class="m-hl">https://…supabase.co/functions/v1/skillbook-mcp</span><span class="m-btn">복사</span></div>`)),
   gstep(2,'Claude 플러그인 → 추가 → 커스텀 커넥터 추가','claude.ai 왼쪽 메뉴 <b>플러그인</b>을 누르고, 오른쪽 위 <b>추가</b> → <b>커스텀 커넥터 추가</b>를 눌러요.',
    scr('claude.ai · 플러그인',`<div class="m-row"><b>플러그인</b><span class="m-plus m-hl">추가</span></div><div class="m-menu"><span class="m-hl">커스텀 커넥터 추가</span></div>`)),
@@ -1718,7 +1738,7 @@ function myBox(){
  if(MEBOX===undefined){MEBOX=null;meGet('saved').then(j=>{MEBOX=j.items||[]}).catch(e=>{MEBOX={error:e.message}}).then(()=>{if(location.hash==='#box')render()})}
  if(MEALR===undefined){MEALR=null;meGet('alerts').then(j=>{MEALR=j.items||[];if(MEST&&(MEST.unread||MEST.due))mePost('seen').then(()=>{if(MEST){MEST.unread=0;MEST.due=0}render()}).catch(()=>{})}).catch(()=>{MEALR=[]}).then(()=>{if(location.hash==='#box')render()})}
  let h=head+`<p class="msg" role="status">${esc(MEMSG)}</p>`;MEMSG='';
- if(MEST&&MEST.pro){if(MECAL===undefined)calLoad();
+ if(MEST&&MEST.cal){if(MECAL===undefined)calLoad();
   const soon=MECAL&&Array.isArray(MECAL.items)?MECAL.items.filter(x=>x.soon&&!x.finished):[];
   h+=`<h2>다가오는 마감</h2>`+(MECAL===null?'<p>불러오는 중이에요…</p>':soon.length?soon.map(calRow).join(''):'<p style="color:var(--sub)">곧 챙길 마감이 없어요.</p>')+`<p><a href="#cal">마감 달력 전체 보기 ›</a></p>`+pushBox()}
  h+=`<h2>관심 주제 새 소식</h2>`;
@@ -1840,21 +1860,21 @@ const isAdm=()=>!!(HELLO&&HELLO.admin);
 const deskGet=q=>fetch(DESK+'?'+new URLSearchParams(q),{headers:SESSION?{Authorization:'Bearer '+SESSION.access_token}:{}}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j&&j.error||'HTTP '+r.status);return j}));
 const deskPost=(fn,b)=>fetch(DESK+'?fn='+fn,{method:'POST',headers:{'Content-Type':'application/json',...(SESSION?{Authorization:'Bearer '+SESSION.access_token}:{})},body:JSON.stringify(b)}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j&&j.error||'HTTP '+r.status);return j}));
 // ── 광고 카드 (sql/ads.sql, 약관 5-1) ──
-// 비회원 · 요금제 없는 회원 · 라이트 회원의 스킬 화면에만, 한 화면에 하나. 기본 · 프로 · 체험 · 관리자는 광고 없음.
+// 비회원 · 요금제 없는 회원 · 라이트 회원의 스킬 화면에만, 한 화면에 하나. 프로 · 체험 · 관리자는 광고 없음. 베이직은 광고가 보여요(2026-12-18, 솔빈님 확인 전).
 // 스킬 주제로만 고르고, 광고별 노출 · 클릭 수만 센다. 외부 광고 네트워크나 추적 코드는 쓰지 않는다. AI 커넥터에는 광고가 없다.
 function adSlot(tp){return `<div class="adslot" data-adtp="${esc(tp||'')}"></div>`}
 function adOff(){
  try{if((HELLO&&HELLO.admin)||NOLOG())return true}catch(e){}
  const m=ME,now=Date.now();if(!member||!m)return false;
  if(m.status==='trial'&&m.trial_end&&Date.parse(m.trial_end)>now)return true;
- return m.status==='active'&&(m.plan==='basic'||m.plan==='pro')&&!!m.paid_until&&Date.parse(m.paid_until)>=now;
+ return m.status==='active'&&m.plan==='pro'&&!!m.paid_until&&Date.parse(m.paid_until)>=now;
 }
 function adEv(id,kind){try{fetch(DESK+'?fn=adev',{method:'POST',headers:{'Content-Type':'text/plain'},keepalive:true,body:JSON.stringify({id,kind})}).catch(()=>{})}catch(e){}}
 function adCard(a,preview){
  return `<aside class="adcard" aria-label="광고"><p class="adtop"><span class="adlbl">광고</span><b>${esc(a.advertiser)}</b></p>
  <div class="adrow">${a.image?`<img src="${esc(a.image)}" alt="" loading="lazy" width="72" height="72">`:''}<div><p class="adt">${esc(a.title)}</p>${a.body?`<p class="adb">${esc(a.body)}</p>`:''}${a.code?`<p class="adc">할인 코드 <b>${esc(a.code)}</b> · 문의할 때 이 코드를 말해 주세요</p>`:''}</div></div>
  <a class="btn line" href="${esc(a.link)}" target="_blank" rel="sponsored noopener"${preview?'':` data-adid="${+a.id}"`}>자세히 보기</a>
- <p class="adwhy">이 스킬 주제에 맞춰 고른 광고예요. 회원님 정보로 고르지 않아요. <a href="terms.html#ad">광고 기준</a> · 월 5,000원 구독에는 광고가 없어요</p></aside>`;
+ <p class="adwhy">이 스킬 주제에 맞춰 고른 광고예요. 회원님 정보로 고르지 않아요. <a href="terms.html#ad">광고 기준</a> · 프로 구독에는 광고가 없어요</p></aside>`;
 }
 // 구글 광고(애드센스): 직접 받은 광고가 없는 화면에만, 같은 사람들(비회원·요금제 없는 회원·라이트)에게만.
 // 게시자 ID(ca-pub-…)와 광고 단위 번호를 넣기 전에는 꺼져 있다. 맞춤형이 아닌 광고로만 요청한다(requestNonPersonalizedAds).
@@ -1865,7 +1885,7 @@ function gadShow(hh){
  const g=document.getElementById('gad');if(!g||!/^ca-pub-\d{10,20}$/.test(ADSENSE.client)||!/^\d{5,20}$/.test(ADSENSE.slot))return;
  if(g.dataset.h===hh&&g.firstChild)return;
  g.dataset.h=hh;
- g.innerHTML=`<aside class="adcard" aria-label="광고"><p class="adtop"><span class="adlbl">광고</span><b>Google 광고</b></p><ins class="adsbygoogle" style="display:block;min-height:100px" data-ad-client="${ADSENSE.client}" data-ad-slot="${ADSENSE.slot}" data-ad-format="auto" data-full-width-responsive="true"></ins><p class="adwhy">구글이 보여 주는 광고예요. 맞춤형이 아닌 광고로만 요청하고, 스킬북 회원 정보는 구글에 넘기지 않아요. <a href="terms.html#ad">광고 기준</a> · 월 5,000원 구독에는 광고가 없어요</p></aside>`;
+ g.innerHTML=`<aside class="adcard" aria-label="광고"><p class="adtop"><span class="adlbl">광고</span><b>Google 광고</b></p><ins class="adsbygoogle" style="display:block;min-height:100px" data-ad-client="${ADSENSE.client}" data-ad-slot="${ADSENSE.slot}" data-ad-format="auto" data-full-width-responsive="true"></ins><p class="adwhy">구글이 보여 주는 광고예요. 맞춤형이 아닌 광고로만 요청하고, 스킬북 회원 정보는 구글에 넘기지 않아요. <a href="terms.html#ad">광고 기준</a> · 프로 구독에는 광고가 없어요</p></aside>`;
  const A=window.adsbygoogle=window.adsbygoogle||[];A.requestNonPersonalizedAds=1;
  if(!gadShow.l){gadShow.l=1;const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADSENSE.client;document.head.appendChild(sc)}
  try{A.push({})}catch(e){}
@@ -2096,19 +2116,19 @@ function ownPage(){
  else h+=OWN.map(c=>{const x=fromCard(c),L=v=>Array.isArray(v)?v:[];return `<section class="owncard"><div class="meta">${krChip(x)}<span class="chip">${esc(x.topic)}</span></div><h3><a href="#k-${x.wid}">${esc(x.name.replace(/\s*\(스킬북 제작\)/,''))}</a></h3><p>${esc(x.ko)}</p>${L(c.who).length?`<b>이런 분께</b><ul>${L(c.who).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}${L(c.prompts).length?`<b>AI에게 이렇게 말해요</b><ul>${L(c.prompts).map(w=>`<li>"${esc(w)}"</li>`).join('')}</ul>`:''}</section>`}).join('');
  h+=`<div class="notice"><b>쓰는 법</b><br><a href="#my">AI 커넥터</a>를 연결하고 위 문장처럼 말하면 돼요. 원문은 공개하지 않고, 스킬북 커넥터로만 불러 써요. <a href="#shop">내 가게 정보</a>를 적어 두면 상호·대표 메뉴·말투를 매번 다시 설명하지 않아도 돼요.</div>`;
  h+=`<h2>다른 스킬에 붙는 "한국 맞춤" 표시</h2><p>창고의 다른 스킬도 AI가 네 가지 기준으로 다시 읽어요. ① 한국어로 쓰거나 한국어 결과를 내는지 ② 네이버·카카오·스마트스토어·홈택스·한글(HWP) 같은 한국 서비스와 형식을 다루는지 ③ 한국 법·세금·제도에 맞는지 ④ 원·평·주민번호 같은 한국 단위와 형식을 쓰는지. 잘 맞으면 <span class="chip kr">한국 맞춤</span>, 외국 법·단위가 박혀 있어 고쳐 써야 하면 <span class="chip krno">외국 기준 주의</span>를 붙이고, 검색과 추천에서 한국 맞춤 스킬을 먼저 보여 드려요.</p>`;
- if(!has('pro'))h+=member?upBox('pro','스킬북 제작 스킬, 가게 정보 기억, 마감 달력은 회원 기능이에요.'):`<a class="btn" href="#join">무료로 가입하기</a>`;
+ if(!member)h+=`<a class="btn" href="#join">무료로 가입하기</a>`;
  return h;
 }
-const proGate=(title,lead)=>{
+const proGate=(title,lead,feat)=>{
  const head=`<h1>${title}</h1><p class="lead">${lead}</p>`;
- if(!SESSION||!member)return head+`<div class="notice">회원만 쓸 수 있어요. 가입 후 첫 30일 무료 체험 중에는 바로 써 볼 수 있어요.</div><a class="btn" href="#join">무료로 가입하기</a>`;
+ if(!SESSION||!member)return head+`<div class="notice">${PRO_TXT} 가입 후 첫 30일 무료 체험 중에는 바로 써 볼 수 있어요.</div><a class="btn" href="#join">무료로 가입하기</a>`;
  if(!MEST)return head+'<p>불러오는 중이에요…</p>';
- if(!MEST.pro)return head+upBox('pro','월 5,000원 구독 회원(첫 30일 무료 체험 포함)이 쓰는 기능이에요.');
+ if(!(feat?MEST[feat]:MEST.pro))return head+proBox(PRO_TXT);
  return '';
 };
 const SHOPK=[['name','상호 (가게 이름)','예: 망원 떡볶이'],['biz','업종','예: 분식집, 초등 수학학원, 스마트스토어 여성 의류'],['region','지역','예: 서울 마포구 망원동'],['items','대표 상품·서비스와 가격','예: 국물떡볶이 5,000원, 김말이 3개 2,000원',1],['customers','주 손님','예: 근처 직장인, 초등학생 학부모'],['tone','글 말투','예: 친근한 존댓말, 이모티콘 조금'],['extra','그 밖에 알아 두면 좋은 것','예: 영업시간 11시~21시, 일요일 휴무, 080 수신거부 번호',1]];
 function shopPage(){
- const g=proGate('내 가게 정보','한 번 적어 두면 AI가 스킬북 스킬을 쓸 때마다 이 정보를 함께 받아요. 광고 문자, 리뷰 답글, 상세페이지, 지원사업 계획서, 알바 급여를 쓸 때 상호·메뉴·말투·직원 수를 다시 설명하지 않아도 돼요.');
+ const g=proGate('내 가게 정보','한 번 적어 두면 AI가 스킬북 스킬을 쓸 때마다 이 정보를 함께 받아요. 광고 문자, 리뷰 답글, 상세페이지, 지원사업 계획서, 알바 급여를 쓸 때 상호·메뉴·말투·직원 수를 다시 설명하지 않아도 돼요.','shop');
  if(g)return g;
  if(MESHOP===undefined){MESHOP=null;meGet('shop').then(j=>{MESHOP=j.shop||{}}).catch(()=>{MESHOP=false}).then(()=>{if(location.hash==='#shop')render()})}
  let h=`<h1>내 가게 정보</h1><p class="lead">한 번 적어 두면 AI가 스킬북 스킬을 쓸 때마다 이 정보를 함께 받아요. 상호·메뉴·말투를 다시 설명하지 않아도 돼요.</p>`;
@@ -2132,7 +2152,7 @@ const SETQ=[null,
  {q:'사업자 종류는 무엇인가요?',why:'사업자등록증의 "과세유형" 칸에 적혀 있어요. 신고 날짜가 종류마다 달라요.',o:[['일반과세자','일반'],['간이과세자','간이'],['면세사업자','면세'],['모르겠어요','']]},
  {q:'직원이나 알바가 있나요?',why:'있으면 매달 원천세 신고일도 알려 드려요.',o:[['있어요','1'],['없어요','0']]}];
 function setupCard(){
- if(!meOn()||!MEST.pro||MEST.tax||localStorage.getItem('sb_setup'))return '';
+ if(!meOn()||!MEST.cal||MEST.tax||localStorage.getItem('sb_setup'))return '';
  const n=SETUP.step,Q=SETQ[n];
  let h=`<div class="topn" role="region" aria-label="마감 알림 맞추기"><b class="h">📅 나에게 맞는 마감만 알려 드릴게요 (${n}/3)</b><p style="margin:0 0 4px"><b>${Q.q}</b><br><small>${Q.why}</small></p>`;
  if(n===1&&SETUP.other)h+=`<form id="setupf" class="opts"><input id="setup_biz" maxlength="60" placeholder="예: 꽃집, 세탁소, 스마트스토어 의류" aria-label="업종 직접 입력" required style="flex:1;min-width:180px"><button class="ibtn" type="submit">다음</button></form>`;
@@ -2142,7 +2162,7 @@ function setupCard(){
 }
 // 알릴 때가 된 마감: 어느 화면이든 맨 위에 띄운다. "확인했어요"를 누르면 다음 마감 때까지 안 뜸
 function calTop(){
- if(!meOn()||!MEST.pro||!MEST.due||/^#(cal|box|road-)/.test(location.hash))return '';
+ if(!meOn()||!MEST.cal||!MEST.due||/^#(cal|box|road-)/.test(location.hash))return '';
  if(MECAL===undefined){calLoad();return ''}
  const L=MECAL&&Array.isArray(MECAL.items)?MECAL.items.filter(x=>x.soon&&!x.finished).slice(0,3):[];if(!L.length)return '';
  return `<div class="topn" role="status"><b class="h">📅 다가오는 마감이 있어요</b><ul>${L.map(x=>{const s=(x.skills||[])[0];return `<li><b>${+x.left===0?'오늘':'D-'+(+x.left)}</b> ${x.mine?esc(x.title):`<a href="#road-${+x.id}">${esc(x.title)}</a>`}${x.total?` <small>(${+x.done}/${+x.total}단계)</small>`:''}${s?` · <a href="#k-${+s.id}">${esc(String(s.name).replace(/\s*\(스킬북 제작\)/,''))}로 준비하기</a>`:''}</li>`}).join('')}</ul><div class="opts"><button class="ibtn" data-calok="${+L[0].id}" data-mine="${L[0].mine?1:''}">확인했어요 · 신고 로드맵 열기</button><a class="ibtn" href="#cal">달력 보기</a><a class="ibtn" href="#cal">알림 설정 바꾸기</a></div></div>`;
@@ -2178,7 +2198,7 @@ function calRow(x){
 // 신고 완료 로드맵 (#road-N): 알림을 확인하면 여기로 와서 단계별로 체크하며 끝까지 간다
 let ROAD={},ROADMSG='';
 function roadPage(id){
- const g=proGate('신고 완료 로드맵','마감마다 신고 방법과 들어갈 사이트를 단계별로 안내하고, 신고 완료까지 진행을 기억해 드려요.');
+ const g=proGate('신고 완료 로드맵','마감마다 신고 방법과 들어갈 사이트를 단계별로 안내하고, 신고 완료까지 진행을 기억해 드려요.','cal');
  if(g)return g;
  id=+id;const R=ROAD[id];
  if(R===undefined){ROAD[id]=null;meGet('road&id='+id).then(j=>{ROAD[id]=j.item}).catch(e=>{ROAD[id]={error:e.message}}).then(()=>{if(location.hash==='#road-'+id)render()})}
@@ -2237,7 +2257,7 @@ function pushToggle(on){
  });
 }
 function pushBox(){
- if(!meOn()||!MEST.pro)return '';
+ if(!meOn()||!MEST.cal)return '';
  pushCheck();
  let h=`<div class="topn" style="border-color:var(--ink)"><b class="h">📲 폰·PC로 마감 알림 받기</b>`;
  if(!pushReady()&&isIOS&&!isApp)h+=`<p style="margin:0">아이폰은 사이트를 홈 화면에 추가해야 알림을 받을 수 있어요.<br>사파리 아래쪽 <b>공유 버튼(□↑) → 홈 화면에 추가</b>를 누르고, 홈 화면에 생긴 <b>스킬북</b>으로 열어 이 버튼을 눌러 주세요.</p>`;
@@ -2261,7 +2281,7 @@ function txGets(L,staff){
  return g;
 }
 function taxCard(){
- if(!meOn()||!MEST||!MEST.pro)return '';
+ if(!meOn()||!MEST||!MEST.cal)return '';
  const s=txShop();
  let h=`<div class="topn" id="taxset" style="border-color:var(--ink)"><b class="h">🔔 세금 알림 설정</b>`;
  if(s===null)return h+'<p style="margin:0">불러오는 중이에요…</p></div>';
@@ -2318,7 +2338,7 @@ V.addEventListener('submit',e=>{
  const v=(document.getElementById('tx_biz').value||'').trim();if(!v)return;TX.draft.biz=v;TX.step=2;render();
 },true);
 function calPage(){
- const g=proGate('사장님 마감 달력','부가세·종합소득세·원천세 신고일과 설·추석·크리스마스 같은 대목을 미리 알려 드려요.');
+ const g=proGate('사장님 마감 달력','부가세·종합소득세·원천세 신고일과 설·추석·크리스마스 같은 대목을 미리 알려 드려요.','cal');
  if(g)return g;
  if(MECAL===undefined)calLoad();
  let h=`<h1>사장님 마감 달력</h1><p class="lead">앞으로 120일 동안 챙길 세금 신고와 대목, 내가 넣은 마감이에요. 마감이 다가오면 폰·PC 알림과 사이트 맨 위로 먼저 알려 드리고, 확인하면 신고 완료까지 단계별 로드맵으로 안내해 드려요.</p>`+taxCard()+pushBox();
@@ -2448,6 +2468,7 @@ V.addEventListener('click',e=>{
  if(b.dataset.cycle){cycle=b.dataset.cycle;save();render();return}
  if(b.dataset.plan){plan=b.dataset.plan;save();render();const xm=document.getElementById('xm');if(xm)xm.textContent=planRo(planOf(plan))+' 바꿨어요. AI에서 부를 수 있는 횟수가 달라져요.';return}
  if(b.dataset.cut&&SESSION){if(!confirm('이 AI 연결을 끊을까요? 다시 쓰려면 그 AI에서 연결을 다시 해야 해요.'))return;b.disabled=true;CONNMSG='';fetch(MCP+'?fn=disconnect',{method:'POST',headers:{Authorization:'Bearer '+SESSION.access_token,'Content-Type':'application/json'},body:JSON.stringify({svc:b.dataset.cut})}).then(r=>{if(!r.ok)throw 0;CONNMSG='연결을 끊었어요.'}).catch(()=>{CONNMSG='연결을 끊지 못했어요. 잠시 뒤 다시 해 주세요.'}).then(()=>{CONN=undefined;render()});return}
+ if(b.dataset.soon){const m=document.querySelector('[data-soonm="'+b.dataset.soon+'"]');if(m)m.textContent=' 결제는 아직 준비 중이에요. 열리면 알려 드릴게요.';return}
  if(b.id==='unl'){const m=document.getElementById('unlm');if(m)m.textContent=' 결제는 아직 준비 중이에요. 열리면 알려 드릴게요.';return}
  if(b.id==='cancel'){cancelled=true;card=false;save();render();document.getElementById('xm').textContent='자동결제를 해지했어요. 체험 기간까지는 계속 쓸 수 있어요.'}
  if(b.id==='out'&&SBC){SBC.auth.signOut().catch(()=>{}).then(()=>{SESSION=null;ME=null;member=false;CONN=undefined;CONNMSG='';for(const k in DET)delete DET[k];location.hash='home';render()});return}
@@ -2505,7 +2526,7 @@ rpc('skillbook_site').then(j=>{if(j&&Array.isArray(j.index)){LIVE=j;reRender()}e
     <li><span class="n">3</span><div><b>AI에 커넥터를 한 번만 연결해요</b><span>Claude·ChatGPT·Gemini 어디든 돼요. <a href="#guide" data-sbi-close>연결 안내 보기</a></span></div></li>
     <li><span class="n">4</span><div><b>“스킬북으로 ~해 줘”라고 말하면 끝</b><span>스킬은 설치하지 않아요. AI가 그때그때 불러와 그대로 일해요.</span></div></li>
    </ol>
-   <p class="sbi-pro">월 5,000원 구독 회원(첫 30일 체험 포함)은 세금·마감 알림과 가게 정보 기억도 쓸 수 있어요. 이 안내는 맨 아래 <b>사용법 다시 보기</b>에서 언제든 다시 볼 수 있어요.</p>
+   <p class="sbi-pro">프로 구독 회원(월 19,900원, 첫 30일 체험 포함)은 사장님 비서, 세금·마감 알림, 가게 정보 기억도 쓸 수 있어요. 이 안내는 맨 아래 <b>사용법 다시 보기</b>에서 언제든 다시 볼 수 있어요.</p>
    <div class="sbi-foot"><label class="sbi-chk"><input type="checkbox" id="sbi-off"${off()?' checked':''}> 다시 보지 않기</label><button type="button" class="sbi-go" data-sbi-close>시작하기</button></div>
   </div>`;
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-sbi-close]'))close()});
